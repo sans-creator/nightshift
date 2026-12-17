@@ -10,7 +10,19 @@
 - [x] SonarQube Cloud: org sans-creator, project sans-creator_nightshift, CI-based analysis
 - [~] Vortex NOT available on the Free plan (org AI capabilities only offers the paid Hunter Agent).
       Dropped. Region note: sonarcloud.io is `--cloud eu`, not `us`.
-- [ ] Target repo created (purpose-built fixture, see Notes)
+- [x] Target repo: https://github.com/sans-creator/orders-api  (/root/orders-api)
+      CommonJS + npm + jest (deliberate: ESM would make the chalk/node-fetch breakages
+      disappear, and npm exercises our lockfile detection). Baseline GREEN: 7 suites,
+      19 tests. 14 outdated. All versions pinned exact.
+      EMPIRICALLY VERIFIED that each Group B upgrade really breaks the suite:
+        chalk 4.1.2 -> 6.x   suites fail to load (ESM)
+        uuid  8.3.2 -> 14.x  suites fail to load (default export gone)
+        axios 0.27.2 -> 1.x  ONE test fails on behaviour - the best demo case
+        glob  8.1.0 -> 15.x  TypeError: actual is not a function (callback API gone)
+      Each Group B dep is imported in exactly one file: logger.js, ids.js,
+      paymentClient.js, fixtures.js - so each fix stays confined to one file.
+      Group C (human-only): express 4.18.2, eslint 8.30.0.
+      Queue order for the night: clean bumps, then chalk, uuid, axios, glob, then skips.
 - [x] Starred future-agi/omega and tirioncode/tirion
 
 ## Build (see TIRION_PROMPTS.md)
