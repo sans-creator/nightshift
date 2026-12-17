@@ -31,7 +31,13 @@
 - [x] 3 tirion tool — caller-assigned resumable sessions
 - [ ] 4 sonar tool
 - [x] 5 events/state — Tirion session continuity persisted
-- [ ] 6 Omega crew, 1 package e2e
+- [x] 6 Omega crew, 1 package e2e (code + tests; NOT yet run against the real target)
+      Omega journal is REAL: file-backed journal under data/, executionId = runId.
+      Proven by a real-runtime test (fails if the journal option is removed): after a
+      mid-upgrader crash, a fresh app skips scout and re-runs upgrader.
+      releaseInDoubtSteps() drops journal entries for unfinished steps so they re-run;
+      relies on steps being idempotent (state.ts guarantees it).
+      Pending: TRIAGE agent (one real reasoning agent via Groq + Omega budget).
 - [ ] 7 pull-the-plug
 - [ ] 8 full queue + heartbeat + budget + PRs
 - [ ] 9 first 6h run
@@ -63,7 +69,8 @@
   --resume-existing or the model redoes the work and the 5h allowance is burned.
 
 ## Verified Omega API facts (17 Dec, read from @future-agi/omega-core 1.5.0 .d.ts)
-CLAUDE.md's `createOmega` / `agent()` DO NOT EXIST. The real API:
+CORRECTION: `createOmega` and `agent()` DO exist (pnpm installed omega-core 1.4.2; my
+1.5.0 grep for `declare function` missed them). Also available:
 - `runAgent(agentLike: OmegaAgent | DefineAgentOptions, input, options?)`; an agent's
   `model` must equal the provider's `id` - that is how the runtime finds the provider.
 - `defineCrew({ app: OmegaApp, tasks: CrewTask[] })`; 1..32 tasks, run in order.
@@ -122,6 +129,11 @@ THREE TRAPS, each of which silently breaks a hackathon requirement:
 7. `/config vortex` no longer exists — it is `tirion vortex setup` (needs Sonar org + token).
 
 ## Open design points
+- CI does not fail when the Sonar quality gate fails (sonar.qualitygate.wait unset).
+  Set it to true in nightshift so "gate green on main" is enforced, not just observed.
+- Overnight model pinning: `tirion --build-base-model` does NOT override [roles].build
+  in user settings. Whatever Build model is set is what the overnight headless calls
+  use. Keep it Sonnet; verify tirion.ts pins it before the first real night.
 - runId MUST be deterministic (e.g. night-2026-12-19). loadOrCreate() discards state
   when runId differs, so a random id per start means resume NEVER happens and the
   pull-the-plug demo silently turns into a fresh run.
