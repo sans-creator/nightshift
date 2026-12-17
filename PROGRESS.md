@@ -15,10 +15,10 @@
 
 ## Build (see TIRION_PROMPTS.md)
 - [x] 1 Scaffold — CI green on main, quality gate OK, coverage 100%, 0 bugs/vulns/smells
-- [ ] 2 npm/git tools
-- [ ] 3 tirion tool
+- [x] 2 npm/git tools (+ exec.ts, lifecycle.ts)
+- [x] 3 tirion tool — caller-assigned resumable sessions
 - [ ] 4 sonar tool
-- [ ] 5 events/state
+- [x] 5 events/state — Tirion session continuity persisted
 - [ ] 6 Omega crew, 1 package e2e
 - [ ] 7 pull-the-plug
 - [ ] 8 full queue + heartbeat + budget + PRs
@@ -28,6 +28,27 @@
 
 ## Submission (by 21 Dec 3 PM)
 - [ ] README  - [ ] Sonar link  - [ ] run log  - [ ] video  - [ ] feedback form  - [ ] X + LinkedIn posts
+
+## Verified CLI facts (17 Dec, read from the installed CLI — do not re-derive)
+- `tirion --session-id <ID>` lets the CALLER assign a session id; `--resume-existing`
+  reopens it. Id: letters/digits/._- , max 128, must not start with `sess_`.
+  This is the core of our differentiator: Omega persists the id BEFORE the call, so a
+  crash mid-fix still resumes the same Tirion session instead of redoing the work.
+- `--prompt-permission-mode fail-on-ask` would ABORT the run the moment anything needs
+  approval -> every fix fails unattended. SPEC is wrong here. We use the default
+  `allow-and-record`, which also prints each approved action as a `permission:` line:
+  that is our overnight audit trail.
+- Network is refused unless `--allow-network` is passed. We pass
+  `--allow-network=registry.npmjs.org` and nothing wider.
+- `--cd <DIR>` sets the working directory; `--format result-json` prints a human
+  preamble line BEFORE the JSON object, so the object must be extracted, not parsed whole.
+- exit_classification values seen in the binary: success, failed, timeout, interrupted,
+  canceled, denied, refused, budget. Exit codes are NOT documented anywhere; do not
+  classify on them. Rate-limit shape is still unobserved -> patterns are in one table
+  (TIRION_FAILURE_PATTERNS) and unrecognised failures return reason "unknown" with raw.
+- Measured baseline: a trivial headless call = 17,425 input tokens, 1m16s, and provider
+  streams drop often (5 reconnects observed twice in one evening). Retries must reuse
+  --resume-existing or the model redoes the work and the 5h allowance is burned.
 
 ## Environment notes
 - Everything runs in WSL2 Ubuntu 26.04 as root. Launch with `wsl -d Ubuntu` from PowerShell
@@ -63,6 +84,15 @@
    tokens and 1m16s. Real fix calls will be 3-6 min. Budget ~10-15 min per package end to
    end, so a 6h run realistically covers 20-25 packages. Size the target repo accordingly.
 7. `/config vortex` no longer exists — it is `tirion vortex setup` (needs Sonar org + token).
+
+## Open design points
+- runId MUST be deterministic (e.g. night-2026-12-19). loadOrCreate() discards state
+  when runId differs, so a random id per start means resume NEVER happens and the
+  pull-the-plug demo silently turns into a fresh run.
+- acquireRunLock() and installSignalHandlers() exist but nothing calls them yet.
+  index.ts must wire both, or orphan-process protection is dead code.
+- Tirion's own `budget` classification and our MAX_TIRION_CALLS_PER_RUN both map to
+  budget-exhausted. Split them: ours is known and local, Tirion's is external.
 
 ## Notes / blockers
 - Tirion Desktop GUI deps installed (libxkbcommon-x11-0, libasound2t64) for demo video.
