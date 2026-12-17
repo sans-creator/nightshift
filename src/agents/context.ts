@@ -1,0 +1,109 @@
+import type { Config } from "../config.js";
+import {
+  applyAndSave,
+  type Item,
+  type RunState,
+  type Transition,
+} from "../state/state.js";
+import { checkout, commitAll, createBranch, deleteBranch, push, resetHard } from "../tools/git.js";
+import { openPullRequest } from "../tools/gh.js";
+import { addExact, install, outdated, runScript } from "../tools/npm.js";
+import {
+  newIssues,
+  qualityGate,
+  waitForAnalysis,
+  type SonarConfig,
+} from "../tools/sonar.js";
+import { resumeFix, startFix } from "../tools/tirion.js";
+
+export const GIT_LIMITS = { timeoutMs: 120_000 };
+export const NETWORK_GIT_LIMITS = { timeoutMs: 180_000 };
+export const NPM_LIMITS = { timeoutMs: 120_000 };
+export const INSTALL_LIMITS = { timeoutMs: 15 * 60_000 };
+export const SCRIPT_LIMITS = { timeoutMs: 20 * 60_000 };
+export const SONAR_WAIT_MS = 30 * 60_000;
+export const SONAR_POLL_MS = 15_000;
+export const BASE_BRANCH = "main";
+
+/** Every external effect the agents use, so tests can replace them. */
+export interface Tools {
+  outdated: typeof outdated;
+  createBranch: typeof createBranch;
+  checkout: typeof checkout;
+  resetHard: typeof resetHard;
+  deleteBranch: typeof deleteBranch;
+  push: typeof push;
+  commitAll: typeof commitAll;
+  addExact: typeof addExact;
+  install: typeof install;
+  runScript: typeof runScript;
+  startFix: typeof startFix;
+  resumeFix: typeof resumeFix;
+  waitForAnalysis: typeof waitForAnalysis;
+  qualityGate: typeof qualityGate;
+  newIssues: typeof newIssues;
+  openPullRequest: typeof openPullRequest;
+}
+
+export const realTools: Tools = {
+  outdated,
+  createBranch,
+  checkout,
+  resetHard,
+  deleteBranch,
+  push,
+  commitAll,
+  addExact,
+  install,
+  runScript,
+  startFix,
+  resumeFix,
+  waitForAnalysis,
+  qualityGate,
+  newIssues,
+  openPullRequest,
+};
+
+export interface RunContext {
+  config: Config;
+  runId: string;
+  dataDir: string;
+  eventsPath: string;
+  tools: Tools;
+  sonar: SonarConfig;
+  now: () => Date;
+  holder: { state: RunState };
+  flags: { tirionDisabled: boolean; ready: boolean };
+}
+
+/** Applies a pure transition and persists it; an invalid transition is a bug, so it throws. */
+export async function transition(
+  ctx: RunContext,
+  change: (state: RunState) => Transition,
+): Promise<void> {
+  const result = await applyAndSave(ctx.holder.state, change, ctx.dataDir);
+  if (!result.ok) {
+    throw new Error(`invalid state transition: ${result.message}`);
+  }
+  ctx.holder.state = result.state;
+}
+
+/** The one package currently being processed: the first item that is not finished. */
+export function activeItem(ctx: RunContext): Item | undefined {
+  return ctx.holder.state.items.find(
+    (item) => item.status === "pending" || item.status === "in_progress",
+  );
+}
+
+export function findItem(ctx: RunContext, pkg: string): Item | undefined {
+  return ctx.holder.state.items.find((item) => item.pkg === pkg);
+}
+
+export function itemFields(item: Item): Pick<Item, "pkg" | "from" | "to" | "bump"> {
+  return { pkg: item.pkg, from: item.from, to: item.to, bump: item.bump };
+}
+
+export function branchFor(item: Pick<Item, "pkg" | "to">): string {
+  const raw = `nightshift/${item.pkg.replace(/^@/, "")}-${item.to}`;
+  return raw.replace(/[^A-Za-z0-9._/-]/g, "-");
+}

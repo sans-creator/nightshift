@@ -10,12 +10,14 @@
   "scripts": {
     "build": "tsc",
     "start": "node --env-file=.env dist/index.js",
+    "night": "node --env-file=.env dist/index.js",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@future-agi/omega-core": "^1.4.2",
     "semver": "^7.8.6",
     "zod": "^4.6.7"
   },

@@ -8,7 +8,7 @@ export default defineConfig({
       reporter: ["lcov", "text"],
       reportsDirectory: "coverage",
       include: ["src/**/*.ts"],
-      exclude: ["src/**/*.test.ts"],
+      exclude: ["src/**/*.test.ts", "src/**/test-support.ts"],
     },
   },
 });

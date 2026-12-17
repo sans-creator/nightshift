@@ -1,0 +1,156 @@
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import {
+  DurableRunController,
+  DurableRunWorker,
+  FileDurableRunStore,
+} from "@future-agi/omega-core";
+import { buildCrew, type Night as CrewParts } from "./agents/crew.js";
+import { realTools, type RunContext, type Tools } from "./agents/context.js";
+import { report } from "./agents/reporter.js";
+import { loadConfig, type Config } from "./config.js";
+import { loadOrCreate, readState, recover, saveState } from "./state/state.js";
+import { acquireRunLock, installSignalHandlers } from "./tools/lifecycle.js";
+
+export const DATA_DIR = "data";
+const POLL_INTERVAL_MS = 2000;
+const STALE_RUN_MS = 60_000;
+const CONTROLLER_HEARTBEAT_MS = 15_000;
+
+export interface NightOptions {
+  config: Config;
+  dataDir?: string;
+  now?: () => Date;
+  tools?: Tools;
+}
+
+export interface NightProcess extends CrewParts {
+  runId: string;
+  ctx: RunContext;
+  store: FileDurableRunStore;
+  controller: DurableRunController;
+  worker: DurableRunWorker;
+}
+
+/**
+ * Deterministic: derived from the date, never random. A run that is still `running` on
+ * disk keeps its id, so a restart after midnight still resumes the same night.
+ */
+export async function resolveRunId(dataDir: string, now: Date): Promise<string> {
+  const saved = await readState(dataDir);
+  if (saved?.status === "running") {
+    return saved.runId;
+  }
+  return `night-${now.toISOString().slice(0, 10)}`;
+}
+
+/** Wires state, Omega crew, a FILE-backed durable store and a worker that outlives the queue. */
+export async function buildNight(options: NightOptions): Promise<NightProcess> {
+  const { config, dataDir = DATA_DIR } = options;
+  const now = options.now ?? (() => new Date());
+  const runId = await resolveRunId(dataDir, now());
+  const state = await loadOrCreate(runId, dataDir, now());
+  const ctx: RunContext = {
+    config,
+    runId,
+    dataDir,
+    eventsPath: join(dataDir, "events.jsonl"),
+    tools: options.tools ?? realTools,
+    sonar: { token: config.SONAR_TOKEN },
+    now,
+    holder: { state },
+    flags: { tirionDisabled: false, ready: false },
+  };
+  const parts = buildCrew(ctx);
+  const store = new FileDurableRunStore(join(dataDir, "runs.jsonl"));
+  const controller = new DurableRunController({
+    runtime: parts.app.runtime,
+    store,
+    heartbeatIntervalMs: CONTROLLER_HEARTBEAT_MS,
+  });
+  const worker = new DurableRunWorker({
+    controller,
+    workerId: `nightshift-${runId}`,
+    pollIntervalMs: POLL_INTERVAL_MS,
+    idleTimeoutMs: config.WORKER_IDLE_TIMEOUT_SEC * 1000,
+    recoverStaleAfterMs: STALE_RUN_MS,
+  });
+  return { ...parts, runId, ctx, store, controller, worker };
+}
+
+/** Resets crash victims and, if any were found, logs where the run resumes. */
+export async function recoverOnStartup(night: NightProcess): Promise<boolean> {
+  const { ctx } = night;
+  const { state, summary } = recover(ctx.holder.state, ctx.now());
+  ctx.holder.state = state;
+  await saveState(state, ctx.dataDir);
+  if (summary.reset.length === 0 && summary.failed.length === 0) {
+    return false;
+  }
+  await report(ctx, "system", "resumed", {
+    message: summary.message,
+    ...(summary.position ?? {}),
+  });
+  return true;
+}
+
+/** Submits the night's durable run once; a restart finds the existing record instead. */
+export async function submitOnce(night: NightProcess): Promise<boolean> {
+  const runs = await night.store.list();
+  const live = ["queued", "running", "paused", "waiting_for_input", "succeeded"];
+  if (runs.some((run) => run.metadata?.["runId"] === night.runId && live.includes(run.status))) {
+    return false;
+  }
+  await night.controller.submit(
+    night.orchestrator,
+    { input: `Run night ${night.runId}` },
+    { metadata: { runId: night.runId } },
+  );
+  await report(night.ctx, "system", "job_started", { message: `Night ${night.runId} started` });
+  return true;
+}
+
+export function startHeartbeat(night: NightProcess): () => void {
+  const beat = (): void => {
+    void report(night.ctx, "system", "heartbeat").catch((error: unknown) => {
+      console.error("heartbeat failed", error instanceof Error ? error.message : error);
+    });
+  };
+  const timer = setInterval(beat, night.ctx.config.HEARTBEAT_INTERVAL_SEC * 1000);
+  return () => clearInterval(timer);
+}
+
+export async function main(): Promise<number> {
+  const config = loadConfig();
+  const lock = acquireRunLock(DATA_DIR, (message) => console.error(message));
+  if (!lock.ok) {
+    console.error(`another nightshift run is active (pid ${lock.pid})`);
+    return 1;
+  }
+  const uninstall = installSignalHandlers({ beforeExit: lock.release });
+  let stopHeartbeat = (): void => {};
+  try {
+    const night = await buildNight({ config });
+    if (await recoverOnStartup(night)) {
+      console.error(`resumed run ${night.runId}`);
+    }
+    stopHeartbeat = startHeartbeat(night);
+    await submitOnce(night);
+    await night.worker.run();
+    return 0;
+  } finally {
+    stopHeartbeat();
+    uninstall();
+    lock.release();
+  }
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().then(
+    (code) => process.exit(code),
+    (error: unknown) => {
+      console.error(error instanceof Error ? error.message : error);
+      process.exit(1);
+    },
+  );
+}

@@ -185,6 +185,9 @@ importers:
 
   .:
     dependencies:
+      '@future-agi/omega-core':
+        specifier: ^1.4.2
+        version: 1.4.2
       semver:
         specifier: ^7.8.6
         version: 7.8.6
@@ -284,6 +287,14 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@future-agi/omega-core@1.4.2':
+    resolution: {integrity: sha512-6Egy0W5OPrCr0QbCMKB22W0nC2V7gN2S4y5ajiEz99E7k1UqKic+fAzjcuJPzmImtXKTuDlsY6GIVkpo+z4hkQ==}
+    engines: {node: '>=22.18.0'}
+
+  '@future-agi/omega-memory@1.4.2':
+    resolution: {integrity: sha512-9k3ddgDhxwW7j10mghJnJexBxhgCpN7IcCDU6boWBDlzwlgLEm2ljQHfkX2vcjQ5xJNnyA7OReF9/bZO7jM5nA==}
+    engines: {node: '>=22.18.0'}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -1133,6 +1144,12 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@future-agi/omega-core@1.4.2':
+    dependencies:
+      '@future-agi/omega-memory': 1.4.2
+
+  '@future-agi/omega-memory@1.4.2': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

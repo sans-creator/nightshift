@@ -77,7 +77,7 @@ export async function saveState(state: RunState, dataDir: string = DEFAULT_DATA_
   await syncDirectory(dataDir);
 }
 
-async function readState(dataDir: string): Promise<RunState | undefined> {
+export async function readState(dataDir: string = DEFAULT_DATA_DIR): Promise<RunState | undefined> {
   try {
     return runStateSchema.parse(JSON.parse(await readFile(statePath(dataDir), "utf8")));
   } catch (error) {
@@ -101,6 +101,10 @@ export async function loadOrCreate(
   const fresh: RunState = { runId, startedAt: now.toISOString(), status: "running", items: [] };
   await saveState(fresh, dataDir);
   return fresh;
+}
+
+export function finishRun(state: RunState): RunState {
+  return { ...state, status: "finished" };
 }
 
 /** Runs a transition and persists the result before returning it. */

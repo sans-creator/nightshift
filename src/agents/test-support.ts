@@ -1,0 +1,143 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { vi, type Mock } from "vitest";
+import type { Config } from "../config.js";
+import { saveState, withQueue, type QueueItem, type RunState } from "../state/state.js";
+import type { NightEvent } from "../state/events.js";
+import type { RunFailure, RunOk } from "../tools/exec.js";
+import type { TirionResult } from "../tools/tirion.js";
+import type { RunContext, Tools } from "./context.js";
+
+export const CONFIG: Config = {
+  TARGET_REPO_PATH: "/target",
+  TARGET_REPO_SLUG: "sans-creator/orders-api",
+  SONAR_TOKEN: "tok",
+  SONAR_ORG: "sans-creator",
+  SONAR_REGION: "eu",
+  SONAR_PROJECT_KEY: "sans-creator_nightshift",
+  TARGET_SONAR_PROJECT_KEY: "sans-creator_orders-api",
+  TIRION_TIMEOUT_SEC: 600,
+  MAX_TIRION_CALLS_PER_RUN: 10,
+  MAX_TIRION_ATTEMPTS_PER_PKG: 2,
+  RUN_BUDGET_USD: 5,
+  HEARTBEAT_INTERVAL_SEC: 300,
+  WORKER_IDLE_TIMEOUT_SEC: 25200,
+};
+
+export const AXIOS: QueueItem = { pkg: "axios", from: "0.27.2", to: "1.7.9", bump: "major" };
+
+export const ok: RunOk = { ok: true, stdout: "", stderr: "", durationMs: 1, truncated: false };
+export const failed: RunFailure = {
+  ok: false,
+  reason: "nonzero-exit",
+  exitCode: 1,
+  stdout: "3 tests failed",
+  stderr: "",
+  durationMs: 1,
+  truncated: false,
+};
+
+export function tirionOk(): TirionResult {
+  return {
+    ok: true,
+    reason: "ok",
+    sessionId: "s",
+    finalText: "fixed",
+    exitCode: 0,
+    exitClassification: "success",
+    toolCalls: 1,
+    estimatedUsd: 0.02,
+    subscriptionCoveredUsd: 0,
+    permissionLines: [],
+    durationMs: 5,
+    raw: {},
+    callsUsed: 1,
+    message: "",
+    rawText: "",
+  };
+}
+
+export function tirionFailed(reason: "rate-limited" | "timeout"): TirionResult {
+  return { ...tirionOk(), ok: false, reason, message: "boom", rawText: "raw" };
+}
+
+export type MockTools = { [K in keyof Tools]: Mock<Tools[K]> };
+
+export function makeTools(): MockTools {
+  const git = () => vi.fn().mockResolvedValue(ok);
+  const tools = {
+    outdated: vi.fn().mockResolvedValue({
+      ok: true,
+      durationMs: 1,
+      unclassified: [],
+      packages: [
+        { name: "zod", current: "3.0.0", wanted: "3.0.0", latest: "4.0.0", bump: "major" },
+        { name: "lodash", current: "4.17.20", wanted: "4.17.21", latest: "4.17.21", bump: "patch" },
+        { name: "chalk", current: "5.0.0", wanted: "5.1.0", latest: "5.1.0", bump: "minor" },
+      ],
+    }),
+    createBranch: git(),
+    checkout: git(),
+    resetHard: git(),
+    deleteBranch: git(),
+    push: git(),
+    commitAll: git(),
+    addExact: git(),
+    install: git(),
+    runScript: git(),
+    startFix: vi.fn().mockResolvedValue(tirionOk()),
+    resumeFix: vi.fn().mockResolvedValue(tirionOk()),
+    waitForAnalysis: vi.fn().mockResolvedValue({ ok: true, analysisDate: "2026-12-17T01:00:00+0000" }),
+    qualityGate: vi.fn().mockResolvedValue({ ok: true, status: "OK", conditions: [] }),
+    newIssues: vi.fn().mockResolvedValue({
+      ok: true,
+      total: 0,
+      bySeverity: {},
+      byType: {},
+      vulnerabilities: 0,
+      securityHotspots: 0,
+    }),
+    openPullRequest: vi.fn().mockResolvedValue({ ok: true, url: "https://github.com/o/r/pull/1" }),
+  };
+  return tools as unknown as MockTools;
+}
+
+export interface Harness {
+  ctx: RunContext;
+  tools: MockTools;
+  dir: string;
+  events: () => NightEvent[];
+  cleanup: () => void;
+}
+
+/** A real temp data dir (no fs mocking) with mocked tools; `queue` pre-populates state. */
+export async function makeHarness(queue: readonly QueueItem[] = [AXIOS]): Promise<Harness> {
+  const dir = mkdtempSync(join(tmpdir(), "nightshift-agent-"));
+  const tools = makeTools();
+  const base: RunState = { runId: "night-1", startedAt: "2026-12-17T00:00:00Z", status: "running", items: [] };
+  const state = withQueue(base, queue);
+  await saveState(state, dir);
+  const eventsPath = join(dir, "events.jsonl");
+  const ctx: RunContext = {
+    config: CONFIG,
+    runId: "night-1",
+    dataDir: dir,
+    eventsPath,
+    tools,
+    sonar: { token: "tok" },
+    now: () => new Date("2026-12-17T01:00:00Z"),
+    holder: { state },
+    flags: { tirionDisabled: false, ready: false },
+  };
+  const events = (): NightEvent[] =>
+    existsSync(eventsPath)
+      ? readFileSync(eventsPath, "utf8")
+          .trim()
+          .split("\n")
+          .filter(Boolean)
+          .map((line) => JSON.parse(line) as NightEvent)
+      : [];
+  return { ctx, tools, dir, events, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
+}

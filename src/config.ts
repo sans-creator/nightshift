@@ -16,6 +16,7 @@ const configSchema = z.object({
   MAX_TIRION_ATTEMPTS_PER_PKG: positiveInt,
   RUN_BUDGET_USD: positiveNumber,
   HEARTBEAT_INTERVAL_SEC: positiveNumber,
+  WORKER_IDLE_TIMEOUT_SEC: positiveNumber,
 });
 
 export type Config = z.infer<typeof configSchema>;

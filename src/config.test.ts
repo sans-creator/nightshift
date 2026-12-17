@@ -14,6 +14,7 @@ const valid: Record<string, string> = {
   MAX_TIRION_ATTEMPTS_PER_PKG: "2",
   RUN_BUDGET_USD: "5.5",
   HEARTBEAT_INTERVAL_SEC: "300",
+  WORKER_IDLE_TIMEOUT_SEC: "25200",
 };
 
 describe("loadConfig", () => {
