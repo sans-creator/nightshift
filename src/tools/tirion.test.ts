@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   buildFixPrompt,
   extractJson,
+  isTerminalForRun,
+  MAX_RAW_TEXT_CHARS,
+  TIRION_FAILURE_PATTERNS,
   resumeFix,
   sessionIdFor,
   startFix,
@@ -187,11 +190,71 @@ describe("results", () => {
     ],
     ["provider-stream", { code: 75, stderr: "provider stream dropped after 5 reconnect attempts" }],
     ["timeout", { code: 143, stdout: JSON.stringify({ exit_code: 143, exit_classification: "timeout" }) }],
-    ["nonzero-exit", { code: 1, stderr: "boom" }],
+    ["nonzero-exit", { code: 1, stdout: JSON.stringify({ exit_code: 1, exit_classification: "failed" }) }],
     ["parse-failed", { code: 0, stdout: "just text" }],
+    ["rate-limited", { code: 1, stdout: JSON.stringify({ exit_code: 1, exit_classification: "failed", final_text: "429 Too Many Requests" }) }],
   ] as Array<[string, Fake]>)("classifies %s", async (reason, fake) => {
     const result = await startFix(options({ executable: fakeTirion([fake]) }));
     expect(result).toMatchObject({ ok: false, reason });
+  });
+
+  it.each([
+    ["failed", "nonzero-exit"],
+    ["timeout", "timeout"],
+    ["interrupted", "nonzero-exit"],
+    ["canceled", "nonzero-exit"],
+    ["denied", "nonzero-exit"],
+    ["refused", "nonzero-exit"],
+    ["budget", "budget-exhausted"],
+  ])("maps exit_classification %s to %s", async (classification, reason) => {
+    const stdout = JSON.stringify({ exit_code: 1, exit_classification: classification });
+    const result = await startFix(options({ executable: fakeTirion([{ code: 1, stdout }]) }));
+    expect(result).toMatchObject({ ok: false, reason });
+  });
+
+  it("returns unknown with the raw result for an unrecognised failure", async () => {
+    const body = { exit_code: 7, exit_classification: "mystery", final_text: "odd" };
+    const stdout = JSON.stringify(body);
+    const result = await startFix(options({ executable: fakeTirion([{ code: 7, stdout, stderr: "weird" }]) }));
+    expect(result).toMatchObject({ ok: false, reason: "unknown", raw: body });
+    expect(result.rawText).toContain("mystery");
+    expect(result.rawText).toContain("weird");
+    expect(result.message).toContain("mystery");
+  });
+
+  it("returns unknown for a non-zero exit with no output at all", async () => {
+    const result = await startFix(options({ executable: fakeTirion([{ code: 1, stderr: "boom" }]) }));
+    expect(result).toMatchObject({ ok: false, reason: "unknown" });
+  });
+
+  it("caps the raw text and leaves it empty on success", async () => {
+    const big = "x".repeat(MAX_RAW_TEXT_CHARS * 2);
+    const failed = await startFix(options({ executable: fakeTirion([{ code: 1, stderr: big }]) }));
+    expect(failed.rawText.length).toBe(MAX_RAW_TEXT_CHARS);
+    const good = await startFix(options({ executable: fakeTirion([okRun]) }));
+    expect(good.rawText).toBe("");
+  });
+
+  it("treats a non-success classification on exit 0 as a failure", async () => {
+    const stdout = JSON.stringify({ exit_code: 0, exit_classification: "denied" });
+    expect(await startFix(options({ executable: fakeTirion([{ stdout }]) }))).toMatchObject({ ok: false, reason: "nonzero-exit" });
+  });
+
+  it("has every pattern in the exported table", () => {
+    expect(TIRION_FAILURE_PATTERNS.map((entry) => entry.reason)).toEqual(["rate-limited", "provider-stream"]);
+  });
+
+  it.each([
+    ["rate-limited", true],
+    ["budget-exhausted", true],
+    ["provider-stream", false],
+    ["timeout", false],
+    ["nonzero-exit", false],
+    ["parse-failed", false],
+    ["unknown", false],
+    ["ok", false],
+  ] as const)("isTerminalForRun(%s) is %s", (reason, expected) => {
+    expect(isTerminalForRun(reason)).toBe(expected);
   });
 
   it("classifies a spawn failure as nonzero-exit without throwing", async () => {
@@ -222,7 +285,7 @@ describe("provider-stream retry", () => {
   });
 
   it("returns success when a retry recovers, summing cost", async () => {
-    const costly = { code: 75, stdout: JSON.stringify({ exit_code: 75, usage: { session: { estimated_usd_micros: 1_000_000 } } }) };
+    const costly = { code: 75, stdout: JSON.stringify({ exit_code: 75, exit_classification: "failed", final_text: "provider stream dropped", usage: { session: { estimated_usd_micros: 1_000_000 } } }) };
     const result = await startFix(options({ executable: fakeTirion([costly, okRun]), sleep: async () => {} }));
     expect(result).toMatchObject({ ok: true, callsUsed: 2, estimatedUsd: 1.012 });
   });

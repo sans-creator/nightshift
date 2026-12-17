@@ -175,31 +175,73 @@ export type FailureReason =
   | "timeout"
   | "budget-exhausted"
   | "nonzero-exit"
-  | "parse-failed";
+  | "parse-failed"
+  | "unknown";
 
-const RATE_LIMIT = /rate.?limit|usage.?limit|quota|too many requests|\b429\b/;
-const TIMEOUT = /time.?out|timed out/;
-const STREAM = /stream|reconnect|connection (lost|reset|closed)|unreachable/;
+/**
+ * Primary classification: Tirion's enumerated `exit_classification` values (present in the
+ * binary): success, failed, timeout, interrupted, canceled, denied, refused, budget.
+ * `success` is handled separately (it is not a failure).
+ */
+export const EXIT_CLASSIFICATION_REASONS: Readonly<Record<string, FailureReason>> = {
+  failed: "nonzero-exit",
+  timeout: "timeout",
+  interrupted: "nonzero-exit",
+  canceled: "nonzero-exit",
+  denied: "nonzero-exit",
+  refused: "nonzero-exit",
+  budget: "budget-exhausted",
+};
+
+/**
+ * Secondary heuristic: free-text patterns, tried in order against the lowercased
+ * exit_classification + final_text + stderr when the enumerated value is not decisive.
+ *
+ * EMPIRICALLY UNVERIFIED: no real rate limit or stream drop has been observed yet. Correct
+ * these patterns here, in one place, the first time a real failure is seen.
+ */
+export const TIRION_FAILURE_PATTERNS: ReadonlyArray<{ reason: FailureReason; pattern: RegExp }> = [
+  { reason: "rate-limited", pattern: /rate.?limit|usage.?limit|quota|too many requests|\b429\b/ },
+  { reason: "provider-stream", pattern: /stream|reconnect|connection (lost|reset|closed)|unreachable/ },
+];
+
+/** Rate limit and spent budget mean every remaining package would fail the same way. */
+export function isTerminalForRun(reason: FailureReason | "ok"): boolean {
+  return reason === "rate-limited" || reason === "budget-exhausted";
+}
 
 function failureText(run: RunResult, data: ResultJson | undefined): string {
   return [data?.exit_classification, data?.final_text, run.stderr].join(" ").toLowerCase();
 }
 
-function classifyFailure(run: RunResult, data: ResultJson | undefined, exitCode: number | null): FailureReason {
-  const text = failureText(run, data);
-  if (RATE_LIMIT.test(text)) {
-    return "rate-limited";
+function isSuccessClassification(value: string | null): boolean {
+  return value === null || value === "success";
+}
+
+function matchPatterns(text: string): FailureReason | undefined {
+  return TIRION_FAILURE_PATTERNS.find((entry) => entry.pattern.test(text))?.reason;
+}
+
+function ownProcessFailure(run: RunResult): FailureReason | undefined {
+  if (run.ok) {
+    return undefined;
   }
-  if (!run.ok && run.reason === "timeout") {
+  if (run.reason === "timeout") {
     return "timeout";
   }
-  if (exitCode === 143 || TIMEOUT.test(data?.exit_classification ?? "")) {
-    return "timeout";
+  return run.reason === "spawn-failed" ? "nonzero-exit" : undefined;
+}
+
+function classifyFailure(run: RunResult, data: ResultJson | undefined): FailureReason {
+  const own = ownProcessFailure(run);
+  if (own) {
+    return own;
   }
-  if (exitCode === 75 || STREAM.test(text)) {
-    return "provider-stream";
+  const enumerated = EXIT_CLASSIFICATION_REASONS[data?.exit_classification ?? ""];
+  if (enumerated && enumerated !== "nonzero-exit") {
+    return enumerated;
   }
-  return "nonzero-exit";
+  return matchPatterns(failureText(run, data)) ?? enumerated ?? "unknown";
 }
 
 // ---------- results ----------
@@ -219,6 +261,15 @@ export interface TirionDetails {
   /** Number of Tirion processes spawned; the caller subtracts this from its allowance. */
   callsUsed: number;
   message: string;
+  /** Capped raw stdout/stderr tail for the event log; empty on success. */
+  rawText: string;
+}
+
+export const MAX_RAW_TEXT_CHARS = 8000;
+
+function rawTextOf(run: RunResult): string {
+  const text = run.stderr === "" ? run.stdout : `${run.stdout}\n--- stderr ---\n${run.stderr}`;
+  return text.length > MAX_RAW_TEXT_CHARS ? text.slice(-MAX_RAW_TEXT_CHARS) : text;
 }
 
 export type TirionResult =
@@ -240,6 +291,7 @@ function details(run: RunResult, sessionId: string, data: ResultJson | undefined
     raw,
     callsUsed: 1,
     message: run.ok ? "" : run.stderr.trim().slice(-500),
+    rawText: rawTextOf(run),
   };
 }
 
@@ -252,10 +304,12 @@ export function toResult(run: RunResult, sessionId: string): TirionResult {
   if (run.ok && !data) {
     return { ok: false, reason: "parse-failed", ...base, message: "no result JSON object in Tirion output" };
   }
-  if (run.ok && base.exitCode === 0) {
-    return { ok: true, reason: "ok", ...base };
+  if (run.ok && base.exitCode === 0 && isSuccessClassification(base.exitClassification)) {
+    return { ok: true, reason: "ok", ...base, rawText: "" };
   }
-  return { ok: false, reason: classifyFailure(run, data, base.exitCode), ...base };
+  const reason = classifyFailure(run, data);
+  const message = reason === "unknown" ? `unrecognised Tirion failure (exit_classification=${base.exitClassification ?? "none"}, exit_code=${base.exitCode ?? "none"})` : base.message;
+  return { ok: false, reason, ...base, message };
 }
 
 export function budgetExhausted(sessionId: string): TirionResult {
@@ -274,6 +328,7 @@ export function budgetExhausted(sessionId: string): TirionResult {
     raw: undefined,
     callsUsed: 0,
     message: "the run's Tirion call budget is spent; nothing was started",
+    rawText: "",
   };
 }
 
