@@ -1,12 +1,14 @@
 # Progress
 
 ## Setup
-- [ ] Node 22.18+, pnpm, gh CLI
-- [ ] Tirion installed + model connected
-- [ ] Omega installed + `omega setup`
-- [ ] Public GitHub repo created, spec files pushed
-- [ ] SonarQube Cloud project imported, Vortex checked
-- [ ] Target repo forked (tests + 20+ outdated deps)
+- [x] Node 22.24.0, pnpm 12.29.0, gh 2.46.0 (WSL2 Ubuntu 26.04, user root)
+- [x] Claude Code 2.1.351 installed + signed in (Claude Pro)
+- [~] Tirion 0.5.0.983 installed — model connect PENDING (`tirion auth login --setup` from a project folder)
+- [~] Omega 1.4.2 installed — `omega setup` PENDING
+- [x] Public GitHub repo: https://github.com/sans-creator/nightshift (spec files pushed)
+- [ ] SonarQube Cloud project imported
+- [ ] Vortex connected (`tirion vortex setup --cloud us --organization <org> --project <key>`)
+- [ ] Target repo created (purpose-built fixture, see Notes)
 - [ ] Starred future-agi/omega
 
 ## Build (see TIRION_PROMPTS.md)
@@ -25,4 +27,29 @@
 ## Submission (by 21 Dec 3 PM)
 - [ ] README  - [ ] Sonar link  - [ ] run log  - [ ] video  - [ ] feedback form  - [ ] X + LinkedIn posts
 
+## Environment notes
+- Everything runs in WSL2 Ubuntu 26.04 as root. Launch with `wsl -d Ubuntu` from PowerShell
+  (the Start-menu Ubuntu icon re-ran the OOBE wizard; disabled in /etc/wsl-distribution.conf).
+- Work only under /root/* — /mnt/c is 5-10x slower for node_modules and git.
+- `xdg-open` shim at /usr/local/bin/xdg-open opens the Windows browser from WSL.
+- Tirion must be started from a project folder, not /root, or Claude-plan auth refuses.
+
+## Decisions
+- Target repo: purpose-built fixture, NOT an OSS fork. Reason: the demo depends on a
+  guaranteed "test broke -> Tirion fixed it" moment; a real repo may bump cleanly or be
+  red at baseline. To be built by Tirion (extra recordable Tirion usage).
+- Tirion runs on the Claude Pro subscription via Claude Code, not an API key.
+
+## Spec gaps to close before Day 2
+1. TARGET_REPO_PATH + TARGET_REPO_SLUG undefined in SPEC. PRs need a repo we can push to.
+2. TWO SonarQube projects needed (ours = hackathon gate; target = Gatekeeper's gate).
+   `sonar.ts` must take projectKey as a parameter, not read one env var.
+3. npm vs pnpm in the target: detect the lockfile, don't assume.
+4. `restartAttempts` must be persisted per item in state.json (max 2) or a crash-looping
+   package eats the whole 6h run.
+5. Claude Pro rate limits: a rate-limited Tirion call must emit `tirion_unavailable` and
+   skip the package, never crash. Queue clean bumps first. Add MAX_TIRION_CALLS_PER_RUN.
+6. `/config vortex` no longer exists — it is `tirion vortex setup` (needs Sonar org + token).
+
 ## Notes / blockers
+- Tirion Desktop GUI deps installed (libxkbcommon-x11-0, libasound2t64) for demo video.
