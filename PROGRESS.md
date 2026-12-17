@@ -62,6 +62,30 @@
   streams drop often (5 reconnects observed twice in one evening). Retries must reuse
   --resume-existing or the model redoes the work and the 5h allowance is burned.
 
+## Verified Omega API facts (17 Dec, read from @future-agi/omega-core 1.5.0 .d.ts)
+CLAUDE.md's `createOmega` / `agent()` DO NOT EXIST. The real API:
+- `runAgent(agentLike: OmegaAgent | DefineAgentOptions, input, options?)`; an agent's
+  `model` must equal the provider's `id` - that is how the runtime finds the provider.
+- `defineCrew({ app: OmegaApp, tasks: CrewTask[] })`; 1..32 tasks, run in order.
+- `crew.kickoff(options)` takes `executionId`: "the caller's durable identity for this
+  kickoff: the same value on a retry or restart of it". Set it to our runId.
+- `new DurableRunController({ runtime, store, trace?, heartbeatIntervalMs?, ... })`
+  `.submit(agent: AgentSpec, input: RunInput, options?)`
+- `new DurableRunWorker({ controller, workerId?, pollIntervalMs?, idleTimeoutMs?,
+  maxRuns?, recoverStaleAfterMs? })` then `.run()`
+- `new FileDurableRunStore(filePath)` - a FILE path, not a directory. SPEC says
+  `data/runs`; it must be `data/runs.jsonl`.
+
+THREE TRAPS, each of which silently breaks a hackathon requirement:
+1. "With neither idleTimeoutMs nor maxRuns, run() stops (idle) the first time the
+   queue is empty." Our queue drains in ~90 min, so the worker would exit and the
+   "6 hours unattended" requirement would fail. idleTimeoutMs must cover the night.
+2. The controller's default store is InMemoryDurableRunStore, "which a restart loses".
+   Without an explicit FileDurableRunStore the pull-the-plug demo quietly restarts
+   from scratch while appearing to work.
+3. runId must be deterministic (e.g. night-2026-12-19). loadOrCreate() discards state
+   when runId differs, and executionId must match across restarts.
+
 ## Environment notes
 - Everything runs in WSL2 Ubuntu 26.04 as root. Launch with `wsl -d Ubuntu` from PowerShell
   (the Start-menu Ubuntu icon re-ran the OOBE wizard; disabled in /etc/wsl-distribution.conf).
