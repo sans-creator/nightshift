@@ -7,13 +7,14 @@
       Headless verified: exit_code 0, final_text ok, cost fully subscription-covered.
 - [~] Omega 1.4.2 installed — `omega setup` PENDING
 - [x] Public GitHub repo: https://github.com/sans-creator/nightshift (spec files pushed)
-- [ ] SonarQube Cloud project imported
-- [ ] Vortex connected (`tirion vortex setup --cloud us --organization <org> --project <key>`)
+- [x] SonarQube Cloud: org sans-creator, project sans-creator_nightshift, CI-based analysis
+- [~] Vortex NOT available on the Free plan (org AI capabilities only offers the paid Hunter Agent).
+      Dropped. Region note: sonarcloud.io is `--cloud eu`, not `us`.
 - [ ] Target repo created (purpose-built fixture, see Notes)
-- [ ] Starred future-agi/omega
+- [x] Starred future-agi/omega and tirioncode/tirion
 
 ## Build (see TIRION_PROMPTS.md)
-- [ ] 1 Scaffold
+- [x] 1 Scaffold — CI green on main, quality gate OK, coverage 100%, 0 bugs/vulns/smells
 - [ ] 2 npm/git tools
 - [ ] 3 tirion tool
 - [ ] 4 sonar tool
