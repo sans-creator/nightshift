@@ -1,0 +1,239 @@
+import { access } from "node:fs/promises";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { runCommand, type RunFailure, type RunResult } from "./exec.js";
+import {
+  addExact,
+  classifyBump,
+  detectPackageManager,
+  install,
+  outdated,
+  runScript,
+} from "./npm.js";
+
+vi.mock("./exec.js", () => ({ runCommand: vi.fn() }));
+vi.mock("node:fs/promises", () => ({ access: vi.fn() }));
+
+const limits = { timeoutMs: 1000 };
+const run = vi.mocked(runCommand);
+
+function ok(stdout = ""): RunResult {
+  return { ok: true, stdout, stderr: "", durationMs: 7, truncated: false };
+}
+
+function fail(over: Partial<RunFailure> = {}): RunFailure {
+  return {
+    ok: false,
+    reason: "nonzero-exit",
+    exitCode: 1,
+    stdout: "",
+    stderr: "",
+    durationMs: 7,
+    truncated: false,
+    ...over,
+  };
+}
+
+function lockfiles(...present: string[]): void {
+  vi.mocked(access).mockImplementation(async (path) => {
+    if (present.some((file) => String(path).endsWith(`/${file}`))) {
+      return;
+    }
+    throw new Error("ENOENT");
+  });
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+});
+
+describe("detectPackageManager", () => {
+  it.each([
+    ["pnpm-lock.yaml", "pnpm"],
+    ["yarn.lock", "yarn"],
+    ["package-lock.json", "npm"],
+  ])("detects %s as %s", async (file, manager) => {
+    lockfiles(file);
+    expect(await detectPackageManager("/r")).toEqual({ ok: true, manager });
+  });
+
+  it("prefers pnpm when several lockfiles exist", async () => {
+    lockfiles("package-lock.json", "pnpm-lock.yaml");
+    expect(await detectPackageManager("/r")).toEqual({ ok: true, manager: "pnpm" });
+  });
+
+  it("returns a typed error when no lockfile exists", async () => {
+    lockfiles();
+    expect(await detectPackageManager("/r")).toMatchObject({ ok: false, reason: "no-lockfile" });
+  });
+});
+
+describe("classifyBump", () => {
+  it.each([
+    ["1.2.3", "1.2.4", "patch"],
+    ["1.2.3", "1.3.0", "minor"],
+    ["0.27.2", "1.7.9", "major"],
+    ["2.0.0-beta.1", "2.0.0-beta.2", "patch"],
+    ["1.2.3", "2.0.0-rc.1", "major"],
+    ["1.2.3", "1.3.0-rc.1", "minor"],
+  ])("%s -> %s is %s", (current, latest, bump) => {
+    expect(classifyBump(current, latest)).toBe(bump);
+  });
+
+  it.each([
+    ["1.2.3", "1.2.3"],
+    ["2.0.0", "1.9.0"],
+    ["nonsense", "1.0.0"],
+    ["1.0.0", "latest"],
+  ])("%s -> %s is not an upgrade", (current, latest) => {
+    expect(classifyBump(current, latest)).toBeUndefined();
+  });
+});
+
+describe("outdated", () => {
+  const json = JSON.stringify({
+    axios: { current: "0.27.2", wanted: "0.27.2", latest: "1.7.9" },
+    lodash: { current: "4.17.20", wanted: "4.17.21", latest: "4.17.21" },
+    missing: { wanted: "1.0.0", latest: "1.0.0" },
+  });
+
+  it("treats npm exiting 1 with JSON as success", async () => {
+    lockfiles("package-lock.json");
+    run.mockResolvedValue(fail({ exitCode: 1, stdout: json }));
+    const result = await outdated("/r", limits);
+    expect(result).toEqual({
+      ok: true,
+      durationMs: 7,
+      packages: [
+        { name: "axios", current: "0.27.2", wanted: "0.27.2", latest: "1.7.9", bump: "major" },
+        { name: "lodash", current: "4.17.20", wanted: "4.17.21", latest: "4.17.21", bump: "patch" },
+      ],
+    });
+    expect(run).toHaveBeenCalledWith("npm", ["outdated", "--json"], { cwd: "/r", ...limits });
+  });
+
+  it("returns an empty list on exit 0 with no output", async () => {
+    lockfiles("package-lock.json");
+    run.mockResolvedValue(ok(""));
+    expect(await outdated("/r", limits)).toMatchObject({ ok: true, packages: [] });
+  });
+
+  it("uses the first location when npm reports an array", async () => {
+    lockfiles("package-lock.json");
+    const body = { a: [{ current: "1.0.0", latest: "1.1.0" }, { current: "1.0.0", latest: "2.0.0" }] };
+    run.mockResolvedValue(fail({ stdout: JSON.stringify(body) }));
+    expect(await outdated("/r", limits)).toMatchObject({
+      packages: [{ name: "a", wanted: "1.0.0", bump: "minor" }],
+    });
+  });
+
+  it("fails on exit 1 with no output", async () => {
+    lockfiles("package-lock.json");
+    run.mockResolvedValue(fail({ stderr: "registry down" }));
+    expect(await outdated("/r", limits)).toMatchObject({ ok: false, reason: "nonzero-exit" });
+  });
+
+  it("fails on other exit codes even with output", async () => {
+    lockfiles("package-lock.json");
+    run.mockResolvedValue(fail({ exitCode: 2, stdout: json }));
+    expect(await outdated("/r", limits)).toMatchObject({ ok: false, reason: "nonzero-exit" });
+  });
+
+  it("passes timeouts through", async () => {
+    lockfiles("package-lock.json");
+    run.mockResolvedValue(fail({ reason: "timeout", exitCode: null }));
+    expect(await outdated("/r", limits)).toMatchObject({ ok: false, reason: "timeout" });
+  });
+
+  it("reports unparseable output", async () => {
+    lockfiles("package-lock.json");
+    run.mockResolvedValue(fail({ stdout: "not json" }));
+    expect(await outdated("/r", limits)).toMatchObject({ ok: false, reason: "parse-failed" });
+  });
+
+  it("returns the no-lockfile error", async () => {
+    lockfiles();
+    expect(await outdated("/r", limits)).toMatchObject({ reason: "no-lockfile" });
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("uses pnpm's JSON format", async () => {
+    lockfiles("pnpm-lock.yaml");
+    run.mockResolvedValue(fail({ stdout: json }));
+    await outdated("/r", limits);
+    expect(run).toHaveBeenCalledWith("pnpm", ["outdated", "--format", "json"], { cwd: "/r", ...limits });
+  });
+
+  it("parses yarn classic table output", async () => {
+    lockfiles("yarn.lock");
+    const table = {
+      type: "table",
+      data: { head: [], body: [["left-pad", "1.0.0", "1.0.1", "1.3.0", "dependencies"], []] },
+    };
+    const stdout = `${JSON.stringify({ type: "info", data: "x" })}\n${JSON.stringify(table)}\n\n`;
+    run.mockResolvedValue(fail({ stdout }));
+    expect(await outdated("/r", limits)).toMatchObject({
+      packages: [{ name: "left-pad", wanted: "1.0.1", latest: "1.3.0", bump: "minor" }],
+    });
+  });
+});
+
+describe("install", () => {
+  it.each([
+    ["package-lock.json", "npm", ["ci"]],
+    ["pnpm-lock.yaml", "pnpm", ["install", "--frozen-lockfile"]],
+    ["yarn.lock", "yarn", ["install", "--frozen-lockfile"]],
+  ])("with %s runs %s frozen", async (file, manager, args) => {
+    lockfiles(file);
+    run.mockResolvedValue(ok());
+    expect(await install("/r", limits)).toMatchObject({ ok: true });
+    expect(run).toHaveBeenCalledWith(manager, args, { cwd: "/r", ...limits });
+  });
+
+  it("returns failures as data", async () => {
+    lockfiles("package-lock.json");
+    run.mockResolvedValue(fail({ exitCode: 1, stderr: "ERESOLVE" }));
+    expect(await install("/r", limits)).toMatchObject({ ok: false, stderr: "ERESOLVE" });
+  });
+
+  it("returns the no-lockfile error", async () => {
+    lockfiles();
+    expect(await install("/r", limits)).toMatchObject({ reason: "no-lockfile" });
+  });
+});
+
+describe("addExact", () => {
+  it.each([
+    ["package-lock.json", "npm", ["install", "--save-exact"]],
+    ["pnpm-lock.yaml", "pnpm", ["add", "--save-exact"]],
+    ["yarn.lock", "yarn", ["add", "--exact"]],
+  ])("with %s uses %s", async (file, manager, base) => {
+    lockfiles(file);
+    run.mockResolvedValue(ok());
+    await addExact("/r", "@scope/pkg", "1.7.9", limits);
+    expect(run).toHaveBeenCalledWith(manager, [...base, "@scope/pkg@1.7.9"], { cwd: "/r", ...limits });
+  });
+
+  it.each(["--global", "Bad Name", "", "a;rm"])("rejects package name %j", async (name) => {
+    expect(await addExact("/r", name, "1.0.0", limits)).toMatchObject({ reason: "invalid-argument" });
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it.each(["^1.0.0", "latest", "1.x", "--force"])("rejects non-exact version %j", async (version) => {
+    expect(await addExact("/r", "axios", version, limits)).toMatchObject({ reason: "invalid-argument" });
+    expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe("runScript", () => {
+  it("runs a script through the detected manager", async () => {
+    lockfiles("pnpm-lock.yaml");
+    run.mockResolvedValue(fail({ stdout: "3 tests failed" }));
+    expect(await runScript("/r", "test", limits)).toMatchObject({ ok: false, stdout: "3 tests failed" });
+    expect(run).toHaveBeenCalledWith("pnpm", ["run", "test"], { cwd: "/r", ...limits });
+  });
+
+  it("rejects option-like script names", async () => {
+    expect(await runScript("/r", "--help", limits)).toMatchObject({ reason: "invalid-argument" });
+    expect(run).not.toHaveBeenCalled();
+  });
+});
