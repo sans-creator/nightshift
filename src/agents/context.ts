@@ -5,7 +5,15 @@ import {
   type RunState,
   type Transition,
 } from "../state/state.js";
-import { checkout, commitAll, createBranch, deleteBranch, push, resetHard } from "../tools/git.js";
+import {
+  checkout,
+  commitAll,
+  createBranch,
+  deleteBranch,
+  deleteRemoteBranch,
+  push,
+  resetHard,
+} from "../tools/git.js";
 import { openPullRequest } from "../tools/gh.js";
 import { addExact, install, outdated, runScript } from "../tools/npm.js";
 import {
@@ -32,6 +40,7 @@ export interface Tools {
   checkout: typeof checkout;
   resetHard: typeof resetHard;
   deleteBranch: typeof deleteBranch;
+  deleteRemoteBranch: typeof deleteRemoteBranch;
   push: typeof push;
   commitAll: typeof commitAll;
   addExact: typeof addExact;
@@ -51,6 +60,7 @@ export const realTools: Tools = {
   checkout,
   resetHard,
   deleteBranch,
+  deleteRemoteBranch,
   push,
   commitAll,
   addExact,

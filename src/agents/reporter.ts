@@ -1,4 +1,4 @@
-import { appendEvent, type NightEvent } from "../state/events.js";
+import { appendEvent, readEvents, type NightEvent } from "../state/events.js";
 import { findItem, type RunContext } from "./context.js";
 
 export type AgentName = "scout" | "upgrader" | "gatekeeper" | "reporter" | "system";
@@ -23,10 +23,27 @@ export async function report(
   }
 }
 
-/** Writes the terminal event for the package: pr_opened is written by the Gatekeeper. */
+const TERMINAL_TYPES: ReadonlySet<NightEvent["type"]> = new Set(["pr_opened", "item_skipped", "item_failed"]);
+
+/** True when this run's log already holds a terminal event for the package. */
+export async function hasTerminalEvent(ctx: RunContext, pkg: string): Promise<boolean> {
+  const { events } = await readEvents(ctx.eventsPath);
+  return events.some(
+    (event) =>
+      event.runId === ctx.runId && TERMINAL_TYPES.has(event.type) && "pkg" in event && event.pkg === pkg,
+  );
+}
+
+/**
+ * Writes the terminal event for the package: pr_opened is written by the Gatekeeper. Idempotent:
+ * a re-run after a crash finds the event already written and appends nothing.
+ */
 export async function runReporter(ctx: RunContext, pkg: string | undefined): Promise<void> {
   const item = pkg === undefined ? undefined : findItem(ctx, pkg);
   if (!item || (item.status !== "skipped" && item.status !== "failed")) {
+    return;
+  }
+  if (await hasTerminalEvent(ctx, item.pkg)) {
     return;
   }
   const type = item.status === "skipped" ? "item_skipped" : "item_failed";

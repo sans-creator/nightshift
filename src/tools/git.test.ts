@@ -6,6 +6,7 @@ import {
   createBranch,
   currentBranch,
   deleteBranch,
+  deleteRemoteBranch,
   isClean,
   push,
   resetHard,
@@ -223,11 +224,42 @@ describe("deleteBranch", () => {
   });
 });
 
+describe("deleteRemoteBranch", () => {
+  it("deletes the branch on origin", async () => {
+    run.mockResolvedValue(ok());
+    expect(await deleteRemoteBranch("/r", "nightshift/x", limits)).toMatchObject({ ok: true });
+    expect(calledArgs()).toEqual([["push", "origin", "--delete", "nightshift/x"]]);
+  });
+
+  it("succeeds when the remote branch is already gone", async () => {
+    run.mockResolvedValue(fail({ stderr: "error: unable to delete 'nightshift/x': remote ref does not exist" }));
+    expect(await deleteRemoteBranch("/r", "nightshift/x", limits)).toMatchObject({ ok: true });
+  });
+
+  it("returns other failures as data", async () => {
+    run.mockResolvedValue(fail({ stderr: "fatal: could not read from remote" }));
+    expect(await deleteRemoteBranch("/r", "nightshift/x", limits)).toMatchObject({ ok: false });
+    run.mockResolvedValue(fail({ reason: "timeout", exitCode: null, stderr: "remote ref does not exist" }));
+    expect(await deleteRemoteBranch("/r", "nightshift/x", limits)).toMatchObject({ ok: false });
+  });
+
+  it.each(["main", "master", "refs/heads/main", "--all"])("refuses %s", async (name) => {
+    expect(await deleteRemoteBranch("/r", name, limits)).toMatchObject({ ok: false });
+    expect(run).not.toHaveBeenCalled();
+  });
+});
+
 describe("push", () => {
   it("pushes a feature branch to origin", async () => {
     run.mockResolvedValue(ok());
     expect(await push("/r", "nightshift/x", limits)).toMatchObject({ ok: true });
-    expect(calledArgs()).toEqual([["push", "--set-upstream", "origin", "nightshift/x"]]);
+    expect(calledArgs()).toEqual([["push", "--force-with-lease", "--set-upstream", "origin", "nightshift/x"]]);
+  });
+
+  it("does not force a branch that is not ours", async () => {
+    run.mockResolvedValue(ok());
+    await push("/r", "feature/x", limits);
+    expect(calledArgs()).toEqual([["push", "--set-upstream", "origin", "feature/x"]]);
   });
 
   it.each(["main", "master", "refs/heads/main"])("refuses to push %s", async (branch) => {

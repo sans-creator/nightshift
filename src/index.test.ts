@@ -1,11 +1,15 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { promisify } from "node:util";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FileDurableRunStore } from "@future-agi/omega-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CONFIG, makeTools } from "./agents/test-support.js";
-import { buildNight, recoverOnStartup, resolveRunId, startHeartbeat, submitOnce } from "./index.js";
-import { readState, saveState } from "./state/state.js";
+import { buildNight, main, recoverOnStartup, resolveRunId, startHeartbeat, submitOnce } from "./index.js";
+import { readEvents } from "./state/events.js";
+import { readState, saveState, withQueue } from "./state/state.js";
+import { LOCK_FILE_NAME } from "./tools/lifecycle.js";
 
 let dir: string;
 const now = () => new Date("2026-12-17T23:14:00Z");
@@ -99,6 +103,105 @@ describe("one package through the Omega crew", () => {
     await night.worker.run();
     const runs = await night.store.list();
     expect(runs[0]?.status).not.toBe("succeeded");
+  });
+});
+
+const run = promisify(execFile);
+const KEY_A = Buffer.alloc(32, 3).toString("base64");
+const KEY_B = Buffer.alloc(32, 4).toString("base64");
+const READER = [
+  'import { FileDurableRunStore } from "@future-agi/omega-core";',
+  "const runs = await new FileDurableRunStore(process.env.STORE_PATH).list();",
+  "console.log(JSON.stringify(runs.map((r) => r.metadata?.runId)));",
+].join("\n");
+
+/** Lists the run store from a separate Node process that has only OMEGA_STORE_KEY to go on. */
+async function readInChild(key: string): Promise<string[]> {
+  const env = { PATH: process.env["PATH"], OMEGA_HOME: join(dir, "other-home"), OMEGA_STORE_KEY: key, STORE_PATH: join(dir, "runs.jsonl") };
+  const { stdout } = await run(process.execPath, ["--input-type=module", "-e", READER], { cwd: process.cwd(), env });
+  return JSON.parse(stdout) as string[];
+}
+
+describe("OMEGA_STORE_KEY across restarts", () => {
+  it("a store written by one process is readable by a second with the same key only", async () => {
+    vi.stubEnv("OMEGA_STORE_KEY", KEY_A);
+    const night = await buildNight(options());
+    await submitOnce(night);
+    expect(readFileSync(join(dir, "runs.jsonl"), "utf8")).not.toContain(night.runId);
+
+    expect(await readInChild(KEY_A)).toEqual([night.runId]);
+    await expect(readInChild(KEY_B)).rejects.toThrow(/OMEGA_STORE_KEY_MISMATCH|different store key/);
+  }, 30_000);
+});
+
+describe("main startup", () => {
+  const env = (over: Record<string, string> = {}): NodeJS.ProcessEnv => ({
+    ...Object.fromEntries(Object.entries(CONFIG).map(([key, value]) => [key, String(value)])),
+    WORKER_IDLE_TIMEOUT_SEC: "0.3",
+    HEARTBEAT_INTERVAL_SEC: "0.05",
+    ...over,
+  });
+
+  async function seedCrashedRun(): Promise<void> {
+    const state = withQueue(
+      { runId: "night-2026-12-17", startedAt: "2026-12-17T22:00:00Z", status: "running", items: [] },
+      [{ pkg: "lodash", from: "4.17.20", to: "4.17.21", bump: "patch" }],
+    );
+    const items = state.items.map((item) => ({ ...item, status: "in_progress" as const, attempts: 1 }));
+    await saveState({ ...state, items }, dir);
+  }
+
+  it("takes the lock, installs signal handlers, recovers, logs resumed, beats and releases", async () => {
+    await seedCrashedRun();
+    const tools = makeTools();
+    const before = process.listeners("SIGTERM");
+    const seen: { handler?: () => void; locked?: boolean } = {};
+    tools.createBranch.mockImplementation(async () => {
+      seen.handler = process.listeners("SIGTERM").find((listener) => !before.includes(listener)) as () => void;
+      seen.locked = existsSync(join(dir, LOCK_FILE_NAME));
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      return { ok: true, stdout: "", stderr: "", durationMs: 1, truncated: false };
+    });
+    const logs: string[] = [];
+    const exit = vi.fn();
+
+    const code = await main({ env: env(), dataDir: dir, now, tools, log: (line) => logs.push(line), exit });
+
+    expect(code).toBe(0);
+    expect(seen.locked).toBe(true);
+    expect(logs).toContain("resumed run night-2026-12-17");
+    const types = (await readEvents(join(dir, "events.jsonl"))).events.map((event) => event.type);
+    expect(types[0]).toBe("resumed");
+    expect(types).toContain("heartbeat");
+    expect(types).toContain("pr_opened");
+    expect((await readState(dir))?.status).toBe("finished");
+    // Cleanup: the lock is released and the signal handlers are gone.
+    expect(existsSync(join(dir, LOCK_FILE_NAME))).toBe(false);
+    expect(process.listeners("SIGTERM")).toEqual(before);
+    // The handler main installed exits with 143 and releases the lock.
+    writeFileSync(join(dir, LOCK_FILE_NAME), "{}");
+    seen.handler?.();
+    expect(exit).toHaveBeenCalledWith(143);
+    expect(existsSync(join(dir, LOCK_FILE_NAME))).toBe(false);
+  });
+
+  it("does not log resumed on a clean start", async () => {
+    const logs: string[] = [];
+    const code = await main({ env: env(), dataDir: dir, now, tools: makeTools(), log: (line) => logs.push(line) });
+    expect(code).toBe(0);
+    expect(logs.some((line) => line.startsWith("resumed"))).toBe(false);
+  });
+
+  it("refuses to start while another live process holds the lock", async () => {
+    writeFileSync(join(dir, LOCK_FILE_NAME), JSON.stringify({ pid: process.ppid, children: [] }));
+    const logs: string[] = [];
+    expect(await main({ env: env(), dataDir: dir, now, tools: makeTools(), log: (line) => logs.push(line) })).toBe(1);
+    expect(logs).toEqual([`another nightshift run is active (pid ${process.ppid})`]);
+  });
+
+  it("fails on invalid configuration before taking the lock", async () => {
+    await expect(main({ env: env({ OMEGA_STORE_KEY: "" }), dataDir: dir, tools: makeTools() })).rejects.toThrow(/OMEGA_STORE_KEY/);
+    expect(existsSync(join(dir, LOCK_FILE_NAME))).toBe(false);
   });
 });
 

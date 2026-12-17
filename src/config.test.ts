@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadConfig } from "./config.js";
+import { isStoreKey, loadConfig } from "./config.js";
 
 const valid: Record<string, string> = {
   TARGET_REPO_PATH: "/tmp/target",
@@ -15,6 +15,7 @@ const valid: Record<string, string> = {
   RUN_BUDGET_USD: "5.5",
   HEARTBEAT_INTERVAL_SEC: "300",
   WORKER_IDLE_TIMEOUT_SEC: "25200",
+  OMEGA_STORE_KEY: Buffer.alloc(32, 1).toString("base64"),
 };
 
 describe("loadConfig", () => {
@@ -30,6 +31,25 @@ describe("loadConfig", () => {
     delete rest.SONAR_TOKEN;
     delete rest.SONAR_ORG;
     expect(() => loadConfig(rest)).toThrow(/SONAR_TOKEN[\s\S]*SONAR_ORG/);
+  });
+
+  it("requires OMEGA_STORE_KEY and never generates one", () => {
+    const rest = { ...valid };
+    delete rest.OMEGA_STORE_KEY;
+    expect(() => loadConfig(rest)).toThrow(/OMEGA_STORE_KEY/);
+  });
+
+  it.each(["short", Buffer.alloc(16).toString("base64"), "z".repeat(64), ""])(
+    "rejects a store key that is not 32 bytes (%s) without echoing it",
+    (key) => {
+      expect(() => loadConfig({ ...valid, OMEGA_STORE_KEY: key })).toThrow(/OMEGA_STORE_KEY: must be 32/);
+    },
+  );
+
+  it("accepts hex, base64 and base64url keys", () => {
+    expect(isStoreKey("ab".repeat(32))).toBe(true);
+    expect(isStoreKey(Buffer.alloc(32, 255).toString("base64"))).toBe(true);
+    expect(isStoreKey(Buffer.alloc(32, 255).toString("base64url"))).toBe(true);
   });
 
   it("rejects non-numeric numbers and reports all problems", () => {

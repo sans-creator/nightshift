@@ -3,6 +3,27 @@ import { z } from "zod";
 const positiveNumber = z.coerce.number().positive();
 const positiveInt = z.coerce.number().int().positive();
 
+const KEY_BYTES = 32;
+
+/** Omega's store key: 32 bytes as 64 hex characters or base64, as Omega itself accepts. */
+export function isStoreKey(text: string): boolean {
+  const value = text.trim();
+  if (/^[0-9a-fA-F]{64}$/.test(value)) {
+    return true;
+  }
+  if (!/^[A-Za-z0-9+/_-]+={0,2}$/.test(value)) {
+    return false;
+  }
+  const encoding = /[-_]/.test(value) ? "base64url" : "base64";
+  return Buffer.from(value, encoding).length === KEY_BYTES;
+}
+
+/**
+ * Required, never generated: the durable run store is encrypted with it, so a store written
+ * before a crash can only be read after the restart with the same key.
+ */
+const storeKey = z.string().refine(isStoreKey, "must be 32 random bytes as base64 (openssl rand -base64 32)");
+
 const configSchema = z.object({
   TARGET_REPO_PATH: z.string().min(1),
   TARGET_REPO_SLUG: z.string().regex(/^[^/\s]+\/[^/\s]+$/, "must be owner/name"),
@@ -17,6 +38,7 @@ const configSchema = z.object({
   RUN_BUDGET_USD: positiveNumber,
   HEARTBEAT_INTERVAL_SEC: positiveNumber,
   WORKER_IDLE_TIMEOUT_SEC: positiveNumber,
+  OMEGA_STORE_KEY: storeKey,
 });
 
 export type Config = z.infer<typeof configSchema>;

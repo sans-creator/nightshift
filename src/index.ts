@@ -5,7 +5,7 @@ import {
   DurableRunWorker,
   FileDurableRunStore,
 } from "@future-agi/omega-core";
-import { buildCrew, type Night as CrewParts } from "./agents/crew.js";
+import { buildCrew, releaseInDoubtSteps, type Night as CrewParts } from "./agents/crew.js";
 import { realTools, type RunContext, type Tools } from "./agents/context.js";
 import { report } from "./agents/reporter.js";
 import { loadConfig, type Config } from "./config.js";
@@ -78,9 +78,13 @@ export async function buildNight(options: NightOptions): Promise<NightProcess> {
   return { ...parts, runId, ctx, store, controller, worker };
 }
 
-/** Resets crash victims and, if any were found, logs where the run resumes. */
+/**
+ * Resets crash victims and, if any were found, logs where the run resumes. Steps the crash
+ * left in doubt in Omega's journal are released so they run again; completed ones replay.
+ */
 export async function recoverOnStartup(night: NightProcess): Promise<boolean> {
   const { ctx } = night;
+  await releaseInDoubtSteps(ctx.dataDir);
   const { state, summary } = recover(ctx.holder.state, ctx.now());
   ctx.holder.state = state;
   await saveState(state, ctx.dataDir);
@@ -120,19 +124,37 @@ export function startHeartbeat(night: NightProcess): () => void {
   return () => clearInterval(timer);
 }
 
-export async function main(): Promise<number> {
-  const config = loadConfig();
-  const lock = acquireRunLock(DATA_DIR, (message) => console.error(message));
+export interface MainOptions {
+  env?: NodeJS.ProcessEnv;
+  dataDir?: string;
+  now?: () => Date;
+  tools?: Tools;
+  log?: (message: string) => void;
+  exit?: (code: number) => void;
+}
+
+export async function main(options: MainOptions = {}): Promise<number> {
+  const { dataDir = DATA_DIR, log = (message: string) => console.error(message) } = options;
+  const config = loadConfig(options.env);
+  const lock = acquireRunLock(dataDir, log);
   if (!lock.ok) {
-    console.error(`another nightshift run is active (pid ${lock.pid})`);
+    log(`another nightshift run is active (pid ${lock.pid})`);
     return 1;
   }
-  const uninstall = installSignalHandlers({ beforeExit: lock.release });
+  const uninstall = installSignalHandlers({
+    beforeExit: lock.release,
+    ...(options.exit ? { exit: options.exit } : {}),
+  });
   let stopHeartbeat = (): void => {};
   try {
-    const night = await buildNight({ config });
+    const night = await buildNight({
+      config,
+      dataDir,
+      ...(options.now ? { now: options.now } : {}),
+      ...(options.tools ? { tools: options.tools } : {}),
+    });
     if (await recoverOnStartup(night)) {
-      console.error(`resumed run ${night.runId}`);
+      log(`resumed run ${night.runId}`);
     }
     stopHeartbeat = startHeartbeat(night);
     await submitOnce(night);

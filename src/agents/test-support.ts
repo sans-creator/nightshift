@@ -24,6 +24,7 @@ export const CONFIG: Config = {
   RUN_BUDGET_USD: 5,
   HEARTBEAT_INTERVAL_SEC: 300,
   WORKER_IDLE_TIMEOUT_SEC: 25200,
+  OMEGA_STORE_KEY: Buffer.alloc(32, 7).toString("base64"),
 };
 
 export const AXIOS: QueueItem = { pkg: "axios", from: "0.27.2", to: "1.7.9", bump: "major" };
@@ -82,6 +83,7 @@ export function makeTools(): MockTools {
     checkout: git(),
     resetHard: git(),
     deleteBranch: git(),
+    deleteRemoteBranch: git(),
     push: git(),
     commitAll: git(),
     addExact: git(),

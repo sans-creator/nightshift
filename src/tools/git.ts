@@ -160,10 +160,41 @@ export async function deleteBranch(
   return git(cwd, ["branch", "-D", name], limits);
 }
 
+/** Our own upgrade branches: the only ones a push may overwrite. */
+export const OWN_BRANCH_PREFIX = "nightshift/";
+
+/**
+ * Pushes a branch to origin. A `nightshift/*` branch is pushed with `--force-with-lease`, so a
+ * retry after a crash replaces its own stale remote branch; main and master are never pushed.
+ */
 export async function push(cwd: string, branch: string, limits: Limits): Promise<GitResult> {
   const bad = checkWriteTarget(branch);
   if (bad) {
     return bad;
   }
-  return git(cwd, ["push", "--set-upstream", "origin", branch], limits);
+  const lease = branch.startsWith(OWN_BRANCH_PREFIX) ? ["--force-with-lease"] : [];
+  return git(cwd, ["push", ...lease, "--set-upstream", "origin", branch], limits);
+}
+
+/** A deletion git refused because the remote branch is already gone counts as done. */
+function alreadyGone(result: RunResult): RunOk | undefined {
+  if (result.ok || result.reason !== "nonzero-exit" || !/remote ref does not exist/i.test(result.stderr)) {
+    return undefined;
+  }
+  const { stdout, stderr, durationMs, truncated } = result;
+  return { ok: true, stdout, stderr, durationMs, truncated };
+}
+
+/** Idempotent: deletes a branch on origin, and succeeds when it is already gone. */
+export async function deleteRemoteBranch(
+  cwd: string,
+  name: string,
+  limits: Limits,
+): Promise<GitResult> {
+  const bad = checkWriteTarget(name);
+  if (bad) {
+    return bad;
+  }
+  const result = await git(cwd, ["push", "origin", "--delete", name], limits);
+  return alreadyGone(result) ?? result;
 }

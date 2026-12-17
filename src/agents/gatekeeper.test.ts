@@ -48,6 +48,7 @@ describe("runGatekeeper", () => {
     expect(item()?.reason).toContain("new_coverage");
     expect(h.tools.resetHard).toHaveBeenCalled();
     expect(h.tools.deleteBranch).toHaveBeenCalledWith("/target", "nightshift/axios-1.7.9", expect.anything());
+    expect(h.tools.deleteRemoteBranch).toHaveBeenCalledWith("/target", "nightshift/axios-1.7.9", expect.anything());
     expect(h.tools.openPullRequest).not.toHaveBeenCalled();
     expect(types()).toEqual(["sonar_failed"]);
     await runReporter(h.ctx, "axios");
