@@ -1,0 +1,194 @@
+import { createReadStream } from "node:fs";
+import { appendFile, mkdir } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { createInterface } from "node:readline";
+import { z } from "zod";
+
+export const DEFAULT_EVENTS_PATH = join("data", "events.jsonl");
+
+const agentSchema = z.enum(["scout", "upgrader", "gatekeeper", "reporter", "system"]);
+const bumpSchema = z.enum(["patch", "minor", "major"]);
+
+const base = z.object({
+  ts: z.string().datetime(),
+  runId: z.string().min(1),
+  agent: agentSchema,
+  message: z.string().optional(),
+  durationMs: z.number().nonnegative().optional(),
+  costUsd: z.number().nonnegative().optional(),
+});
+
+const item = base.extend({
+  pkg: z.string().min(1),
+  from: z.string().min(1),
+  to: z.string().min(1),
+  bump: bumpSchema,
+  attempt: z.number().int().positive().optional(),
+});
+
+const sessionId = z.string().min(1);
+const text = z.string().min(1);
+
+export const eventSchema = z.discriminatedUnion("type", [
+  base.extend({ type: z.literal("job_started") }),
+  base.extend({ type: z.literal("queue_built"), count: z.number().int().nonnegative() }),
+  item.extend({
+    type: z.literal("item_started"),
+    index: z.number().int().positive().optional(),
+    total: z.number().int().positive().optional(),
+  }),
+  item.extend({ type: z.literal("installed"), durationMs: z.number().nonnegative() }),
+  item.extend({ type: z.literal("tests_passed"), durationMs: z.number().nonnegative() }),
+  item.extend({ type: z.literal("tests_failed"), message: text }),
+  item.extend({ type: z.literal("tirion_fix_started"), sessionId }),
+  item.extend({ type: z.literal("tirion_fix_done"), sessionId }),
+  item.extend({ type: z.literal("sonar_passed") }),
+  item.extend({ type: z.literal("sonar_failed"), message: text }),
+  item.extend({ type: z.literal("pr_opened"), prUrl: text }),
+  item.extend({ type: z.literal("item_skipped"), message: text }),
+  item.extend({ type: z.literal("item_failed"), message: text }),
+  base.extend({
+    type: z.literal("resumed"),
+    message: text,
+    index: z.number().int().positive().optional(),
+    total: z.number().int().positive().optional(),
+  }),
+  base.extend({ type: z.literal("job_finished") }),
+  base.extend({ type: z.literal("heartbeat") }),
+  base.extend({
+    type: z.literal("tirion_unavailable"),
+    reason: text,
+    pkg: z.string().min(1).optional(),
+  }),
+  item.extend({ type: z.literal("tirion_session_resumed"), sessionId }),
+]);
+
+export type NightEvent = z.infer<typeof eventSchema>;
+
+export type AppendResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * Validates, then appends exactly one newline-terminated line with O_APPEND in a
+ * single write. Nothing is buffered across calls.
+ */
+export async function appendEvent(
+  event: NightEvent,
+  path: string = DEFAULT_EVENTS_PATH,
+): Promise<AppendResult> {
+  const parsed = eventSchema.safeParse(event);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.message };
+  }
+  await mkdir(dirname(path), { recursive: true });
+  await appendFile(path, `${JSON.stringify(parsed.data)}\n`, { flag: "a" });
+  return { ok: true };
+}
+
+export interface ReadResult {
+  events: NightEvent[];
+  malformed: number;
+}
+
+function parseLine(line: string): NightEvent | undefined {
+  try {
+    const parsed = eventSchema.safeParse(JSON.parse(line));
+    return parsed.success ? parsed.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function isMissingFile(error: unknown): boolean {
+  return error instanceof Error && "code" in error && error.code === "ENOENT";
+}
+
+/** Streams the log; malformed lines (e.g. a torn final line) are skipped and counted. */
+export async function readEvents(path: string = DEFAULT_EVENTS_PATH): Promise<ReadResult> {
+  const result: ReadResult = { events: [], malformed: 0 };
+  const stream = createReadStream(path, { encoding: "utf8" });
+  try {
+    for await (const line of createInterface({ input: stream, crlfDelay: Infinity })) {
+      if (line.trim() === "") {
+        continue;
+      }
+      const event = parseLine(line);
+      if (event) {
+        result.events.push(event);
+      } else {
+        result.malformed += 1;
+      }
+    }
+  } catch (error) {
+    if (!isMissingFile(error)) {
+      throw error;
+    }
+  }
+  return result;
+}
+
+export type ItemOutcome = "upgraded" | "skipped" | "failed";
+
+export interface Summary {
+  runId: string | undefined;
+  durationMs: number;
+  packagesSeen: number;
+  upgraded: number;
+  fixedByTirion: number;
+  skipped: number;
+  failed: number;
+  totalCostUsd: number;
+  resumes: string[];
+}
+
+const OUTCOMES: Partial<Record<NightEvent["type"], ItemOutcome>> = {
+  pr_opened: "upgraded",
+  item_skipped: "skipped",
+  item_failed: "failed",
+};
+
+function wallClockMs(events: readonly NightEvent[]): number {
+  const times = events.map((event) => Date.parse(event.ts));
+  return times.length === 0 ? 0 : Math.max(...times) - Math.min(...times);
+}
+
+function countOutcome(outcomes: ReadonlyMap<string, ItemOutcome>, wanted: ItemOutcome): number {
+  return [...outcomes.values()].filter((outcome) => outcome === wanted).length;
+}
+
+/** Pure, single pass over the log. The last terminal event for a package wins. */
+export function summarise(events: readonly NightEvent[]): Summary {
+  const seen = new Set<string>();
+  const fixed = new Set<string>();
+  const outcomes = new Map<string, ItemOutcome>();
+  const resumes: string[] = [];
+  let totalCostUsd = 0;
+  for (const event of events) {
+    totalCostUsd += event.costUsd ?? 0;
+    if (event.type === "resumed") {
+      resumes.push(event.ts);
+    }
+    if (!("pkg" in event) || event.pkg === undefined) {
+      continue;
+    }
+    seen.add(event.pkg);
+    if (event.type === "tirion_fix_done") {
+      fixed.add(event.pkg);
+    }
+    const outcome = OUTCOMES[event.type];
+    if (outcome) {
+      outcomes.set(event.pkg, outcome);
+    }
+  }
+  const upgraded = [...outcomes].filter(([, outcome]) => outcome === "upgraded");
+  return {
+    runId: events[0]?.runId,
+    durationMs: wallClockMs(events),
+    packagesSeen: seen.size,
+    upgraded: upgraded.length,
+    fixedByTirion: upgraded.filter(([pkg]) => fixed.has(pkg)).length,
+    skipped: countOutcome(outcomes, "skipped"),
+    failed: countOutcome(outcomes, "failed"),
+    totalCostUsd,
+    resumes,
+  };
+}
