@@ -3,7 +3,8 @@
 ## Setup
 - [x] Node 22.24.0, pnpm 12.29.0, gh 2.46.0 (WSL2 Ubuntu 26.04, user root)
 - [x] Claude Code 2.1.351 installed + signed in (Claude Pro)
-- [~] Tirion 0.5.0.983 installed — model connect PENDING (`tirion auth login --setup` from a project folder)
+- [x] Tirion 0.5.0.983 connected — claude-sonnet-5-5 on claude-plan, effort medium, access Auto.
+      Headless verified: exit_code 0, final_text ok, cost fully subscription-covered.
 - [~] Omega 1.4.2 installed — `omega setup` PENDING
 - [x] Public GitHub repo: https://github.com/sans-creator/nightshift (spec files pushed)
 - [ ] SonarQube Cloud project imported
@@ -39,6 +40,14 @@
   guaranteed "test broke -> Tirion fixed it" moment; a real repo may bump cleanly or be
   red at baseline. To be built by Tirion (extra recordable Tirion usage).
 - Tirion runs on the Claude Pro subscription via Claude Code, not an API key.
+  Claude usage credits are OFF ($0 balance) -> hitting the plan limit BLOCKS, never bills.
+- Zero additional spend is a hard constraint. Omega must use a free-tier provider
+  (Groq free tier preferred, Gemini AI Studio as backup). No paid API keys anywhere.
+- Agents are deterministic code, not LLM calls. Scout/Upgrader/Gatekeeper/Reporter are
+  plain TypeScript over npm/git/sonar/gh. Omega's value here is durable orchestration
+  (DurableRunController, FileDurableRunStore, resume, budget caps), not token spend.
+  Tirion does all code editing. Keeps cost ~0, avoids rate limits, and makes every step
+  deterministic -- which is what the 6h unattended run and pull-the-plug demo need.
 
 ## Spec gaps to close before Day 2
 1. TARGET_REPO_PATH + TARGET_REPO_SLUG undefined in SPEC. PRs need a repo we can push to.
@@ -49,7 +58,10 @@
    package eats the whole 6h run.
 5. Claude Pro rate limits: a rate-limited Tirion call must emit `tirion_unavailable` and
    skip the package, never crash. Queue clean bumps first. Add MAX_TIRION_CALLS_PER_RUN.
-6. `/config vortex` no longer exists — it is `tirion vortex setup` (needs Sonar org + token).
+6. Measured Tirion cost/latency baseline (17 Dec): a trivial headless call = 17,425 input
+   tokens and 1m16s. Real fix calls will be 3-6 min. Budget ~10-15 min per package end to
+   end, so a 6h run realistically covers 20-25 packages. Size the target repo accordingly.
+7. `/config vortex` no longer exists — it is `tirion vortex setup` (needs Sonar org + token).
 
 ## Notes / blockers
 - Tirion Desktop GUI deps installed (libxkbcommon-x11-0, libasound2t64) for demo video.
