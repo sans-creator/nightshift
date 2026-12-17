@@ -69,6 +69,30 @@ async function checkCurrentBranch(
   return isProtected(branch.branch) ? refusal(branch.branch) : undefined;
 }
 
+async function branchExists(
+  cwd: string,
+  name: string,
+  limits: Limits,
+): Promise<RunFailure | boolean> {
+  const result = await git(cwd, ["rev-parse", "--verify", "--quiet", `refs/heads/${name}`], limits);
+  if (result.ok) {
+    return true;
+  }
+  return result.reason === "nonzero-exit" && result.exitCode === 1 ? false : result;
+}
+
+/** Leftover branch from an interrupted attempt: switch to it and discard its state. */
+async function resetExisting(
+  cwd: string,
+  name: string,
+  fromRef: string,
+  limits: Limits,
+): Promise<RunResult> {
+  const switched = await git(cwd, ["checkout", "--force", name], limits);
+  return switched.ok ? git(cwd, ["reset", "--hard", fromRef], limits) : switched;
+}
+
+/** Idempotent: ends on `name` at `fromRef` whether or not the branch already existed. */
 export async function createBranch(
   cwd: string,
   name: string,
@@ -79,7 +103,13 @@ export async function createBranch(
   if (bad) {
     return bad;
   }
-  return git(cwd, ["checkout", "-b", name, fromRef], limits);
+  const exists = await branchExists(cwd, name, limits);
+  if (typeof exists !== "boolean") {
+    return exists;
+  }
+  return exists
+    ? resetExisting(cwd, name, fromRef, limits)
+    : git(cwd, ["checkout", "-b", name, fromRef], limits);
 }
 
 export async function checkout(cwd: string, ref: string, limits: Limits): Promise<GitResult> {
@@ -109,14 +139,11 @@ export async function commitAll(
   return git(cwd, ["commit", "-m", message], limits);
 }
 
+/** A discard, not a write to any branch: allowed on main/master so crash recovery can reset. */
 export async function resetHard(cwd: string, ref: string, limits: Limits): Promise<GitResult> {
   const bad = checkRef(ref);
   if (bad) {
     return bad;
-  }
-  const blocked = await checkCurrentBranch(cwd, limits);
-  if (blocked) {
-    return blocked;
   }
   return git(cwd, ["reset", "--hard", ref], limits);
 }

@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { spawn, type ChildProcess } from "node:child_process";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { runCommand } from "./exec.js";
+import { killAllChildren, liveChildPids, onChildrenChanged, runCommand } from "./exec.js";
 
 vi.mock("node:child_process", () => ({ spawn: vi.fn() }));
 
@@ -153,5 +153,46 @@ describe("runCommand", () => {
       expect(result).toMatchObject({ ok: false, reason: "spawn-failed" });
     }
     expect(spawn).not.toHaveBeenCalled();
+  });
+
+  it("tracks live children and releases them on close", async () => {
+    const seen: number[][] = [];
+    const stop = onChildrenChanged((pids) => seen.push(pids));
+    const child = fakeChild();
+    useChild(child);
+    const pending = runCommand("npm", ["ci"], options);
+    expect(liveChildPids()).toEqual([4242]);
+    child.emit("close", 0);
+    await pending;
+    expect(liveChildPids()).toEqual([]);
+    expect(seen).toEqual([[4242], []]);
+    stop();
+  });
+
+  it("releases a child that errors", async () => {
+    const child = fakeChild();
+    useChild(child);
+    const pending = runCommand("nope", [], options);
+    child.emit("error", new Error("ENOENT"));
+    await pending;
+    expect(liveChildPids()).toEqual([]);
+  });
+
+  it("killAllChildren kills every live process group and clears the set", async () => {
+    const kill = vi.spyOn(process, "kill").mockReturnValue(true);
+    const child = fakeChild();
+    useChild(child);
+    const pending = runCommand("npm", ["test"], options);
+    killAllChildren();
+    expect(kill).toHaveBeenCalledWith(-4242, "SIGKILL");
+    expect(liveChildPids()).toEqual([]);
+    child.emit("close", null);
+    await pending;
+  });
+
+  it("killAllChildren is a no-op with no children", () => {
+    const kill = vi.spyOn(process, "kill").mockReturnValue(true);
+    killAllChildren();
+    expect(kill).not.toHaveBeenCalled();
   });
 });

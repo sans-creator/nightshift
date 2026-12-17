@@ -36,8 +36,22 @@ export interface ParseFailure {
 
 export type DetectResult = { ok: true; manager: PackageManager } | NoLockfile;
 export type ManagedResult = RunResult | NoLockfile | ArgumentFailure;
+export type UnclassifiedReason = "missing-version" | "invalid-semver" | "not-newer" | "unknown-diff";
+
+export interface Unclassified {
+  name: string;
+  current: string | null;
+  latest: string | null;
+  reason: UnclassifiedReason;
+}
+
+interface Split {
+  packages: OutdatedPackage[];
+  unclassified: Unclassified[];
+}
+
 export type OutdatedResult =
-  | { ok: true; packages: OutdatedPackage[]; durationMs: number }
+  | ({ ok: true; durationMs: number } & Split)
   | RunFailure
   | NoLockfile
   | ParseFailure;
@@ -51,6 +65,7 @@ const LOCKFILES: ReadonlyArray<readonly [string, PackageManager]> = [
 interface ManagerCommands {
   outdated: string[];
   install: string[];
+  installLoose: string[];
   add: string[];
   run: string[];
 }
@@ -59,12 +74,14 @@ const COMMANDS: Record<PackageManager, ManagerCommands> = {
   npm: {
     outdated: ["outdated", "--json"],
     install: ["ci"],
+    installLoose: ["install"],
     add: ["install", "--save-exact"],
     run: ["run"],
   },
   pnpm: {
     outdated: ["outdated", "--format", "json"],
     install: ["install", "--frozen-lockfile"],
+    installLoose: ["install", "--no-frozen-lockfile"],
     add: ["add", "--save-exact"],
     run: ["run"],
   },
@@ -72,6 +89,7 @@ const COMMANDS: Record<PackageManager, ManagerCommands> = {
   yarn: {
     outdated: ["outdated", "--json"],
     install: ["install", "--frozen-lockfile"],
+    installLoose: ["install"],
     add: ["add", "--exact"],
     run: ["run"],
   },
@@ -108,13 +126,24 @@ const BUMP_BY_DIFF: Partial<Record<string, Bump>> = {
   prerelease: "patch",
 };
 
-/** Classifies current -> latest; undefined when either is invalid or latest is not newer. */
-export function classifyBump(current: string, latest: string): Bump | undefined {
-  if (!semver.valid(current) || !semver.valid(latest) || !semver.gt(latest, current)) {
-    return undefined;
+type Classification = { bump: Bump } | { reason: UnclassifiedReason };
+
+function classify(current: string, latest: string): Classification {
+  if (!semver.valid(current) || !semver.valid(latest)) {
+    return { reason: "invalid-semver" };
+  }
+  if (!semver.gt(latest, current)) {
+    return { reason: "not-newer" };
   }
   const kind = semver.diff(current, latest);
-  return kind ? BUMP_BY_DIFF[kind] : undefined;
+  const bump = kind ? BUMP_BY_DIFF[kind] : undefined;
+  return bump ? { bump } : { reason: "unknown-diff" };
+}
+
+/** Classifies current -> latest; undefined when either is invalid or latest is not newer. */
+export function classifyBump(current: string, latest: string): Bump | undefined {
+  const result = classify(current, latest);
+  return "bump" in result ? result.bump : undefined;
 }
 
 interface RawRow {
@@ -181,18 +210,34 @@ function rowsFromYarn(stdout: string): RawRow[] {
   return rows;
 }
 
-function toPackage(row: RawRow): OutdatedPackage | undefined {
+function classifyRow(row: RawRow): OutdatedPackage | Unclassified {
   const { name, current, latest } = row;
   if (!current || !latest) {
-    return undefined;
+    return { name, current: current ?? null, latest: latest ?? null, reason: "missing-version" };
   }
-  const bump = classifyBump(current, latest);
-  return bump ? { name, current, wanted: row.wanted ?? current, latest, bump } : undefined;
+  const result = classify(current, latest);
+  if ("reason" in result) {
+    return { name, current, latest, reason: result.reason };
+  }
+  return { name, current, wanted: row.wanted ?? current, latest, bump: result.bump };
 }
 
-function parseOutdated(manager: PackageManager, stdout: string): OutdatedPackage[] | undefined {
+function splitRows(rows: RawRow[]): Split {
+  const split: Split = { packages: [], unclassified: [] };
+  for (const row of rows) {
+    const item = classifyRow(row);
+    if ("reason" in item) {
+      split.unclassified.push(item);
+    } else {
+      split.packages.push(item);
+    }
+  }
+  return split;
+}
+
+function parseOutdated(manager: PackageManager, stdout: string): Split | undefined {
   const rows = manager === "yarn" ? rowsFromYarn(stdout) : rowsFromMap(stdout);
-  return rows?.map(toPackage).filter((pkg): pkg is OutdatedPackage => pkg !== undefined);
+  return rows && splitRows(rows);
 }
 
 /** `outdated` exits 1 when packages ARE outdated; that is success when JSON was printed. */
@@ -214,8 +259,8 @@ export async function outdated(cwd: string, limits: Limits): Promise<OutdatedRes
   if (!result.ok && !isOutdatedExit(result)) {
     return result;
   }
-  const packages = parseOutdated(manager, result.stdout);
-  if (!packages) {
+  const parsed = parseOutdated(manager, result.stdout);
+  if (!parsed) {
     return {
       ok: false,
       reason: "parse-failed",
@@ -223,7 +268,7 @@ export async function outdated(cwd: string, limits: Limits): Promise<OutdatedRes
       stdout: result.stdout,
     };
   }
-  return { ok: true, packages, durationMs: result.durationMs };
+  return { ok: true, ...parsed, durationMs: result.durationMs };
 }
 
 async function runManaged(
@@ -243,8 +288,18 @@ function invalid(message: string): ArgumentFailure {
   return { ok: false, reason: "invalid-argument", message };
 }
 
-export function install(cwd: string, limits: Limits): Promise<ManagedResult> {
-  return runManaged(cwd, limits, (commands) => commands.install);
+export interface InstallOptions {
+  /** Use the lockfile-frozen form (`npm ci` etc). Defaults to true. */
+  frozen?: boolean;
+}
+
+export function install(
+  cwd: string,
+  limits: Limits,
+  options: InstallOptions = {},
+): Promise<ManagedResult> {
+  const { frozen = true } = options;
+  return runManaged(cwd, limits, (commands) => (frozen ? commands.install : commands.installLoose));
 }
 
 export async function addExact(

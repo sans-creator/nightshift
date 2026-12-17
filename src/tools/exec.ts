@@ -70,7 +70,55 @@ class BoundedBuffer {
   }
 }
 
-function killProcessTree(pid: number | undefined): void {
+const liveChildren = new Set<number>();
+const listeners = new Set<(pids: number[]) => void>();
+
+function notifyChildren(): void {
+  const pids = liveChildPids();
+  for (const listener of listeners) {
+    listener(pids);
+  }
+}
+
+function trackChild(pid: number | undefined): void {
+  if (pid !== undefined) {
+    liveChildren.add(pid);
+    notifyChildren();
+  }
+}
+
+function untrackChild(pid: number | undefined): void {
+  if (pid !== undefined && liveChildren.delete(pid)) {
+    notifyChildren();
+  }
+}
+
+/** Pids (= process group ids) of every child currently running. */
+export function liveChildPids(): number[] {
+  return [...liveChildren];
+}
+
+/** Subscribes to changes of the live-child set; returns an unsubscribe function. */
+export function onChildrenChanged(listener: (pids: number[]) => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Kills the process tree of every live child. Synchronous so it is safe in signal handlers. */
+export function killAllChildren(): void {
+  const pids = liveChildPids();
+  for (const pid of pids) {
+    killProcessTree(pid);
+  }
+  liveChildren.clear();
+  if (pids.length > 0) {
+    notifyChildren();
+  }
+}
+
+export function killProcessTree(pid: number | undefined): void {
   if (pid === undefined) {
     return;
   }
@@ -153,14 +201,21 @@ export function runCommand(
         windowsHide: true,
         stdio: ["ignore", "pipe", "pipe"],
       });
+      const pid = child.pid;
+      trackChild(pid);
       timer = setTimeout(() => {
-        killProcessTree(child.pid);
+        killProcessTree(pid);
+        untrackChild(pid);
         settle({ kind: "timeout", exitCode: null });
       }, timeoutMs);
       child.stdout.on("data", (chunk: Buffer) => out.push(chunk));
       child.stderr.on("data", (chunk: Buffer) => err.push(chunk));
-      child.on("error", failToSpawn);
+      child.on("error", (error: unknown) => {
+        untrackChild(pid);
+        failToSpawn(error);
+      });
       child.on("close", (code: number | null) => {
+        untrackChild(pid);
         settle({ kind: code === 0 ? "ok" : "nonzero-exit", exitCode: code });
       });
     } catch (error) {

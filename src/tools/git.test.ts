@@ -72,10 +72,49 @@ describe("currentBranch / isClean", () => {
 });
 
 describe("createBranch / checkout", () => {
-  it("creates a branch from a ref", async () => {
-    run.mockResolvedValue(ok());
-    await createBranch("/r", "nightshift/axios-1.7.9", "main", limits);
-    expect(calledArgs()).toEqual([["checkout", "-b", "nightshift/axios-1.7.9", "main"]]);
+  function branchExists(exists: boolean): void {
+    run.mockImplementation(async (_file, args) =>
+      args[0] === "rev-parse" && !exists ? fail({ exitCode: 1 }) : ok(),
+    );
+  }
+
+  const verify = ["rev-parse", "--verify", "--quiet", "refs/heads/nightshift/axios-1.7.9"];
+
+  it("creates a branch from a ref when it does not exist", async () => {
+    branchExists(false);
+    expect(await createBranch("/r", "nightshift/axios-1.7.9", "main", limits)).toMatchObject({
+      ok: true,
+    });
+    expect(calledArgs()).toEqual([verify, ["checkout", "-b", "nightshift/axios-1.7.9", "main"]]);
+  });
+
+  it("checks out and hard-resets an existing branch left by a crashed attempt", async () => {
+    branchExists(true);
+    expect(await createBranch("/r", "nightshift/axios-1.7.9", "main", limits)).toMatchObject({
+      ok: true,
+    });
+    expect(calledArgs()).toEqual([
+      verify,
+      ["checkout", "--force", "nightshift/axios-1.7.9"],
+      ["reset", "--hard", "main"],
+    ]);
+  });
+
+  it("does not reset when switching to the existing branch fails", async () => {
+    run.mockImplementation(async (_file, args) =>
+      args[0] === "checkout" ? fail({ stderr: "locked" }) : ok(),
+    );
+    expect(await createBranch("/r", "nightshift/axios-1.7.9", "main", limits)).toMatchObject({
+      ok: false,
+      stderr: "locked",
+    });
+    expect(calledArgs()).toHaveLength(2);
+  });
+
+  it("returns branch lookup failures other than not-found", async () => {
+    run.mockResolvedValue(fail({ reason: "timeout", exitCode: null }));
+    expect(await createBranch("/r", "a", "main", limits)).toMatchObject({ reason: "timeout" });
+    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it.each(["main", "master", "refs/heads/main"])("refuses to create %s", async (name) => {
@@ -150,13 +189,19 @@ describe("resetHard", () => {
   it("resets on a feature branch", async () => {
     onBranch("nightshift/x");
     expect(await resetHard("/r", "HEAD~1", limits)).toMatchObject({ ok: true });
-    expect(calledArgs()[1]).toEqual(["reset", "--hard", "HEAD~1"]);
+    expect(calledArgs()).toEqual([["reset", "--hard", "HEAD~1"]]);
   });
 
-  it("refuses on main", async () => {
-    onBranch("main");
-    expect(await resetHard("/r", "HEAD~1", limits)).toMatchObject({ reason: "protected-branch" });
-    expect(calledArgs()).toHaveLength(1);
+  it.each(["main", "master"])("works on %s with a dirty worktree (crash recovery)", async (branch) => {
+    run.mockImplementation(async (_file, args) => {
+      if (args[0] === "rev-parse") return ok(`${branch}\n`);
+      if (args[0] === "status") return ok(" M package.json\n");
+      return ok();
+    });
+    expect(await isClean("/r", limits)).toMatchObject({ clean: false });
+    expect(await resetHard("/r", "main", limits)).toMatchObject({ ok: true });
+    expect(calledArgs().at(-1)).toEqual(["reset", "--hard", "main"]);
+    expect(calledArgs().filter((args) => args[0] === "reset")).toHaveLength(1);
   });
 
   it("rejects option-like refs", async () => {

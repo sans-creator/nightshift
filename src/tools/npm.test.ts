@@ -103,12 +103,31 @@ describe("outdated", () => {
     expect(result).toEqual({
       ok: true,
       durationMs: 7,
+      unclassified: [{ name: "missing", current: null, latest: "1.0.0", reason: "missing-version" }],
       packages: [
         { name: "axios", current: "0.27.2", wanted: "0.27.2", latest: "1.7.9", bump: "major" },
         { name: "lodash", current: "4.17.20", wanted: "4.17.21", latest: "4.17.21", bump: "patch" },
       ],
     });
     expect(run).toHaveBeenCalledWith("npm", ["outdated", "--json"], { cwd: "/r", ...limits });
+  });
+
+  it("reports packages it cannot classify instead of dropping them", async () => {
+    lockfiles("package-lock.json");
+    const body = {
+      git: { current: "github:a/b", latest: "1.0.0" },
+      same: { current: "1.0.0", latest: "1.0.0" },
+      newer: { current: "2.0.0", latest: "1.0.0" },
+      ok: { current: "1.0.0", latest: "1.0.1" },
+    };
+    run.mockResolvedValue(fail({ stdout: JSON.stringify(body) }));
+    const result = await outdated("/r", limits);
+    expect(result).toMatchObject({ ok: true, packages: [{ name: "ok", bump: "patch" }] });
+    expect(result.ok && result.unclassified).toEqual([
+      { name: "git", current: "github:a/b", latest: "1.0.0", reason: "invalid-semver" },
+      { name: "same", current: "1.0.0", latest: "1.0.0", reason: "not-newer" },
+      { name: "newer", current: "2.0.0", latest: "1.0.0", reason: "not-newer" },
+    ]);
   });
 
   it("returns an empty list on exit 0 with no output", async () => {
@@ -186,6 +205,17 @@ describe("install", () => {
     lockfiles(file);
     run.mockResolvedValue(ok());
     expect(await install("/r", limits)).toMatchObject({ ok: true });
+    expect(run).toHaveBeenCalledWith(manager, args, { cwd: "/r", ...limits });
+  });
+
+  it.each([
+    ["package-lock.json", "npm", ["install"]],
+    ["pnpm-lock.yaml", "pnpm", ["install", "--no-frozen-lockfile"]],
+    ["yarn.lock", "yarn", ["install"]],
+  ])("with %s and frozen:false runs non-frozen %s", async (file, manager, args) => {
+    lockfiles(file);
+    run.mockResolvedValue(ok());
+    await install("/r", limits, { frozen: false });
     expect(run).toHaveBeenCalledWith(manager, args, { cwd: "/r", ...limits });
   });
 
