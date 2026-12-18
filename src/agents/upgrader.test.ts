@@ -1,7 +1,9 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { recordTirionSession, startItem, type Item } from "../state/state.js";
+import { recordTirionSession, startItem, withQueue, type Item } from "../state/state.js";
 import { branchFor } from "./context.js";
-import { failed, isReview, makeHarness, ok, tirionFailed, tirionOk, type Harness } from "./test-support.js";
+import { AXIOS, failed, isReview, makeHarness, ok, tirionFailed, tirionOk, type Harness } from "./test-support.js";
 import { runUpgrader } from "./upgrader.js";
 
 let h: Harness;
@@ -479,6 +481,46 @@ describe("runUpgrader", () => {
     await runUpgrader(h.ctx);
     expect(h.ctx.flags.review).toEqual({ outcome: "skipped", note: "not reviewed by Tirion: timeout" });
     expect(h.ctx.flags.ready).toBe(true);
+  });
+
+  it("remembers a no-change diagnosis and spends no Tirion call on the same failure later", async () => {
+    h = await makeHarness();
+    h.tools.runScript.mockImplementation(async (_r, script) => (script === "test" ? failed : ok));
+    h.tools.treeSnapshot.mockResolvedValue({ ...ok, snapshot: "same" });
+    h.tools.startFix.mockResolvedValue({ ...tirionOk(), finalText: "The test is obsolete." });
+    await runUpgrader(h.ctx);
+    const memory = JSON.parse(readFileSync(join(h.dir, "diagnoses.json"), "utf8")) as Record<string, unknown>;
+    expect(memory["axios@0.27.2->1.7.9"]).toMatchObject({ verdict: "no-change", fingerprint: "fp-1", sessionId: expect.stringContaining("axios") });
+
+    // The next night meets the same pkg@from->to with nothing changed.
+    h.ctx.holder.state = withQueue(h.ctx.holder.state, [AXIOS]);
+    h.tools.startFix.mockClear();
+    h.tools.resumeFix.mockClear();
+    h.tools.createBranch.mockClear();
+    await runUpgrader(h.ctx);
+    expect(h.tools.startFix).not.toHaveBeenCalled();
+    expect(h.tools.resumeFix).not.toHaveBeenCalled();
+    expect(h.tools.createBranch).not.toHaveBeenCalled();
+    expect(item().status).toBe("skipped");
+    expect(item().reason).toBe(
+      "Needs you since 2026-12-17: Tirion examined the failure and made no changes: The test is obsolete.",
+    );
+
+    // Something changed (tests or lock entry): Tirion is asked again.
+    h.ctx.holder.state = withQueue(h.ctx.holder.state, [AXIOS]);
+    h.tools.fingerprintTarget.mockResolvedValue("fp-2");
+    await runUpgrader(h.ctx);
+    expect(h.tools.startFix.mock.calls.length + h.tools.resumeFix.mock.calls.length).toBe(1);
+  });
+
+  it("still works when the target cannot be fingerprinted", async () => {
+    h = await makeHarness();
+    h.tools.fingerprintTarget.mockResolvedValue(undefined);
+    h.tools.runScript.mockImplementation(async (_r, script) => (script === "test" ? failed : ok));
+    h.tools.treeSnapshot.mockResolvedValue({ ...ok, snapshot: "same" });
+    await runUpgrader(h.ctx);
+    expect(item().reason).toContain("made no changes");
+    expect(existsSync(join(h.dir, "diagnoses.json"))).toBe(false);
   });
 
   it("does nothing when no item is left", async () => {

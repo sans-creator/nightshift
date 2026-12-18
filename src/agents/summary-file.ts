@@ -1,6 +1,6 @@
-import { mkdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { readEvents } from "../state/events.js";
+import { writeJsonAtomic } from "../state/atomic.js";
 import { readState } from "../state/state.js";
 import { buildSummary, summarySchema, type Summary } from "./summary.js";
 
@@ -9,11 +9,8 @@ export const SUMMARY_FILE_NAME = "summary.json";
 /** Validates, writes a temp file next to the target, then renames it into place. */
 export async function writeSummary(summary: Summary, dataDir: string): Promise<string> {
   const valid = summarySchema.parse(summary);
-  await mkdir(dataDir, { recursive: true });
   const path = join(dataDir, SUMMARY_FILE_NAME);
-  const temp = `${path}.${process.pid}.tmp`;
-  await writeFile(temp, `${JSON.stringify(valid, null, 2)}\n`);
-  await rename(temp, path);
+  await writeJsonAtomic(path, valid);
   return path;
 }
 

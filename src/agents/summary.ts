@@ -160,6 +160,7 @@ function replacedByOf(events: readonly NightEvent[]): ItemSummary["replacedBy"] 
 }
 
 const NEEDS_YOU: ReadonlyArray<{ pattern: RegExp; decision: string }> = [
+  { pattern: /^Needs you since /, decision: "Tirion already examined this upgrade on an earlier night and found nothing to change; nothing has changed since. Decide whether to upgrade by hand or skip this version." },
   { pattern: /^Tirion examined .* made no changes/, decision: "Tirion found nothing to change. Read its explanation and decide whether to upgrade by hand or skip this version." },
   { pattern: /Tirion modified tests/, decision: "Tirion tried to change tests, which is refused. Decide whether those tests are really obsolete." },
   { pattern: /^sonar: .* -> /, decision: "SonarQube found a regression the upgrade introduced. Review the metric diff and fix it by hand or skip." },

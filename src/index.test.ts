@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { FileDurableRunStore } from "@future-agi/omega-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CONFIG, makeTools } from "./agents/test-support.js";
-import { buildNight, main, recoverOnStartup, resolveRunId, startHeartbeat, submitOnce } from "./index.js";
+import { buildNight, main, recoverOnStartup, resolveRunId, startHeartbeat, submitOnce, untilFinished } from "./index.js";
 import { readEvents } from "./state/events.js";
 import { readState, saveState, withQueue } from "./state/state.js";
 import { LOCK_FILE_NAME } from "./tools/lifecycle.js";
@@ -262,4 +262,63 @@ describe("night window with patrol cycles (real timers)", () => {
     expect(state?.items.map((i) => `${i.pkg}@${i.to}:${i.status}`)).toEqual(["lodash@4.17.21:done", "lodash@4.17.22:done"]);
     expect(events.at(-1)?.type).toBe("job_finished");
   }, 40_000);
+});
+
+describe("recovery events and exit after the night", () => {
+  const readTypes = async (): Promise<string[]> => (await readEvents(join(dir, "events.jsonl"))).events.map((event) => event.type);
+
+  it("emits a resumed event for a crash that interrupted nothing, naming the patrol wait", async () => {
+    const night = await buildNight(options({ NIGHT_WINDOW_HOURS: 6 }));
+    expect(await recoverOnStartup(night)).toBe(false);
+    expect(await readTypes()).toEqual([]);
+    night.ctx.holder.state = { ...night.ctx.holder.state, patrol: { done: 1, nextAt: "2026-12-18T01:05:27Z" } };
+    expect(await recoverOnStartup(night, true)).toBe(true);
+    const [event] = (await readEvents(join(dir, "events.jsonl"))).events;
+    expect(event).toMatchObject({
+      type: "resumed",
+      message: "Resumed after a crash during the patrol wait: next cycle 2 at 01:05:27 UTC, window ends 05:14:00 UTC",
+    });
+  });
+
+  it("says plainly when no package was interrupted and no wait was under way", async () => {
+    const night = await buildNight(options());
+    expect(await recoverOnStartup(night, true)).toBe(true);
+    expect((await readEvents(join(dir, "events.jsonl"))).events[0]).toMatchObject({
+      type: "resumed",
+      message: "Resumed after a crash; no package was interrupted.",
+    });
+  });
+
+  it("never beats after job_finished", async () => {
+    const night = await buildNight(options());
+    night.ctx.holder.state = { ...night.ctx.holder.state, status: "finished" };
+    night.ctx.config = { ...night.ctx.config, HEARTBEAT_INTERVAL_SEC: 0.02 };
+    const stop = startHeartbeat(night);
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    stop();
+    expect(await readTypes()).toEqual([]);
+  });
+
+  it("stops the worker and returns once job_finished is written, with no heartbeat after it", async () => {
+    const code = await main({
+      env: { ...Object.fromEntries(Object.entries(CONFIG).map(([k, v]) => [k, String(v)])), WORKER_IDLE_TIMEOUT_SEC: "30", HEARTBEAT_INTERVAL_SEC: "0.05" },
+      dataDir: dir,
+      now,
+      tools: makeTools(),
+      log: () => undefined,
+      exit: vi.fn(),
+    });
+    expect(code).toBe(0);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const types = await readTypes();
+    expect(types.at(-1)).toBe("job_finished");
+    expect(types.lastIndexOf("heartbeat")).toBeLessThan(types.indexOf("job_finished"));
+  }, 20_000);
+
+  it("untilFinished waits for the finished status", async () => {
+    const night = await buildNight(options());
+    const waiting = untilFinished(night, 10);
+    night.ctx.holder.state = { ...night.ctx.holder.state, status: "finished" };
+    await expect(waiting).resolves.toBeUndefined();
+  });
 });

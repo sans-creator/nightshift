@@ -19,6 +19,7 @@ import {
 import { findOpenPullRequest, openPullRequest } from "../tools/gh.js";
 import { addExact, install, outdated, readPinned, readScripts, runScript, uninstall } from "../tools/npm.js";
 import { packageInUse } from "../tools/usage.js";
+import { fingerprintTarget } from "./fingerprint.js";
 import { ensureLocalExcludes } from "../tools/exclude.js";
 import { readScanDirs, scanCandidate } from "../tools/scanner.js";
 import { getHotspots, getIssues, getMeasures, waitForCeTask, type SonarConfig } from "../tools/sonar.js";
@@ -57,6 +58,7 @@ export interface Tools {
   startFix: typeof startFix;
   resumeFix: typeof resumeFix;
   ensureLocalExcludes: typeof ensureLocalExcludes;
+  fingerprintTarget: typeof fingerprintTarget;
   scanCandidate: typeof scanCandidate;
   waitForCeTask: typeof waitForCeTask;
   getMeasures: typeof getMeasures;
@@ -88,6 +90,7 @@ export const realTools: Tools = {
   startFix,
   resumeFix,
   ensureLocalExcludes,
+  fingerprintTarget,
   scanCandidate,
   waitForCeTask,
   getMeasures,
@@ -119,6 +122,8 @@ export interface RunContext {
     review?: { outcome: "changed" | "no-change" | "skipped"; note: string } | undefined;
     /** The patrol cycle being run, for its step. */
     patrolCycle?: number | undefined;
+    /** Fingerprint of the target (tests + lock entry) taken on main before this item's branch. */
+    fingerprint?: string | undefined;
   };
   /** Injectable for tests; defaults to a real timer. */
   sleep?: (ms: number) => Promise<void>;

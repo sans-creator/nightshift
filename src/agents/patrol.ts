@@ -111,3 +111,14 @@ export async function reportCycle(ctx: RunContext, type: "patrol_cycle_started" 
     await report(ctx, "system", type, { cycle, ...extra });
   }
 }
+
+const clockUtc = (ms: number): string => `${new Date(ms).toISOString().slice(11, 19)} UTC`;
+
+/** What a recovery with no interrupted item tells the reader. */
+export function resumeMessage(ctx: RunContext): string {
+  const { patrol } = ctx.holder.state;
+  if (patrol?.nextAt === undefined) {
+    return "Resumed after a crash; no package was interrupted.";
+  }
+  return `Resumed after a crash during the patrol wait: next cycle ${patrol.done + 1} at ${clockUtc(Date.parse(patrol.nextAt))}, window ends ${clockUtc(nightEnd(ctx))}`;
+}

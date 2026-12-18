@@ -28,6 +28,7 @@ import {
   describeFailure,
   isCodeFailure,
 } from "./failure-class.js";
+import { findDiagnosis, recordDiagnosis } from "../state/diagnoses.js";
 import { reviewUpgrade } from "./review.js";
 import { unusedDependency } from "./pr-body.js";
 import { testsTouched } from "./test-guard.js";
@@ -131,7 +132,7 @@ export async function reportTests(ctx: RunContext, item: Item, check: Check, att
   });
 }
 
-type Repair = { fixed: true; byTirion: boolean } | { fixed: false; reason: string };
+type Repair = { fixed: true; byTirion: boolean } | { fixed: false; reason: string; diagnosis?: boolean };
 
 const STILL_FAILING: Partial<Record<FailedCheck["failure"], string>> = {
   "build-failed": "The build",
@@ -141,7 +142,7 @@ const STILL_FAILING: Partial<Record<FailedCheck["failure"], string>> = {
 
 type Outcome =
   | { kind: "retry"; reason: string }
-  | { kind: "stop"; reason: string }
+  | { kind: "stop"; reason: string; diagnosis?: boolean }
   | { kind: "checked"; check: Check };
 
 /** Files with uncommitted changes; empty when git cannot say. */
@@ -188,7 +189,7 @@ async function oneRepair(
   }
   const after = await snapshot(ctx);
   if (before !== undefined && before === after) {
-    return { kind: "stop", reason: noChangeReason(result.finalText) };
+    return { kind: "stop", reason: noChangeReason(result.finalText), diagnosis: true };
   }
   const tampered = await touchedTests(ctx, filesBefore);
   if (tampered !== undefined) {
@@ -222,7 +223,7 @@ async function repairWithTirion(
     }
     const outcome = await oneRepair(ctx, item, failed.output, attempt, scripts);
     if (outcome.kind === "stop") {
-      return { fixed: false, reason: outcome.reason };
+      return { fixed: false, reason: outcome.reason, diagnosis: outcome.diagnosis === true };
     }
     if (outcome.kind === "retry") {
       detail = outcome.reason;
@@ -290,6 +291,31 @@ async function openPrReason(ctx: RunContext, item: Item): Promise<string | undef
   return found.url === undefined ? undefined : `PR already open: ${found.url}`;
 }
 
+/** Takes the target's fingerprint on main; returns the reason to skip when Tirion already diagnosed this. */
+async function knownDiagnosis(ctx: RunContext, item: Item): Promise<string | undefined> {
+  const repo = ctx.config.TARGET_REPO_PATH;
+  const dirs = await ctx.tools.readScanDirs(repo);
+  ctx.flags.fingerprint = await ctx.tools.fingerprintTarget(repo, item.pkg, dirs.tests);
+  if (ctx.flags.fingerprint === undefined) {
+    return undefined;
+  }
+  const found = await findDiagnosis(ctx.dataDir, item, ctx.flags.fingerprint);
+  return found === undefined ? undefined : `Needs you since ${found.firstSeen.slice(0, 10)}: ${found.reason}`;
+}
+
+async function rememberDiagnosis(ctx: RunContext, item: Item, reason: string): Promise<void> {
+  if (ctx.flags.fingerprint === undefined) {
+    return;
+  }
+  const sessionId = findItem(ctx, item.pkg)?.tirionSessionId;
+  await recordDiagnosis(ctx.dataDir, item, {
+    reason,
+    fingerprint: ctx.flags.fingerprint,
+    now: ctx.now(),
+    ...(sessionId === undefined ? {} : { sessionId }),
+  });
+}
+
 /** The scripts the target defines; gives the item up (and returns undefined) when it cannot verify. */
 async function definedScripts(ctx: RunContext, item: Item): Promise<string[] | undefined> {
   const read = await ctx.tools.readScripts(ctx.config.TARGET_REPO_PATH);
@@ -333,6 +359,7 @@ export async function pruneUnused(ctx: RunContext, item: Item, scripts: readonly
 export async function runUpgrader(ctx: RunContext): Promise<void> {
   ctx.flags.ready = false;
   ctx.flags.tirionSummary = undefined;
+  ctx.flags.fingerprint = undefined;
   ctx.flags.repaired = undefined;
   ctx.flags.review = undefined;
   ctx.flags.prTitle = undefined;
@@ -346,6 +373,10 @@ export async function runUpgrader(ctx: RunContext): Promise<void> {
   if (open !== undefined) {
     return transition(ctx, (state) => skipItem(state, item.pkg, open, ctx.now()));
   }
+  const diagnosed = await knownDiagnosis(ctx, item);
+  if (diagnosed !== undefined) {
+    return transition(ctx, (state) => skipItem(state, item.pkg, diagnosed, ctx.now()));
+  }
   const problem = await prepareBranch(ctx, item);
   if (problem) {
     return giveUp(ctx, item, "fail", problem);
@@ -358,6 +389,9 @@ export async function runUpgrader(ctx: RunContext): Promise<void> {
   await reportTests(ctx, item, check, 1);
   const repair: Repair = check.ok ? { fixed: true, byTirion: false } : await repairWithTirion(ctx, item, check, scripts);
   if (!repair.fixed) {
+    if (repair.diagnosis) {
+      await rememberDiagnosis(ctx, item, repair.reason);
+    }
     return giveUp(ctx, item, "skip", repair.reason);
   }
   ctx.flags.repaired = repair.byTirion;

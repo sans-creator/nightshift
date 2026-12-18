@@ -119,6 +119,7 @@ export function makeTools(): MockTools {
     packageInUse: vi.fn().mockResolvedValue(true),
     readScanDirs: vi.fn().mockResolvedValue({ sources: ["src"], tests: ["test"] }),
     findOpenPullRequest: vi.fn().mockResolvedValue({ ok: true, url: undefined }),
+    fingerprintTarget: vi.fn().mockResolvedValue("fp-1"),
     ensureLocalExcludes: vi.fn().mockResolvedValue({ ok: true, added: [] }),
     scanCandidate: vi.fn().mockResolvedValue({ ok: true, taskId: "task-1" }),
     waitForCeTask: vi.fn().mockResolvedValue({ ok: true }),

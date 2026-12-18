@@ -7,6 +7,7 @@ import {
 } from "@future-agi/omega-core";
 import { buildCrew, releaseInDoubtSteps, type Night as CrewParts } from "./agents/crew.js";
 import { realTools, type RunContext, type Tools } from "./agents/context.js";
+import { resumeMessage } from "./agents/patrol.js";
 import { reapOrphans } from "./agents/orphans.js";
 import { report } from "./agents/reporter.js";
 import { loadConfig, type Config } from "./config.js";
@@ -84,7 +85,7 @@ export async function buildNight(options: NightOptions): Promise<NightProcess> {
  * Resets crash victims and, if any were found, logs where the run resumes. Steps the crash
  * left in doubt in Omega's journal are released so they run again; completed ones replay.
  */
-export async function recoverOnStartup(night: NightProcess): Promise<boolean> {
+export async function recoverOnStartup(night: NightProcess, crashed = false): Promise<boolean> {
   const { ctx } = night;
   await reapOrphans(ctx);
   await releaseInDoubtSteps(ctx.dataDir);
@@ -92,7 +93,10 @@ export async function recoverOnStartup(night: NightProcess): Promise<boolean> {
   ctx.holder.state = state;
   await saveState(state, ctx.dataDir);
   if (summary.reset.length === 0 && summary.failed.length === 0) {
-    return false;
+    if (crashed) {
+      await report(ctx, "system", "resumed", { message: resumeMessage(ctx) });
+    }
+    return crashed;
   }
   await report(ctx, "system", "resumed", {
     message: summary.message,
@@ -119,12 +123,27 @@ export async function submitOnce(night: NightProcess): Promise<boolean> {
 
 export function startHeartbeat(night: NightProcess): () => void {
   const beat = (): void => {
+    if (night.ctx.holder.state.status === "finished") {
+      return; // nothing may follow job_finished
+    }
     void report(night.ctx, "system", "heartbeat").catch((error: unknown) => {
       console.error("heartbeat failed", error instanceof Error ? error.message : error);
     });
   };
   const timer = setInterval(beat, night.ctx.config.HEARTBEAT_INTERVAL_SEC * 1000);
   return () => clearInterval(timer);
+}
+
+/** Resolves once the night wrote job_finished, so the process can stop its worker and exit. */
+export function untilFinished(night: NightProcess, pollMs = 250): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setInterval(() => {
+      if (night.ctx.holder.state.status === "finished") {
+        clearInterval(timer);
+        resolve();
+      }
+    }, pollMs);
+  });
 }
 
 export interface MainOptions {
@@ -159,12 +178,12 @@ export async function main(options: MainOptions = {}): Promise<number> {
     for (const pid of lock.reaped) {
       await report(night.ctx, "system", "orphan_killed", { pid, message: `killed orphaned child process group ${pid} left by the crashed run` });
     }
-    if (await recoverOnStartup(night)) {
+    if (await recoverOnStartup(night, lock.recovered)) {
       log(`resumed run ${night.runId}`);
     }
     stopHeartbeat = startHeartbeat(night);
     await submitOnce(night);
-    await night.worker.run();
+    await Promise.race([night.worker.run(), untilFinished(night)]);
     return 0;
   } finally {
     stopHeartbeat();

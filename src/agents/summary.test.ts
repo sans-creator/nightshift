@@ -152,6 +152,7 @@ describe("needsYou", () => {
     ["PR already open: https://x/pull/3", false],
     ["Not queued tonight: over MAX_ITEMS_PER_RUN (2).", false],
     [undefined, false],
+    ["Needs you since 2026-12-18: Tirion examined the failure and made no changes: x", true],
   ])("skipped %s -> %s", (reason, expected) => {
     expect(needsYou("skipped", reason)).toBe(expected);
   });
