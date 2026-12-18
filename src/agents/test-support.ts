@@ -67,6 +67,7 @@ export function tirionFailed(reason: "rate-limited" | "timeout"): TirionResult {
 export type MockTools = { [K in keyof Tools]: Mock<Tools[K]> };
 
 export function makeTools(): MockTools {
+  let snapshots = 0;
   const git = () => vi.fn().mockResolvedValue(ok);
   const tools = {
     outdated: vi.fn().mockResolvedValue({
@@ -89,6 +90,8 @@ export function makeTools(): MockTools {
     addExact: git(),
     install: git(),
     runScript: git(),
+    readScripts: vi.fn().mockResolvedValue({ ok: true, scripts: ["start", "test", "lint", "build"] }),
+    treeSnapshot: vi.fn().mockImplementation(async () => ({ ...ok, snapshot: `snapshot-${(snapshots += 1)}` })),
     startFix: vi.fn().mockResolvedValue(tirionOk()),
     resumeFix: vi.fn().mockResolvedValue(tirionOk()),
     waitForAnalysis: vi.fn().mockResolvedValue({ ok: true, analysisDate: "2026-12-17T01:00:00+0000" }),

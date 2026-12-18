@@ -1,5 +1,4 @@
 import { failItem, recordTirionSession, skipItem, startItem, type Item } from "../state/state.js";
-import type { ManagedResult } from "../tools/npm.js";
 import {
   buildFixPrompt,
   isTerminalForRun,
@@ -11,7 +10,6 @@ import {
   BASE_BRANCH,
   GIT_LIMITS,
   INSTALL_LIMITS,
-  SCRIPT_LIMITS,
   activeItem,
   branchFor,
   findItem,
@@ -21,37 +19,13 @@ import {
 } from "./context.js";
 import { report } from "./reporter.js";
 import { rollback } from "./rollback.js";
-
-interface Check {
-  ok: boolean;
-  output: string;
-  durationMs: number;
-}
-
-function outputOf(result: ManagedResult): string {
-  if ("stdout" in result) {
-    return `${result.stdout}\n${result.stderr}`.trim();
-  }
-  return result.message;
-}
-
-function durationOf(result: ManagedResult): number {
-  return "durationMs" in result ? result.durationMs : 0;
-}
-
-/** Runs the target's build and then its tests; the first failure's output is returned. */
-async function runChecks(ctx: RunContext): Promise<Check> {
-  const repo = ctx.config.TARGET_REPO_PATH;
-  let durationMs = 0;
-  for (const script of ["build", "test"]) {
-    const result = await ctx.tools.runScript(repo, script, SCRIPT_LIMITS);
-    durationMs += durationOf(result);
-    if (!result.ok) {
-      return { ok: false, output: `$ ${script}\n${outputOf(result)}`, durationMs };
-    }
-  }
-  return { ok: true, output: "", durationMs };
-}
+import {
+  NO_TEST_SCRIPT_REASON,
+  classifyFailure,
+  describeFailure,
+  isCodeFailure,
+} from "./failure-class.js";
+import { durationOf, outputOf, runChecks, type Check, type FailedCheck } from "./verify.js";
 
 function remainingCalls(ctx: RunContext): number {
   const used = ctx.holder.state.items.reduce((sum, item) => sum + item.tirionCallsUsed, 0);
@@ -120,7 +94,7 @@ async function callTirion(
 
 async function reportTests(ctx: RunContext, item: Item, check: Check, attempt: number): Promise<void> {
   const type = check.ok ? "tests_passed" : "tests_failed";
-  const message = check.ok ? undefined : check.output.slice(-1000);
+  const message = check.ok ? undefined : `[${check.failure}] ${check.output.slice(-950)}`;
   await report(ctx, "upgrader", type, {
     ...itemFields(item),
     attempt,
@@ -131,38 +105,85 @@ async function reportTests(ctx: RunContext, item: Item, check: Check, attempt: n
 
 type Repair = { fixed: true } | { fixed: false; reason: string };
 
-async function oneRepair(ctx: RunContext, item: Item, output: string, attempt: number): Promise<Check | string> {
-  const fresh = findItem(ctx, item.pkg) ?? item;
-  const result = await callTirion(ctx, fresh, output, attempt);
-  if (!result.ok) {
-    return `Tirion could not fix it (${result.reason}): ${result.message}`;
-  }
-  const check = await runChecks(ctx);
-  await reportTests(ctx, item, check, attempt);
-  return check;
+type Outcome =
+  | { kind: "retry"; reason: string }
+  | { kind: "stop"; reason: string }
+  | { kind: "checked"; check: Check };
+
+/** The target's working tree as it is now; undefined when git cannot say. */
+async function snapshot(ctx: RunContext): Promise<string | undefined> {
+  const result = await ctx.tools.treeSnapshot(ctx.config.TARGET_REPO_PATH, GIT_LIMITS);
+  return result.ok ? result.snapshot : undefined;
 }
 
-/** Up to MAX_TIRION_ATTEMPTS_PER_PKG attempts, each continuing the same Tirion session. */
-async function repairWithTirion(ctx: RunContext, item: Item, firstOutput: string): Promise<Repair> {
-  let output = firstOutput;
-  let reason = "Tirion was not called.";
+function noChangeReason(finalText: string): string {
+  const explanation = finalText.trim().slice(0, 1000) || "(no explanation given)";
+  return `Tirion examined the failure and made no changes: ${explanation}`;
+}
+
+/** A Tirion call that leaves the working tree untouched is a diagnosis, so there is nothing to re-check. */
+async function oneRepair(
+  ctx: RunContext,
+  item: Item,
+  output: string,
+  attempt: number,
+  scripts: readonly string[],
+): Promise<Outcome> {
+  const fresh = findItem(ctx, item.pkg) ?? item;
+  const before = await snapshot(ctx);
+  const result = await callTirion(ctx, fresh, output, attempt);
+  if (!result.ok) {
+    return { kind: "retry", reason: `Tirion could not fix it (${result.reason}): ${result.message}` };
+  }
+  const after = await snapshot(ctx);
+  if (before !== undefined && before === after) {
+    return { kind: "stop", reason: noChangeReason(result.finalText) };
+  }
+  const check = await runChecks(ctx, scripts);
+  await reportTests(ctx, item, check, attempt);
+  return { kind: "checked", check };
+}
+
+function unfixed(item: Item, failure: FailedCheck["failure"], detail: string): Repair {
+  return { fixed: false, reason: describeFailure(failure, item, detail) };
+}
+
+/** Up to MAX_TIRION_ATTEMPTS_PER_PKG attempts, each continuing the same Tirion session. Only code failures reach Tirion. */
+async function repairWithTirion(
+  ctx: RunContext,
+  item: Item,
+  first: FailedCheck,
+  scripts: readonly string[],
+): Promise<Repair> {
+  if (!isCodeFailure(first.failure)) {
+    return unfixed(item, first.failure, first.output.slice(-500));
+  }
+  let failed = first;
+  let detail = "Tirion was not called.";
   for (let attempt = 1; attempt <= ctx.config.MAX_TIRION_ATTEMPTS_PER_PKG; attempt++) {
     const blocked = tirionBlocked(ctx);
     if (blocked) {
-      return { fixed: false, reason: blocked };
+      return unfixed(item, failed.failure, blocked);
     }
-    const outcome = await oneRepair(ctx, item, output, attempt);
-    if (typeof outcome === "string") {
-      reason = outcome;
+    const outcome = await oneRepair(ctx, item, failed.output, attempt, scripts);
+    if (outcome.kind === "stop") {
+      return { fixed: false, reason: outcome.reason };
+    }
+    if (outcome.kind === "retry") {
+      detail = outcome.reason;
       continue;
     }
-    if (outcome.ok) {
+    if (outcome.check.ok) {
       return { fixed: true };
     }
-    output = outcome.output;
-    reason = `Tests still failed after ${attempt} Tirion attempt(s).`;
+    failed = outcome.check;
+    if (!isCodeFailure(failed.failure)) {
+      return unfixed(item, failed.failure, failed.output.slice(-500));
+    }
+    const what = failed.failure === "build-failed" ? "The build" : "The tests";
+    detail = `${what} still failed after ${attempt} Tirion attempt(s).`;
   }
-  return { fixed: false, reason };
+  return unfixed(item, failed.failure, detail);
 }
 
 async function giveUp(ctx: RunContext, item: Item, kind: "skip" | "fail", reason: string): Promise<void> {
@@ -181,7 +202,7 @@ async function prepareBranch(ctx: RunContext, item: Item): Promise<string | unde
   const added = await tools.addExact(repo, item.pkg, item.to, INSTALL_LIMITS);
   const installed = added.ok ? await tools.install(repo, INSTALL_LIMITS, { frozen: false }) : added;
   if (!installed.ok) {
-    return `Installing ${item.pkg}@${item.to} failed: ${outputOf(installed).slice(-500)}`;
+    return describeFailure(classifyFailure("install", installed), item, outputOf(installed).slice(-500));
   }
   await report(ctx, "upgrader", "installed", { ...itemFields(item), durationMs: durationOf(installed) });
   return undefined;
@@ -200,6 +221,20 @@ async function begin(ctx: RunContext, item: Item): Promise<Item> {
   return findItem(ctx, item.pkg) ?? item;
 }
 
+/** The scripts the target defines; gives the item up (and returns undefined) when it cannot verify. */
+async function definedScripts(ctx: RunContext, item: Item): Promise<string[] | undefined> {
+  const read = await ctx.tools.readScripts(ctx.config.TARGET_REPO_PATH);
+  if (!read.ok) {
+    await giveUp(ctx, item, "fail", `Could not read the target's package.json: ${read.message}`);
+    return undefined;
+  }
+  if (!read.scripts.includes("test")) {
+    await giveUp(ctx, item, "skip", NO_TEST_SCRIPT_REASON);
+    return undefined;
+  }
+  return read.scripts;
+}
+
 /** Bumps one package on its own branch, gets the tests green (with Tirion if needed), commits. */
 export async function runUpgrader(ctx: RunContext): Promise<void> {
   ctx.flags.ready = false;
@@ -212,11 +247,15 @@ export async function runUpgrader(ctx: RunContext): Promise<void> {
   if (problem) {
     return giveUp(ctx, item, "fail", problem);
   }
-  const check = await runChecks(ctx);
+  const scripts = await definedScripts(ctx, item);
+  if (!scripts) {
+    return;
+  }
+  const check = await runChecks(ctx, scripts);
   await reportTests(ctx, item, check, 1);
-  const repair: Repair = check.ok ? { fixed: true } : await repairWithTirion(ctx, item, check.output);
+  const repair: Repair = check.ok ? { fixed: true } : await repairWithTirion(ctx, item, check, scripts);
   if (!repair.fixed) {
-    return giveUp(ctx, item, "skip", `${item.pkg} ${item.from} -> ${item.to} breaks the tests. ${repair.reason}`);
+    return giveUp(ctx, item, "skip", repair.reason);
   }
   const committed = await ctx.tools.commitAll(
     ctx.config.TARGET_REPO_PATH,

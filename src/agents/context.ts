@@ -13,9 +13,10 @@ import {
   deleteRemoteBranch,
   push,
   resetHard,
+  treeSnapshot,
 } from "../tools/git.js";
 import { openPullRequest } from "../tools/gh.js";
-import { addExact, install, outdated, runScript } from "../tools/npm.js";
+import { addExact, install, outdated, readScripts, runScript } from "../tools/npm.js";
 import {
   newIssues,
   qualityGate,
@@ -46,6 +47,8 @@ export interface Tools {
   addExact: typeof addExact;
   install: typeof install;
   runScript: typeof runScript;
+  readScripts: typeof readScripts;
+  treeSnapshot: typeof treeSnapshot;
   startFix: typeof startFix;
   resumeFix: typeof resumeFix;
   waitForAnalysis: typeof waitForAnalysis;
@@ -66,6 +69,8 @@ export const realTools: Tools = {
   addExact,
   install,
   runScript,
+  readScripts,
+  treeSnapshot,
   startFix,
   resumeFix,
   waitForAnalysis,

@@ -57,6 +57,18 @@ export async function isClean(cwd: string, limits: Limits): Promise<CleanResult>
   return result.ok ? { ...result, clean: result.stdout.trim() === "" } : result;
 }
 
+export type SnapshotResult = (RunOk & { snapshot: string }) | RunFailure;
+
+/** A fingerprint of the working tree (status plus diff against HEAD), to detect whether files changed. */
+export async function treeSnapshot(cwd: string, limits: Limits): Promise<SnapshotResult> {
+  const status = await git(cwd, ["status", "--porcelain", "--untracked-files=all"], limits);
+  if (!status.ok) {
+    return status;
+  }
+  const diff = await git(cwd, ["diff", "HEAD"], limits);
+  return diff.ok ? { ...diff, snapshot: `${status.stdout}\n--\n${diff.stdout}` } : diff;
+}
+
 /** Fails when the checked-out branch is protected (or cannot be determined). */
 async function checkCurrentBranch(
   cwd: string,

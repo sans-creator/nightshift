@@ -58,7 +58,99 @@ describe("runUpgrader", () => {
     expect(types()).toEqual([
       "item_started", "installed", "tests_failed", "tirion_fix_started", "tirion_fix_done", "tests_passed",
     ]);
-    expect(h.events().find((e) => e.type === "tirion_fix_done")).toMatchObject({ costUsd: 0.02 });
+    expect(h.events().find((e) => e.type === "tirion_fix_done")).toMatchObject({ costUsd: 0.02, durationMs: 5 });
+  });
+
+  it("skips a build step the target does not define; that is no failure", async () => {
+    h = await makeHarness();
+    h.tools.readScripts.mockResolvedValue({ ok: true, scripts: ["start", "test", "lint"] });
+    await runUpgrader(h.ctx);
+    expect(h.tools.runScript.mock.calls.map((call) => call[1])).toEqual(["test"]);
+    expect(h.tools.startFix).not.toHaveBeenCalled();
+    expect(h.ctx.flags.ready).toBe(true);
+    expect(item().status).toBe("in_progress");
+    expect(types()).toEqual(["item_started", "installed", "tests_passed"]);
+  });
+
+  it("skips without Tirion when the target has no test script", async () => {
+    h = await makeHarness();
+    h.tools.readScripts.mockResolvedValue({ ok: true, scripts: ["start", "build"] });
+    await runUpgrader(h.ctx);
+    expect(item().status).toBe("skipped");
+    expect(item().reason).toBe("no test script \u2014 cannot verify the upgrade");
+    expect(h.tools.runScript).not.toHaveBeenCalled();
+    expect(h.tools.startFix).not.toHaveBeenCalled();
+    expect(h.tools.deleteBranch).toHaveBeenCalled();
+  });
+
+  it("fails the item when the target's package.json cannot be read", async () => {
+    h = await makeHarness();
+    h.tools.readScripts.mockResolvedValue({ ok: false, reason: "manifest-unreadable", message: "ENOENT" });
+    await runUpgrader(h.ctx);
+    expect(item().status).toBe("failed");
+    expect(item().reason).toBe("Could not read the target's package.json: ENOENT");
+  });
+
+  it("treats a Tirion call that changed no files as a diagnosis and stops", async () => {
+    h = await makeHarness();
+    h.tools.runScript.mockImplementation(async (_r, script) => (script === "test" ? failed : ok));
+    h.tools.treeSnapshot.mockResolvedValue({ ...ok, snapshot: " M package.json" });
+    h.tools.startFix.mockResolvedValue({ ...tirionOk(), finalText: "The upgrade is fine; nothing to fix." });
+    await runUpgrader(h.ctx);
+    expect(h.tools.startFix).toHaveBeenCalledTimes(1);
+    expect(h.tools.resumeFix).not.toHaveBeenCalled();
+    expect(h.tools.runScript.mock.calls.filter((call) => call[1] === "test")).toHaveLength(1);
+    expect(item().status).toBe("skipped");
+    expect(item().reason).toBe(
+      "Tirion examined the failure and made no changes: The upgrade is fine; nothing to fix.",
+    );
+  });
+
+  it("does not call Tirion for a missing script, an environment failure or an install failure", async () => {
+    h = await makeHarness();
+    h.tools.runScript.mockImplementation(async (_r, script) =>
+      script === "test" ? { ...failed, stdout: "", stderr: 'npm error Missing script: "test"' } : ok,
+    );
+    await runUpgrader(h.ctx);
+    expect(h.tools.startFix).not.toHaveBeenCalled();
+    expect(item().status).toBe("skipped");
+    expect(item().reason).toBe(
+      'A script needed to verify axios 0.27.2 -> 1.7.9 is missing in the target: $ test\nnpm error Missing script: "test"',
+    );
+    h.cleanup();
+    h = await makeHarness();
+    h.tools.runScript.mockImplementation(async (_r, script) =>
+      script === "test" ? { ...failed, reason: "timeout" as const, exitCode: null, stdout: "" } : ok,
+    );
+    await runUpgrader(h.ctx);
+    expect(h.tools.startFix).not.toHaveBeenCalled();
+    expect(item().reason).toContain("Environment problem (timeout, spawn failure or network)");
+    expect(item().reason).not.toContain("breaks");
+  });
+
+  it("reports a failing build as a build failure", async () => {
+    h = await makeHarness();
+    h.tools.runScript.mockImplementation(async (_r, script) => (script === "build" ? failed : ok));
+    await runUpgrader(h.ctx);
+    expect(h.tools.startFix).toHaveBeenCalledTimes(1);
+    expect(h.events().find((e) => e.type === "tests_failed")?.message).toMatch(/^\[build-failed\] /);
+    expect(item().reason).toBe(
+      "axios 0.27.2 -> 1.7.9 breaks the build. The build still failed after 2 Tirion attempt(s).",
+    );
+  });
+
+  it("stops at once when the re-check after a fix fails for a non-code reason", async () => {
+    h = await makeHarness();
+    let calls = 0;
+    h.tools.runScript.mockImplementation(async (_r, script) => {
+      if (script !== "test") return ok;
+      calls += 1;
+      return calls === 1 ? failed : { ...failed, reason: "timeout" as const, exitCode: null };
+    });
+    await runUpgrader(h.ctx);
+    expect(h.tools.startFix).toHaveBeenCalledTimes(1);
+    expect(h.tools.resumeFix).not.toHaveBeenCalled();
+    expect(item().reason).toContain("Environment problem");
   });
 
   it("resumes the interrupted Tirion session after a crash", async () => {
@@ -83,7 +175,9 @@ describe("runUpgrader", () => {
     await runUpgrader(h.ctx);
     expect(h.tools.startFix.mock.calls.length + h.tools.resumeFix.mock.calls.length).toBe(2);
     expect(item().status).toBe("skipped");
-    expect(item().reason).toContain("breaks the tests");
+    expect(item().reason).toBe(
+      "axios 0.27.2 -> 1.7.9 breaks the tests. The tests still failed after 2 Tirion attempt(s).",
+    );
     expect(h.tools.deleteBranch).toHaveBeenCalledWith("/target", "nightshift/axios-1.7.9", expect.anything());
     expect(h.ctx.flags.ready).toBe(false);
   });

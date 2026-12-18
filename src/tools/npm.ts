@@ -1,4 +1,4 @@
-import { access } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import semver from "semver";
 import { z } from "zod";
@@ -316,6 +316,24 @@ export async function addExact(
     return invalid(`version "${version}" is not an exact semver version`);
   }
   return runManaged(cwd, limits, (commands) => [...commands.add, `${pkg}@${exact}`]);
+}
+
+export type ScriptsResult =
+  | { ok: true; scripts: string[] }
+  | { ok: false; reason: "manifest-unreadable"; message: string };
+
+const manifestSchema = z.object({ scripts: z.record(z.string(), z.unknown()).optional() });
+
+/** The script names the target's package.json defines. */
+export async function readScripts(cwd: string): Promise<ScriptsResult> {
+  try {
+    const text = await readFile(join(cwd, "package.json"), "utf8");
+    const parsed = manifestSchema.parse(JSON.parse(text));
+    return { ok: true, scripts: Object.keys(parsed.scripts ?? {}) };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { ok: false, reason: "manifest-unreadable", message };
+  }
 }
 
 export async function runScript(

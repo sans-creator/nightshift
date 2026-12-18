@@ -1,4 +1,4 @@
-import { access } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { runCommand, type RunFailure, type RunResult } from "./exec.js";
 import {
@@ -7,11 +7,12 @@ import {
   detectPackageManager,
   install,
   outdated,
+  readScripts,
   runScript,
 } from "./npm.js";
 
 vi.mock("./exec.js", () => ({ runCommand: vi.fn() }));
-vi.mock("node:fs/promises", () => ({ access: vi.fn() }));
+vi.mock("node:fs/promises", () => ({ access: vi.fn(), readFile: vi.fn() }));
 
 const limits = { timeoutMs: 1000 };
 const run = vi.mocked(runCommand);
@@ -251,6 +252,29 @@ describe("addExact", () => {
   it.each(["^1.0.0", "latest", "1.x", "--force"])("rejects non-exact version %j", async (version) => {
     expect(await addExact("/r", "axios", version, limits)).toMatchObject({ reason: "invalid-argument" });
     expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe("readScripts", () => {
+  it("lists the scripts the package.json defines", async () => {
+    vi.mocked(readFile).mockResolvedValue('{"scripts":{"start":"a","test":"b"}}');
+    expect(await readScripts("/r")).toEqual({ ok: true, scripts: ["start", "test"] });
+  });
+
+  it("returns no scripts when the field is absent", async () => {
+    vi.mocked(readFile).mockResolvedValue("{}");
+    expect(await readScripts("/r")).toEqual({ ok: true, scripts: [] });
+  });
+
+  it("reports an unreadable, malformed or mis-shaped manifest", async () => {
+    vi.mocked(readFile).mockRejectedValueOnce(new Error("ENOENT"));
+    expect(await readScripts("/r")).toMatchObject({ ok: false, reason: "manifest-unreadable", message: "ENOENT" });
+    vi.mocked(readFile).mockResolvedValueOnce("not json");
+    expect(await readScripts("/r")).toMatchObject({ ok: false, reason: "manifest-unreadable" });
+    vi.mocked(readFile).mockResolvedValueOnce('{"scripts":[1]}');
+    expect(await readScripts("/r")).toMatchObject({ ok: false, reason: "manifest-unreadable" });
+    vi.mocked(readFile).mockRejectedValueOnce("plain");
+    expect(await readScripts("/r")).toMatchObject({ ok: false, message: "plain" });
   });
 });
 

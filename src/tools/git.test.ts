@@ -10,6 +10,7 @@ import {
   isClean,
   push,
   resetHard,
+  treeSnapshot,
 } from "./git.js";
 
 vi.mock("./exec.js", () => ({ runCommand: vi.fn() }));
@@ -46,6 +47,21 @@ function calledArgs(): string[][] {
 
 beforeEach(() => {
   vi.resetAllMocks();
+});
+
+describe("treeSnapshot", () => {
+  it("combines status and the diff against HEAD", async () => {
+    run.mockImplementation(async (_file, args) => (args[0] === "status" ? ok(" M a.ts\n") : ok("+line")));
+    expect(await treeSnapshot("/r", limits)).toMatchObject({ ok: true, snapshot: " M a.ts\n\n--\n+line" });
+    expect(calledArgs()).toEqual([["status", "--porcelain", "--untracked-files=all"], ["diff", "HEAD"]]);
+  });
+
+  it("returns the failure of either command", async () => {
+    run.mockResolvedValueOnce(fail({ stderr: "no repo" }));
+    expect(await treeSnapshot("/r", limits)).toMatchObject({ ok: false, stderr: "no repo" });
+    run.mockResolvedValueOnce(ok()).mockResolvedValueOnce(fail({ stderr: "bad diff" }));
+    expect(await treeSnapshot("/r", limits)).toMatchObject({ ok: false, stderr: "bad diff" });
+  });
 });
 
 describe("currentBranch / isClean", () => {
