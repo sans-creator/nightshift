@@ -47,6 +47,27 @@
 ## Submission (by 21 Dec 3 PM)
 - [ ] README  - [ ] Sonar link  - [ ] run log  - [ ] video  - [ ] feedback form  - [ ] X + LinkedIn posts
 
+## Real runs (18 Dec) - archived under /root/nightshift-runs/
+- Run 1 (cors): upgrader ran a "build" script the target does not have, treated
+  "Missing script" as a test failure, called Tirion twice; Tirion correctly said
+  "nothing is broken", we ignored it and reported a FALSE reason. Fixed in 45e821f
+  (failure classifier, scripts-that-exist only, act on Tirion's no-change diagnosis).
+- Run 2 (dayjs): clean path PROVEN - install, tests pass, no Tirion call; heartbeats
+  every 5 min; remote branch deleted on rollback; target left clean on main.
+  BLOCKER: Gatekeeper waited 19 min for a branch gate that never came.
+
+## SonarQube Cloud FREE PLAN LIMIT (verified 18 Dec)
+- Non-main branch data is refused: "Organization is not allowed to access data from
+  non main branches." Branches are scanned (CE task SUCCESS) but project_branches shows
+  analysisDate None and the branch gate/analyses endpoints are blocked. PRs likewise.
+- Workaround (free, verified): staging project sans-creator_orders-api-staging.
+  Gatekeeper scans the candidate locally as the staging project's MAIN with
+  `npx --yes @sonar/scan` (~113s first run incl. JRE download), waits on the CE task id
+  the scanner prints, then compares staging measures with orders-api main (baseline).
+  Control experiment: identical code -> identical measures (cov 88.4, 0/0/0, ratings 1.0).
+- Staging gate is NONE (no new-code period) -> decide on measures, not the gate.
+- Scan BEFORE push: a rejected candidate never reaches GitHub.
+
 ## Verified CLI facts (17 Dec, read from the installed CLI — do not re-derive)
 - `tirion --session-id <ID>` lets the CALLER assign a session id; `--resume-existing`
   reopens it. Id: letters/digits/._- , max 128, must not start with `sess_`.
