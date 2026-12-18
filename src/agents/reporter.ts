@@ -26,11 +26,11 @@ export async function report(
 const TERMINAL_TYPES: ReadonlySet<NightEvent["type"]> = new Set(["pr_opened", "item_skipped", "item_failed"]);
 
 /** True when this run's log already holds a terminal event for the package. */
-export async function hasTerminalEvent(ctx: RunContext, pkg: string): Promise<boolean> {
+export async function hasTerminalEvent(ctx: RunContext, pkg: string, to?: string): Promise<boolean> {
   const { events } = await readEvents(ctx.eventsPath);
   return events.some(
     (event) =>
-      event.runId === ctx.runId && TERMINAL_TYPES.has(event.type) && "pkg" in event && event.pkg === pkg,
+      event.runId === ctx.runId && TERMINAL_TYPES.has(event.type) && "pkg" in event && event.pkg === pkg && (to === undefined || !("to" in event) || event.to === to),
   );
 }
 
@@ -38,12 +38,12 @@ export async function hasTerminalEvent(ctx: RunContext, pkg: string): Promise<bo
  * Writes the terminal event for the package: pr_opened is written by the Gatekeeper. Idempotent:
  * a re-run after a crash finds the event already written and appends nothing.
  */
-export async function runReporter(ctx: RunContext, pkg: string | undefined): Promise<void> {
-  const item = pkg === undefined ? undefined : findItem(ctx, pkg);
+export async function runReporter(ctx: RunContext, pkg: string | undefined, to?: string): Promise<void> {
+  const item = pkg === undefined ? undefined : findItem(ctx, pkg, to);
   if (!item || (item.status !== "skipped" && item.status !== "failed")) {
     return;
   }
-  if (await hasTerminalEvent(ctx, item.pkg)) {
+  if (await hasTerminalEvent(ctx, item.pkg, item.to)) {
     return;
   }
   const type = item.status === "skipped" ? "item_skipped" : "item_failed";

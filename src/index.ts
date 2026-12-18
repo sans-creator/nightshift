@@ -73,7 +73,8 @@ export async function buildNight(options: NightOptions): Promise<NightProcess> {
     controller,
     workerId: `nightshift-${runId}`,
     pollIntervalMs: POLL_INTERVAL_MS,
-    idleTimeoutMs: config.WORKER_IDLE_TIMEOUT_SEC * 1000,
+    // The worker must outlive the whole night window, so idle handling never ends the night early.
+    idleTimeoutMs: Math.max(config.WORKER_IDLE_TIMEOUT_SEC * 1000, config.NIGHT_WINDOW_HOURS * 3_600_000),
     recoverStaleAfterMs: STALE_RUN_MS,
   });
   return { ...parts, runId, ctx, store, controller, worker };

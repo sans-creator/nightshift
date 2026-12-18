@@ -107,7 +107,21 @@ export interface RunContext {
   sonar: SonarConfig;
   now: () => Date;
   holder: { state: RunState };
-  flags: { tirionDisabled: boolean; ready: boolean; tirionSummary?: string | undefined; prTitle?: string | undefined; prNote?: string | undefined };
+  flags: {
+    tirionDisabled: boolean;
+    ready: boolean;
+    tirionSummary?: string | undefined;
+    prTitle?: string | undefined;
+    prNote?: string | undefined;
+    /** True when Tirion repaired a failure (not merely reviewed the upgrade). */
+    repaired?: boolean | undefined;
+    /** The Tirion review of the current candidate; undefined until the reviewer has run. */
+    review?: { outcome: "changed" | "no-change" | "skipped"; note: string } | undefined;
+    /** The patrol cycle being run, for its step. */
+    patrolCycle?: number | undefined;
+  };
+  /** Injectable for tests; defaults to a real timer. */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 /** Applies a pure transition and persists it; an invalid transition is a bug, so it throws. */
@@ -135,8 +149,8 @@ export function activeItem(ctx: RunContext): Item | undefined {
   );
 }
 
-export function findItem(ctx: RunContext, pkg: string): Item | undefined {
-  return ctx.holder.state.items.find((item) => item.pkg === pkg);
+export function findItem(ctx: RunContext, pkg: string, to?: string): Item | undefined {
+  return ctx.holder.state.items.findLast((item) => item.pkg === pkg && (to === undefined || item.to === to));
 }
 
 export function itemFields(item: Item): Pick<Item, "pkg" | "from" | "to" | "bump"> {

@@ -234,3 +234,12 @@ export function baselineRatings(summary: Summary): Array<{ label: string; letter
     return value === undefined ? [] : [{ label: metric.replace("_rating", "").replace("sqale", "maintainability"), letter: ratingLetter(value) }];
   });
 }
+
+/** The Tirion review line of a card; undefined when no review was recorded. */
+export function reviewLine(item: ItemView): { glyph: string; text: string } | undefined {
+  const review = item.review;
+  if (review === undefined) return undefined;
+  if (review.outcome === "skipped") return { glyph: "–", text: review.note };
+  const lead = review.outcome === "changed" ? "Tirion review: made a source change." : "Tirion review: nothing to change.";
+  return { glyph: review.outcome === "changed" ? "◆" : "✓", text: `${lead} ${review.note}`.trim() };
+}

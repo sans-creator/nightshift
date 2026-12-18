@@ -74,6 +74,15 @@ describe("runGatekeeper", () => {
     expect(order(h.tools.install)).toBeGreaterThan(order(h.tools.resetHard));
   });
 
+  it("puts the Tirion review in the PR body", async () => {
+    await ready();
+    h.ctx.flags.review = { outcome: "skipped", note: "not reviewed by Tirion: budget" };
+    await runGatekeeper(h.ctx);
+    const body = h.tools.openPullRequest.mock.calls[0]?.[1].body ?? "";
+    expect(body).toContain("### Tirion review");
+    expect(body).toContain("not reviewed by Tirion: budget");
+  });
+
   it("includes Tirion's session and a one-line summary in the PR body", async () => {
     await ready();
     h.ctx.holder.state = {

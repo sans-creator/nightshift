@@ -81,7 +81,7 @@ describe("one package through the Omega crew", () => {
       .trim()
       .split("\n")
       .map((line) => (JSON.parse(line) as { type: string }).type);
-    const perItem = ["item_started", "installed", "tests_passed", "sonar_passed", "pr_opened"];
+    const perItem = ["item_started", "installed", "tests_passed", "tirion_review_done", "sonar_passed", "pr_opened"];
     expect(types).toEqual(["job_started", "queue_built", ...perItem, ...perItem, ...perItem, "job_finished"]);
 
     const restarted = await buildNight(options());
@@ -238,4 +238,28 @@ describe("heartbeat", () => {
       vi.useRealTimers();
     }
   });
+});
+
+describe("night window with patrol cycles (real timers)", () => {
+  it("keeps patrolling after the queue drains, queues a newer version and ends at the window", async () => {
+    const o = options({ NIGHT_WINDOW_HOURS: 0.0016, PATROL_INTERVAL_MIN: 0.008, WORKER_IDLE_TIMEOUT_SEC: 0.3 });
+    const packages = (extra: boolean) => [
+      { name: "lodash", current: "4.17.20", wanted: "4.17.21", latest: "4.17.21", bump: "patch" as const },
+      ...(extra ? [{ name: "lodash", current: "4.17.20", wanted: "4.17.21", latest: "4.17.22", bump: "patch" as const }] : []),
+    ];
+    o.tools.outdated.mockResolvedValueOnce({ ok: true, durationMs: 1, unclassified: [], packages: packages(false) });
+    o.tools.outdated.mockResolvedValue({ ok: true, durationMs: 1, unclassified: [], packages: packages(true) });
+    const night = await buildNight({ ...o, now: () => new Date() });
+    await recoverOnStartup(night);
+    await submitOnce(night);
+    await night.worker.run();
+    const state = await readState(dir);
+    const events = (await readEvents(join(dir, "events.jsonl"))).events;
+    expect(state?.status).toBe("finished");
+    expect(state?.patrol?.done).toBeGreaterThanOrEqual(1);
+    expect(events.filter((e) => e.type === "patrol_cycle_started").length).toBe(state?.patrol?.done);
+    expect(events.filter((e) => e.type === "patrol_cycle_done")[0]).toMatchObject({ cycle: 1, queued: 1 });
+    expect(state?.items.map((i) => `${i.pkg}@${i.to}:${i.status}`)).toEqual(["lodash@4.17.21:done", "lodash@4.17.22:done"]);
+    expect(events.at(-1)?.type).toBe("job_finished");
+  }, 40_000);
 });

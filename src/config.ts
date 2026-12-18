@@ -39,7 +39,12 @@ const configSchema = z.object({
   /** Largest coverage drop (percentage points) a candidate may have against the baseline. */
   COVERAGE_TOLERANCE_PCT: z.coerce.number().nonnegative().default(1.0),
   TIRION_TIMEOUT_SEC: positiveNumber,
-  MAX_TIRION_CALLS_PER_RUN: positiveInt,
+  /** Tirion calls per night, repairs and reviews together. */
+  MAX_TIRION_CALLS_PER_RUN: positiveInt.default(40),
+  /** The night lasts this long from the persisted start; 0 means no patrol after the queue drains. */
+  NIGHT_WINDOW_HOURS: z.coerce.number().nonnegative().default(6),
+  /** Minutes between patrol cycles. */
+  PATROL_INTERVAL_MIN: positiveNumber.default(30),
   MAX_TIRION_ATTEMPTS_PER_PKG: positiveInt,
   RUN_BUDGET_USD: positiveNumber,
   HEARTBEAT_INTERVAL_SEC: positiveNumber,

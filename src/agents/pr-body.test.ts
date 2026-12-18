@@ -70,3 +70,18 @@ describe("unusedDependency", () => {
     expect(pullRequestBody(item, diffs, undefined, none.note)).toContain(none.note);
   });
 });
+
+describe("Tirion review section", () => {
+  it("is written for every outcome, and a review is not called a repair", () => {
+    const reviewed = { ...item, tirionSessionId: "ns-1" };
+    const none = pullRequestBody(reviewed, diffs, undefined, undefined, [], { outcome: "no-change", note: "Nothing relied on changed." }, false);
+    expect(none).toContain("### Tirion review");
+    expect(none).toContain("Tirion reviewed this upgrade and changed nothing. Nothing relied on changed.");
+    expect(none).not.toContain("repaired breakage");
+    const changed = pullRequestBody(reviewed, diffs, "x", undefined, [], { outcome: "changed", note: "Adjusted a call." }, false);
+    expect(changed).toContain("made a source change. Adjusted a call.");
+    const skipped = pullRequestBody(item, diffs, undefined, undefined, [], { outcome: "skipped", note: "not reviewed by Tirion: budget" });
+    expect(skipped).toContain("not reviewed by Tirion: budget");
+    expect(pullRequestBody(item, diffs)).not.toContain("Tirion review");
+  });
+});

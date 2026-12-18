@@ -72,6 +72,24 @@ export function buildFixPrompt(context: PromptContext): string {
   return lines.join("\n");
 }
 
+export interface ReviewPromptContext {
+  pkg: string;
+  from: string;
+  to: string;
+}
+
+/** Asks Tirion to review an upgrade whose checks already pass. */
+export function buildReviewPrompt(context: ReviewPromptContext): string {
+  const { pkg, from, to } = context;
+  return [
+    `Review the upgrade of ${pkg} ${from} -> ${to} in this repo.`,
+    `Read the package's changelog or release notes in node_modules/${pkg} (CHANGELOG*, HISTORY*, README) and how this repo uses ${pkg}.`,
+    "If the upgrade changes behaviour this code relies on and the tests do not cover it, make the minimal source change and explain it.",
+    "If nothing needs to change, change nothing and say why in one paragraph.",
+    "Do not modify tests.",
+  ].join(" ");
+}
+
 export interface SonarPromptContext {
   pkg: string;
   from: string;

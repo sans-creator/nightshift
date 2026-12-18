@@ -28,6 +28,7 @@ import {
   describeFailure,
   isCodeFailure,
 } from "./failure-class.js";
+import { reviewUpgrade } from "./review.js";
 import { unusedDependency } from "./pr-body.js";
 import { testsTouched } from "./test-guard.js";
 import { durationOf, outputOf, runChecks, type Check, type FailedCheck } from "./verify.js";
@@ -83,13 +84,16 @@ export async function callTirion(
   output: string,
   attempt: number,
   prompt?: string,
+  review = false,
 ): Promise<TirionResult> {
   const resume = item.tirionSessionId !== undefined;
   const sessionId = sessionIdFor(sessionScope(ctx), item.pkg, item.from, item.to);
   const ours = findItem(ctx, item.pkg)?.tirionSessionId === sessionId;
   await transition(ctx, (state) => recordTirionSession(state, item.pkg, sessionId));
   const type = resume && attempt === 1 ? "tirion_session_resumed" : "tirion_fix_started";
-  await report(ctx, "upgrader", type, { ...itemFields(item), attempt, sessionId });
+  if (!review) {
+    await report(ctx, "upgrader", type, { ...itemFields(item), attempt, sessionId });
+  }
   const pending: Promise<void>[] = [];
   const options: FixOptions = {
     ...fixOptions(ctx, item, output, prompt),
@@ -107,7 +111,9 @@ export async function callTirion(
   }
   await Promise.all(pending);
   await transition(ctx, (state) => clearTirionChild(state, item.pkg));
-  await reportTirion(ctx, item, result, attempt);
+  if (!review || !result.ok) {
+    await reportTirion(ctx, item, result, attempt);
+  }
   if (isTerminalForRun(result.reason)) {
     ctx.flags.tirionDisabled = true;
   }
@@ -260,7 +266,7 @@ async function prepareBranch(ctx: RunContext, item: Item): Promise<string | unde
 async function begin(ctx: RunContext, item: Item): Promise<Item> {
   if (item.status === "pending") {
     await transition(ctx, (state) => startItem(state, item.pkg, ctx.now()));
-    const index = ctx.holder.state.items.findIndex((candidate) => candidate.pkg === item.pkg) + 1;
+    const index = ctx.holder.state.items.findLastIndex((candidate) => candidate.pkg === item.pkg && candidate.to === item.to) + 1;
     await report(ctx, "upgrader", "item_started", {
       ...itemFields(item),
       index,
@@ -327,6 +333,8 @@ export async function pruneUnused(ctx: RunContext, item: Item, scripts: readonly
 export async function runUpgrader(ctx: RunContext): Promise<void> {
   ctx.flags.ready = false;
   ctx.flags.tirionSummary = undefined;
+  ctx.flags.repaired = undefined;
+  ctx.flags.review = undefined;
   ctx.flags.prTitle = undefined;
   ctx.flags.prNote = undefined;
   const queued = activeItem(ctx);
@@ -352,7 +360,8 @@ export async function runUpgrader(ctx: RunContext): Promise<void> {
   if (!repair.fixed) {
     return giveUp(ctx, item, "skip", repair.reason);
   }
-  const pruned = repair.byTirion ? await pruneUnused(ctx, item, scripts) : undefined;
+  ctx.flags.repaired = repair.byTirion;
+  const pruned = repair.byTirion ? await pruneUnused(ctx, item, scripts) : await reviewUpgrade(ctx, item, scripts);
   if (pruned !== undefined) {
     return giveUp(ctx, item, "skip", pruned);
   }

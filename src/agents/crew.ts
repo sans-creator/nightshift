@@ -19,6 +19,7 @@ import { activeItem, type RunContext } from "./context.js";
 import { runGatekeeper } from "./gatekeeper.js";
 import { report, runReporter } from "./reporter.js";
 import { generateSummary } from "./summary-file.js";
+import { patrolExecutionId, reportCycle, runPatrolJobs, runPatrolWindow } from "./patrol.js";
 import { returnToMain } from "./rollback.js";
 import { runScout } from "./scout.js";
 import { runUpgrader } from "./upgrader.js";
@@ -138,9 +139,11 @@ async function finishJob(ctx: RunContext): Promise<string> {
  * One kickoff handles one package. Kick off again, under a stable per-round execution id, until
  * nothing is left to do; the round count is bounded so a stuck item cannot loop forever.
  */
-async function drainQueue(ctx: RunContext, crew: Crew): Promise<void> {
+async function drainQueue(ctx: RunContext, crew: Crew, base: string = ctx.runId, patrol?: number): Promise<void> {
   for (let round = 0; ; round++) {
-    await crew.kickoff({}, { executionId: round === 0 ? ctx.runId : `${ctx.runId}-${round}` });
+    ctx.flags.patrolCycle = round === 0 ? patrol : undefined;
+    await crew.kickoff({}, { executionId: round === 0 ? base : `${base}-${round}` });
+    ctx.flags.patrolCycle = undefined;
     if (!activeItem(ctx)) {
       return;
     }
@@ -150,11 +153,27 @@ async function drainQueue(ctx: RunContext, crew: Crew): Promise<void> {
   }
 }
 
+/** One patrol cycle: its own durable kickoff (stable id), then the items it queued are drained. */
+async function patrolCycle(ctx: RunContext, crew: Crew, cycle: number): Promise<void> {
+  await reportCycle(ctx, "patrol_cycle_started", cycle);
+  await drainQueue(ctx, crew, patrolExecutionId(ctx, cycle), cycle);
+  const last = ctx.holder.state.patrol?.last;
+  const done = last?.cycle === cycle ? last : { queued: 0, message: "no patrol result recorded" };
+  await reportCycle(ctx, "patrol_cycle_done", cycle, { queued: done.queued, message: done.message });
+}
+
 /** Builds the Omega app and the four-task crew; the orchestrator agent kicks the crew off. */
 export function buildCrew(ctx: RunContext): Night {
   const built: { crew?: Crew } = {};
   const steps: Record<(typeof TASKS)[number][0], Step> = {
-    scout: async () => (await runScout(ctx), "scouted"),
+    scout: async () => {
+      if (ctx.flags.patrolCycle !== undefined) {
+        await runPatrolJobs(ctx, ctx.flags.patrolCycle);
+        return "patrolled";
+      }
+      await runScout(ctx);
+      return "scouted";
+    },
     upgrader: async () => (await runUpgrader(ctx), "upgraded"),
     gatekeeper: async () => (await runGatekeeper(ctx), "gated"),
     reporter: async () => {
@@ -168,7 +187,9 @@ export function buildCrew(ctx: RunContext): Night {
     if (!built.crew) {
       throw new Error("crew is not built");
     }
-    await drainQueue(ctx, built.crew);
+    const { crew } = built;
+    await drainQueue(ctx, crew);
+    await runPatrolWindow(ctx, (cycle) => patrolCycle(ctx, crew, cycle));
     await returnToMain(ctx);
     return finishJob(ctx);
   };

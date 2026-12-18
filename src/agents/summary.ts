@@ -16,6 +16,9 @@ const itemSummary = z.object({
   prUrl: z.string().optional(),
   branch: z.string().optional(),
   needsYou: z.boolean(),
+  fixedByTirion: z.boolean(),
+  /** The Tirion review of an upgrade that passed without a repair. */
+  review: z.object({ outcome: z.enum(["changed", "no-change", "skipped"]), note: z.string() }).optional(),
   /** What a human should decide; present exactly when needsYou. */
   decision: z.string().optional(),
   /** First failing line of the first failed check, when one failed. */
@@ -95,8 +98,9 @@ function pkgOf(event: NightEvent): string | undefined {
   return "pkg" in event ? event.pkg : undefined;
 }
 
-function forPkg(events: readonly NightEvent[], pkg: string): NightEvent[] {
-  return events.filter((event) => pkgOf(event) === pkg);
+/** Events of one queue item: patrol may queue a newer version of the same package. */
+function forPkg(events: readonly NightEvent[], pkg: string, to?: string): NightEvent[] {
+  return events.filter((event) => pkgOf(event) === pkg && (to === undefined || !("to" in event) || event.to === to));
 }
 
 function last<T extends NightEvent["type"]>(events: readonly NightEvent[], type: T): OfType<T> | undefined {
@@ -112,17 +116,21 @@ const sum = (values: readonly (number | undefined)[]): number => values.reduce<n
 function tirionOf(item: Item, events: readonly NightEvent[], reason: string | undefined): ItemSummary["tirion"] {
   const fixes = all(events, "tirion_fix_done");
   const feedback = all(events, "sonar_feedback_done");
+  const reviews = all(events, "tirion_review_done");
   if (item.tirionSessionId === undefined && fixes.length === 0 && item.tirionCallsUsed === 0) {
     return undefined;
   }
   const touched = /^Tirion modified tests: (.+)$/m.exec(reason ?? "")?.[1];
-  const final = [...fixes, ...feedback].sort((a, b) => a.ts.localeCompare(b.ts)).at(-1);
-  const summary = oneLineSummary(final?.message ?? "").slice(0, SUMMARY_MAX);
+  const entries = [
+    ...[...fixes, ...feedback].map((event) => ({ ts: event.ts, text: event.message ?? "", durationMs: event.durationMs, costUsd: event.costUsd })),
+    ...reviews.map((event) => ({ ts: event.ts, text: event.note, durationMs: event.durationMs, costUsd: event.costUsd })),
+  ].sort((a, b) => a.ts.localeCompare(b.ts));
+  const summary = oneLineSummary(entries.at(-1)?.text ?? "").slice(0, SUMMARY_MAX);
   return {
     ...(item.tirionSessionId === undefined ? {} : { sessionId: item.tirionSessionId }),
     attempts: item.tirionCallsUsed,
-    durationMs: sum([...fixes, ...feedback].map((event) => event.durationMs)),
-    costUsd: sum([...fixes, ...feedback].map((event) => event.costUsd)),
+    durationMs: sum(entries.map((entry) => entry.durationMs)),
+    costUsd: sum(entries.map((entry) => entry.costUsd)),
     summary,
     testsTouched: touched === undefined ? [] : touched.split(", "),
   };
@@ -213,11 +221,13 @@ function statusOf(item: Item): ItemSummary["status"] {
 }
 
 function itemOf(item: Item, events: readonly NightEvent[]): ItemSummary {
-  const own = forPkg(events, item.pkg);
+  const own = forPkg(events, item.pkg, item.to);
   const status = statusOf(item);
   const sonar = sonarOf(own);
   const replacedBy = replacedByOf(own);
   const tirion = tirionOf(item, own, item.reason);
+  const reviewEvent = last(own, "tirion_review_done");
+  const fixedByTirion = all(own, "tirion_fix_done").length > 0 || reviewEvent?.outcome === "changed";
   const decision = decisionFor(status, item.reason);
   const firstFailure = firstFailureLine(own);
   const rolledBack = (status === "skipped" || status === "failed") && own.some((event) => event.type === "installed");
@@ -231,6 +241,8 @@ function itemOf(item: Item, events: readonly NightEvent[]): ItemSummary {
     ...(item.prUrl === undefined ? {} : { prUrl: item.prUrl }),
     ...(item.branch === undefined ? {} : { branch: item.branch }),
     needsYou: decision !== undefined,
+    fixedByTirion,
+    ...(reviewEvent === undefined ? {} : { review: { outcome: reviewEvent.outcome, note: oneLineSummary(reviewEvent.note) } }),
     ...(decision === undefined ? {} : { decision }),
     ...(firstFailure === undefined ? {} : { firstFailure }),
     rolledBack,
@@ -265,6 +277,9 @@ const LABELS: { [K in NightEvent["type"]]: (event: OfType<K>) => string } = {
   tirion_unavailable: (e) => `Tirion unavailable: ${e.reason}`,
   package_unclassified: (e) => `${e.pkg} not classified: ${e.message}`,
   warning: (e) => `Warning: ${e.message}`,
+  tirion_review_done: (e) => `Tirion reviewed ${e.pkg}: ${e.outcome}`,
+  patrol_cycle_started: (e) => `Patrol cycle ${e.cycle} started`,
+  patrol_cycle_done: (e) => `Patrol cycle ${e.cycle} done: ${e.message}`,
   orphan_killed: (e) => `Killed orphaned process ${e.pid}${e.pkg === undefined ? "" : ` (${e.pkg})`}`,
   orphan_check_skipped: (e) => `Orphan check skipped for ${e.pkg}: ${e.message}`,
 };
@@ -331,7 +346,7 @@ export function buildSummary(allEvents: readonly NightEvent[], state: RunState, 
     hero: {
       packagesChecked: outdatedBefore,
       prsOpened: prs.length,
-      fixedByTirion: prs.filter((item) => item.tirion !== undefined && item.tirion.attempts > 0).length,
+      fixedByTirion: prs.filter((item) => item.fixedByTirion).length,
       rolledBack: items.filter((item) => item.rolledBack).length,
       skipped: items.filter((item) => item.status === "skipped" && !item.rolledBack).length,
       needsYou: items.filter((item) => item.needsYou).length,

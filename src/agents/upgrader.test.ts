@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { recordTirionSession, startItem, type Item } from "../state/state.js";
 import { branchFor } from "./context.js";
-import { failed, makeHarness, ok, tirionFailed, tirionOk, type Harness } from "./test-support.js";
+import { failed, isReview, makeHarness, ok, tirionFailed, tirionOk, type Harness } from "./test-support.js";
 import { runUpgrader } from "./upgrader.js";
 
 let h: Harness;
@@ -12,6 +12,9 @@ const item = (): Item => {
   if (!found) throw new Error("no item");
   return found;
 };
+/** Tirion calls that were repairs, not reviews. */
+const repairCalls = (): number =>
+  [...h.tools.startFix.mock.calls, ...h.tools.resumeFix.mock.calls].filter(([options]) => !isReview(options)).length;
 const types = (): string[] => h.events().map((event) => event.type);
 
 /** Tests fail on the first run of `test`, then pass. */
@@ -38,10 +41,10 @@ describe("runUpgrader", () => {
     expect(h.tools.install).toHaveBeenCalledWith("/target", expect.anything(), { frozen: false });
     expect(h.tools.runScript.mock.calls.map((call) => call[1])).toEqual(["build", "lint", "test"]);
     expect(h.tools.commitAll).toHaveBeenCalled();
-    expect(h.tools.startFix).not.toHaveBeenCalled();
+    expect(repairCalls()).toBe(0);
     expect(h.ctx.flags.ready).toBe(true);
     expect(item().status).toBe("in_progress");
-    expect(types()).toEqual(["item_started", "installed", "tests_passed"]);
+    expect(types()).toEqual(["item_started", "installed", "tests_passed", "tirion_review_done"]);
   });
 
   it("calls Tirion when tests fail, persisting the session id before the call", async () => {
@@ -66,10 +69,10 @@ describe("runUpgrader", () => {
     h.tools.readScripts.mockResolvedValue({ ok: true, scripts: ["start", "test", "lint"] });
     await runUpgrader(h.ctx);
     expect(h.tools.runScript.mock.calls.map((call) => call[1])).toEqual(["lint", "test"]);
-    expect(h.tools.startFix).not.toHaveBeenCalled();
+    expect(repairCalls()).toBe(0);
     expect(h.ctx.flags.ready).toBe(true);
     expect(item().status).toBe("in_progress");
-    expect(types()).toEqual(["item_started", "installed", "tests_passed"]);
+    expect(types()).toEqual(["item_started", "installed", "tests_passed", "tirion_review_done"]);
   });
 
   it("skips without Tirion when the target has no test script", async () => {
@@ -413,6 +416,69 @@ describe("runUpgrader", () => {
     });
     await runUpgrader(h.ctx);
     expect(item().tirionChild).toBeUndefined();
+  });
+
+  it("hands a passing upgrade to Tirion for review; no change is a review note", async () => {
+    h = await makeHarness();
+    h.tools.startFix.mockResolvedValue({ ...tirionOk(), finalText: "Nothing in the changelog touches our usage." });
+    await runUpgrader(h.ctx);
+    const options = h.tools.startFix.mock.calls[0]?.[0];
+    expect(options?.prompt).toContain("Review the upgrade of axios 0.27.2 -> 1.7.9 in this repo.");
+    expect(options?.prompt).toContain("Do not modify tests.");
+    expect(h.ctx.flags.review).toEqual({ outcome: "no-change", note: "Nothing in the changelog touches our usage." });
+    expect(h.ctx.flags.repaired).toBe(false);
+    expect(h.events().find((e) => e.type === "tirion_review_done")).toMatchObject({ outcome: "no-change", costUsd: 0.02 });
+    expect(h.tools.runScript).toHaveBeenCalledTimes(3);
+    expect(item().tirionCallsUsed).toBe(1);
+    expect(h.ctx.flags.ready).toBe(true);
+  });
+
+  it("re-verifies, guards tests and prunes when the review changed code", async () => {
+    h = await makeHarness();
+    h.tools.startFix.mockImplementation(async (options) => {
+      h.tools.treeSnapshot.mockResolvedValue({ ...ok, snapshot: `after-${options.prompt.length}` });
+      return { ...tirionOk(), finalText: "Adjusted the call to the new signature." };
+    });
+    await runUpgrader(h.ctx);
+    expect(h.ctx.flags.review).toMatchObject({ outcome: "changed" });
+    expect(h.tools.runScript).toHaveBeenCalledTimes(6);
+    expect(h.tools.packageInUse).toHaveBeenCalled();
+    expect(h.ctx.flags.ready).toBe(true);
+  });
+
+  it("rejects a review change that edits tests or breaks the checks", async () => {
+    h = await makeHarness();
+    h.tools.treeSnapshot.mockResolvedValueOnce({ ...ok, snapshot: "a" }).mockResolvedValue({ ...ok, snapshot: "b" });
+    h.tools.changedFiles.mockResolvedValueOnce({ ...ok, files: [] }).mockResolvedValue({ ...ok, files: ["test/x.test.js"] });
+    await runUpgrader(h.ctx);
+    expect(item().reason).toBe("Tirion modified tests: test/x.test.js");
+    h.cleanup();
+    h = await makeHarness();
+    h.tools.treeSnapshot.mockResolvedValueOnce({ ...ok, snapshot: "a" }).mockResolvedValue({ ...ok, snapshot: "b" });
+    let tests = 0;
+    h.tools.runScript.mockImplementation(async (_r, s) => (s === "test" && (tests += 1) === 2 ? failed : ok));
+    await runUpgrader(h.ctx);
+    expect(item().reason).toContain("breaks the tests. After Tirion's review change.");
+  });
+
+  it("skips the review on budget or an unavailable Tirion, and never blocks the upgrade", async () => {
+    h = await makeHarness();
+    h.ctx.holder.state = { ...h.ctx.holder.state, items: h.ctx.holder.state.items.map((i) => ({ ...i, tirionCallsUsed: 10 })) };
+    await runUpgrader(h.ctx);
+    expect(h.tools.startFix).not.toHaveBeenCalled();
+    expect(h.ctx.flags.review).toEqual({ outcome: "skipped", note: "not reviewed by Tirion: budget" });
+    expect(h.ctx.flags.ready).toBe(true);
+    h.cleanup();
+    h = await makeHarness();
+    h.ctx.flags.tirionDisabled = true;
+    await runUpgrader(h.ctx);
+    expect(h.ctx.flags.review?.note).toBe("not reviewed by Tirion: unavailable");
+    h.cleanup();
+    h = await makeHarness();
+    h.tools.startFix.mockResolvedValue(tirionFailed("timeout"));
+    await runUpgrader(h.ctx);
+    expect(h.ctx.flags.review).toEqual({ outcome: "skipped", note: "not reviewed by Tirion: timeout" });
+    expect(h.ctx.flags.ready).toBe(true);
   });
 
   it("does nothing when no item is left", async () => {

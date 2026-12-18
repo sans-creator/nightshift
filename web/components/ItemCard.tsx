@@ -1,4 +1,4 @@
-import { diffRows, formatCost, formatDuration, shortPr, sonarGlance, statusLabel, type ItemView } from "../lib/format";
+import { reviewLine, diffRows, formatCost, formatDuration, shortPr, sonarGlance, statusLabel, type ItemView } from "../lib/format";
 import { cardText } from "../lib/text";
 import { Rich } from "./Rich";
 
@@ -10,6 +10,7 @@ export function ItemCard({ item }: { item: ItemView }) {
   const status = statusLabel(item);
   const text = cardText(item);
   const glance = sonarGlance(item);
+  const review = reviewLine(item);
   return (
     <article className="card" aria-labelledby={`pkg-${item.pkg}`}>
       <header>
@@ -21,6 +22,7 @@ export function ItemCard({ item }: { item: ItemView }) {
       </header>
       {item.replacedBy ? <p>{item.replacedBy.kind === "replaced" ? `Replaced by ${item.replacedBy.with ?? "a built-in"}` : "Removed: no longer used"}</p> : null}
       {text.headline ? <p className="reason">{text.headline}</p> : null}
+      {review ? <p><span aria-hidden="true">{review.glyph}</span> {review.text}</p> : null}
       {item.firstFailure ? <p><strong>What broke:</strong> <code>{item.firstFailure}</code></p> : null}
       {text.tirionSummary ? <p><strong>Tirion changed:</strong> {text.tirionSummary}</p> : null}
       {item.tirion ? (

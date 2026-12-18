@@ -31,6 +31,14 @@ const runStateSchema = z.object({
   startedAt: z.string(),
   /** Random per created run, so a second run on the same date gets fresh Tirion sessions. */
   instanceId: z.string().min(1).optional(),
+  /** Patrol cycles finished so far and when the next one is due; survives a crash-resume. */
+  patrol: z
+    .object({
+      done: z.number().int().nonnegative(),
+      nextAt: z.string().optional(),
+      last: z.object({ cycle: z.number().int().positive(), queued: z.number().int().nonnegative(), message: z.string() }).optional(),
+    })
+    .optional(),
   status: z.enum(["running", "finished"]),
   items: z.array(itemSchema),
 });
@@ -128,17 +136,21 @@ export async function applyAndSave(
 
 // ---------- transitions (pure) ----------
 
+function toItem(entry: QueueItem): Item {
+  return { ...entry, status: "pending", attempts: 0, restartAttempts: 0, tirionCallsUsed: 0 };
+}
+
 export function withQueue(state: RunState, queue: readonly QueueItem[]): RunState {
-  const items = queue.map(
-    (entry): Item => ({
-      ...entry,
-      status: "pending",
-      attempts: 0,
-      restartAttempts: 0,
-      tirionCallsUsed: 0,
-    }),
-  );
-  return { ...state, items };
+  return { ...state, items: queue.map(toItem) };
+}
+
+/** Patrol: newer versions are appended after the existing items, which stay as they are. */
+export function appendQueue(state: RunState, queue: readonly QueueItem[]): RunState {
+  return { ...state, items: [...state.items, ...queue.map(toItem)] };
+}
+
+export function setPatrol(state: RunState, patrol: NonNullable<RunState["patrol"]>): Transition {
+  return { ok: true, state: { ...state, patrol } };
 }
 
 function fail(error: TransitionError["error"], message: string): TransitionError {
@@ -151,7 +163,8 @@ function update(
   allowed: readonly ItemStatus[],
   change: (item: Item) => Item,
 ): Transition {
-  const current = state.items.find((candidate) => candidate.pkg === pkg);
+  // The latest item for a package: patrol may append a newer version after an older one.
+  const current = state.items.findLast((candidate) => candidate.pkg === pkg);
   if (!current) {
     return fail("unknown-item", `no queue item for package "${pkg}"`);
   }

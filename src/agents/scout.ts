@@ -59,7 +59,7 @@ interface Pinned {
  * "from" is the version package.json pins, not what node_modules holds (a stale node_modules once
  * made cors look up to date). A mismatch is a warning, never a classification input.
  */
-async function withPinnedVersions(ctx: RunContext, packages: readonly OutdatedPackage[]): Promise<Pinned> {
+export async function withPinnedVersions(ctx: RunContext, packages: readonly OutdatedPackage[]): Promise<Pinned> {
   const read = await ctx.tools.readPinned(ctx.config.TARGET_REPO_PATH);
   const versions = read.ok ? read.versions : {};
   const out: Pinned = { packages: [], warnings: [], notOlder: [] };

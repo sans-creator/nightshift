@@ -20,6 +20,8 @@ export const CONFIG: Config = {
   TARGET_SONAR_PROJECT_KEY: "sans-creator_orders-api",
   STAGING_SONAR_PROJECT_KEY: "sans-creator_orders-api-staging",
   MAX_ITEMS_PER_RUN: 50,
+  NIGHT_WINDOW_HOURS: 0,
+  PATROL_INTERVAL_MIN: 30,
   COVERAGE_TOLERANCE_PCT: 1,
   TIRION_TIMEOUT_SEC: 600,
   MAX_TIRION_CALLS_PER_RUN: 10,
@@ -54,6 +56,9 @@ export const failed: RunFailure = {
   truncated: false,
 };
 
+/** A Tirion call made in review mode (see buildReviewPrompt). */
+export const isReview = (options: { prompt: string } | undefined): boolean => options?.prompt.startsWith("Review the upgrade") === true;
+
 export function tirionOk(): TirionResult {
   return {
     ok: true,
@@ -81,8 +86,9 @@ export function tirionFailed(reason: "rate-limited" | "timeout"): TirionResult {
 export type MockTools = { [K in keyof Tools]: Mock<Tools[K]> };
 
 export function makeTools(): MockTools {
-  let snapshots = 0;
   const git = () => vi.fn().mockResolvedValue(ok);
+  const repairCalls = (): number =>
+    [...tools.startFix.mock.calls, ...tools.resumeFix.mock.calls].filter(([options]) => !isReview(options)).length;
   const tools = {
     outdated: vi.fn().mockResolvedValue({
       ok: true,
@@ -105,7 +111,7 @@ export function makeTools(): MockTools {
     install: git(),
     runScript: git(),
     readScripts: vi.fn().mockResolvedValue({ ok: true, scripts: ["start", "test", "lint", "build"] }),
-    treeSnapshot: vi.fn().mockImplementation(async () => ({ ...ok, snapshot: `snapshot-${(snapshots += 1)}` })),
+    treeSnapshot: vi.fn().mockImplementation(async () => ({ ...ok, snapshot: `snapshot-${repairCalls()}` })),
     startFix: vi.fn().mockResolvedValue(tirionOk()),
     resumeFix: vi.fn().mockResolvedValue(tirionOk()),
     changedFiles: vi.fn().mockResolvedValue({ ...ok, files: [] }),

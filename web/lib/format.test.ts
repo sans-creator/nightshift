@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Summary } from "../../src/agents/summary.js";
 import {
   LANES, beforeAfterBars, beforeAfterHeadline, baselineRatings, clock, costLine, heroTiles, nightDate, ratingLetter, repoUrl, sections, sonarGlance, subtitle, waitingRows, diffRows, formatCost, formatDuration, formatMetric, groupByLane, heroSentence,
-  needsYouItems, nightBounds, positionPct, shortPr, sonarBadge, sortItems, statusLabel, type ItemView,
+  needsYouItems, reviewLine, nightBounds, positionPct, shortPr, sonarBadge, sortItems, statusLabel, type ItemView,
 } from "./format.js";
 
 const item = (over: Partial<ItemView>): ItemView => ({ pkg: "a", from: "1", to: "2", bump: "patch", status: "pr_opened", needsYou: false, rolledBack: false, ...over });
@@ -90,6 +90,15 @@ describe("timeline helpers", () => {
     expect(nightBounds({ ...summary, night: { ...summary.night, finishedAt: "2026-12-18T10:40:00Z" } } as Summary).end).toBe("2026-12-18T10:40:00Z");
     expect(nightBounds({ ...summary, timeline: [] } as Summary).end).toBe("2026-12-18T10:00:00Z");
     expect(beforeAfterHeadline(summary)).toBe("14 outdated → 11 if you merge");
+  });
+});
+
+describe("reviewLine", () => {
+  it("describes each review outcome, and nothing without one", () => {
+    expect(reviewLine(item({}))).toBeUndefined();
+    expect(reviewLine(item({ review: { outcome: "no-change", note: "Fine." } }))).toEqual({ glyph: "✓", text: "Tirion review: nothing to change. Fine." });
+    expect(reviewLine(item({ review: { outcome: "changed", note: "Edited." } }))?.glyph).toBe("◆");
+    expect(reviewLine(item({ review: { outcome: "skipped", note: "not reviewed by Tirion: budget" } }))).toEqual({ glyph: "–", text: "not reviewed by Tirion: budget" });
   });
 });
 

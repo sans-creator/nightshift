@@ -163,7 +163,7 @@ async function openPr(ctx: RunContext, item: Item, diffs: MetricDiff[], fixed: s
       repoSlug: ctx.config.TARGET_REPO_SLUG,
       branch,
       title,
-      body: pullRequestBody(item, diffs, ctx.flags.tirionSummary, ctx.flags.prNote, fixed),
+      body: pullRequestBody(item, diffs, ctx.flags.tirionSummary, ctx.flags.prNote, fixed, ctx.flags.review, ctx.flags.repaired),
     },
     NETWORK_GIT_LIMITS,
   );

@@ -222,3 +222,37 @@ describe("target repo", () => {
     expect(buildSummary([], state([]), { targetRepo: "o/r" }).night.targetRepo).toBe("o/r");
   });
 });
+
+describe("Tirion review and patrol in the summary", () => {
+  const reviewed = [
+    at("2026-12-18T22:00:00Z", { type: "tirion_review_done", ...pkg, agent: "upgrader", outcome: "no-change", note: "Nothing relied on changed.\nFine.", durationMs: 5, costUsd: 0.1 }),
+    at("2026-12-18T22:01:00Z", { type: "patrol_cycle_started", cycle: 1 }),
+    at("2026-12-18T22:02:00Z", { type: "patrol_cycle_done", cycle: 1, queued: 0, message: "newer-versions: no newer versions" }),
+  ];
+
+  it("shows a review line per item without counting a no-change review as a fix", () => {
+    const summary = buildSummary(reviewed, state([{ status: "done", tirionSessionId: "s", tirionCallsUsed: 1 }]));
+    expect(summary.items[0]).toMatchObject({ fixedByTirion: false, review: { outcome: "no-change", note: "Nothing relied on changed. Fine." } });
+    expect(summary.items[0]?.tirion).toMatchObject({ attempts: 1, costUsd: 0.1, summary: "Nothing relied on changed. Fine." });
+    expect(summary.hero.fixedByTirion).toBe(0);
+  });
+
+  it("puts patrol cycles on the system lane of the timeline, and counts a changing review as a fix", () => {
+    const changed = [at("2026-12-18T22:00:00Z", { ...reviewed[0], outcome: "changed" }), ...reviewed.slice(1)];
+    const summary = buildSummary(changed, state([{ status: "done" }]));
+    expect(summary.hero.fixedByTirion).toBe(1);
+    expect(summary.timeline.filter((e) => e.type.startsWith("patrol_")).map((e) => [e.lane, e.label])).toEqual([
+      ["system", "Patrol cycle 1 started"],
+      ["system", "Patrol cycle 1 done: newer-versions: no newer versions"],
+    ]);
+  });
+
+  it("keeps two queue items of one package apart", () => {
+    const events = [
+      at("2026-12-18T22:00:00Z", { type: "sonar_passed", ...pkg, agent: "gatekeeper", diffs: [] }),
+      at("2026-12-18T23:00:00Z", { type: "sonar_failed", ...pkg, to: "1.0.2", agent: "gatekeeper", message: "x", diffs: [] }),
+    ];
+    const summary = buildSummary(events, state([{ status: "done" }, { status: "skipped", to: "1.0.2", reason: "sonar: bugs 0 -> 1" }]));
+    expect(summary.items.map((i) => i.sonar?.verdict)).toEqual(["accepted", "rejected"]);
+  });
+});

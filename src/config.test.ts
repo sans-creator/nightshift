@@ -20,6 +20,13 @@ const valid: Record<string, string> = {
 };
 
 describe("loadConfig", () => {
+  it("defaults the night window, patrol interval and Tirion call budget", () => {
+    const config = loadConfig(Object.fromEntries(Object.entries(valid).filter(([key]) => key !== "MAX_TIRION_CALLS_PER_RUN")));
+    expect(config).toMatchObject({ MAX_TIRION_CALLS_PER_RUN: 40, NIGHT_WINDOW_HOURS: 6, PATROL_INTERVAL_MIN: 30 });
+    expect(loadConfig({ ...valid, NIGHT_WINDOW_HOURS: "0", PATROL_INTERVAL_MIN: "5" })).toMatchObject({ NIGHT_WINDOW_HOURS: 0, PATROL_INTERVAL_MIN: 5 });
+    expect(() => loadConfig({ ...valid, PATROL_INTERVAL_MIN: "0" })).toThrow(/PATROL_INTERVAL_MIN/);
+  });
+
   it("defaults MAX_ITEMS_PER_RUN to 50 and accepts an override", () => {
     expect(loadConfig(valid).MAX_ITEMS_PER_RUN).toBe(50);
     expect(loadConfig({ ...valid, MAX_ITEMS_PER_RUN: "7" }).MAX_ITEMS_PER_RUN).toBe(7);

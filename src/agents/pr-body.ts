@@ -39,7 +39,19 @@ export function unusedDependency(pkg: string, summary: string | undefined): { ti
   };
 }
 
-export function pullRequestBody(item: Item, diffs: readonly MetricDiff[], tirionSummary?: string, note?: string, fixedFindings: readonly string[] = []): string {
+export interface ReviewInfo {
+  outcome: "changed" | "no-change" | "skipped";
+  note: string;
+}
+
+export function reviewText(review: ReviewInfo): string {
+  const note = oneLineSummary(review.note);
+  if (review.outcome === "skipped") return review.note;
+  const lead = review.outcome === "changed" ? "Tirion reviewed this upgrade and made a source change." : "Tirion reviewed this upgrade and changed nothing.";
+  return `${lead} ${note}`.trim();
+}
+
+export function pullRequestBody(item: Item, diffs: readonly MetricDiff[], tirionSummary?: string, note?: string, fixedFindings: readonly string[] = [], review?: ReviewInfo, repairedFlag?: boolean): string {
   const lines = [
     `Automated upgrade of \`${item.pkg}\` from ${item.from} to ${item.to} (${item.bump}).`,
     "",
@@ -53,12 +65,16 @@ export function pullRequestBody(item: Item, diffs: readonly MetricDiff[], tirion
   if (fixedFindings.length > 0) {
     lines.push("", "### Sonar findings fixed by Tirion", "", ...[...new Set(fixedFindings)].map((finding) => `- \`${finding}\``));
   }
-  if (item.tirionSessionId) {
+  const repaired = repairedFlag ?? item.tirionSessionId !== undefined;
+  if (repaired && item.tirionSessionId) {
     lines.push("", `Tirion repaired breakage (session \`${item.tirionSessionId}\`).`);
     const summary = tirionSummary === undefined ? "" : oneLineSummary(tirionSummary);
     if (summary !== "") {
       lines.push(`What it changed: ${summary}`);
     }
+  }
+  if (review !== undefined) {
+    lines.push("", "### Tirion review", "", reviewText(review));
   }
   return lines.join("\n");
 }
