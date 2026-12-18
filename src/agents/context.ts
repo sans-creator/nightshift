@@ -17,6 +17,7 @@ import {
 } from "../tools/git.js";
 import { openPullRequest } from "../tools/gh.js";
 import { addExact, install, outdated, readScripts, runScript } from "../tools/npm.js";
+import { ensureLocalExcludes } from "../tools/exclude.js";
 import { scanCandidate } from "../tools/scanner.js";
 import { getMeasures, waitForCeTask, type SonarConfig } from "../tools/sonar.js";
 import { resumeFix, startFix } from "../tools/tirion.js";
@@ -49,6 +50,7 @@ export interface Tools {
   treeSnapshot: typeof treeSnapshot;
   startFix: typeof startFix;
   resumeFix: typeof resumeFix;
+  ensureLocalExcludes: typeof ensureLocalExcludes;
   scanCandidate: typeof scanCandidate;
   waitForCeTask: typeof waitForCeTask;
   getMeasures: typeof getMeasures;
@@ -71,6 +73,7 @@ export const realTools: Tools = {
   treeSnapshot,
   startFix,
   resumeFix,
+  ensureLocalExcludes,
   scanCandidate,
   waitForCeTask,
   getMeasures,

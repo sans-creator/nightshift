@@ -19,6 +19,16 @@ describe("buildQueue", () => {
   });
 });
 
+describe("runScout excludes", () => {
+  it("adds the local excludes first, even on a resumed run, and fails loudly if it cannot", async () => {
+    h = await makeHarness();
+    await runScout(h.ctx);
+    expect(h.tools.ensureLocalExcludes).toHaveBeenCalledWith("/target");
+    h.tools.ensureLocalExcludes.mockResolvedValue({ ok: false, message: "nope" });
+    await expect(runScout(h.ctx)).rejects.toThrow(/exclude: nope/);
+  });
+});
+
 describe("runScout", () => {
   it("queues the single highest-priority package and records queue_built", async () => {
     h = await makeHarness([]);

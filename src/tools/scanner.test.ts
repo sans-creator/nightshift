@@ -1,13 +1,14 @@
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { runCommand, type RunFailure, type RunResult } from "./exec.js";
 import { findTaskId, lastLines, scanCandidate, sourceArgs, type ScanOptions } from "./scanner.js";
 
 vi.mock("./exec.js", () => ({ runCommand: vi.fn() }));
-vi.mock("node:fs/promises", () => ({ readFile: vi.fn() }));
+vi.mock("node:fs/promises", () => ({ readFile: vi.fn(), mkdtemp: vi.fn(), rm: vi.fn() }));
 
 const run = vi.mocked(runCommand);
 const read = vi.mocked(readFile);
+const WORK = "/tmp/nightshift-scan-abc";
 
 const options: ScanOptions = {
   repoPath: "/r",
@@ -41,6 +42,8 @@ function files(map: Record<string, string>): void {
 beforeEach(() => {
   vi.resetAllMocks();
   files({});
+  vi.mocked(mkdtemp).mockResolvedValue(WORK);
+  vi.mocked(rm).mockResolvedValue(undefined);
 });
 
 describe("sourceArgs", () => {
@@ -61,19 +64,19 @@ describe("sourceArgs", () => {
 
 describe("findTaskId", () => {
   it("parses the id from the scanner output (stdout or stderr)", async () => {
-    expect(await findTaskId(ok("INFO https://sonarcloud.io/api/ce/task?id=AX-1_b more"), "/r")).toBe("AX-1_b");
-    expect(await findTaskId(ok("", "api/ce/task?id=zzz9"), "/r")).toBe("zzz9");
+    expect(await findTaskId(ok("INFO https://sonarcloud.io/api/ce/task?id=AX-1_b more"), WORK)).toBe("AX-1_b");
+    expect(await findTaskId(ok("", "api/ce/task?id=zzz9"), WORK)).toBe("zzz9");
   });
 
   it("falls back to .scannerwork/report-task.txt", async () => {
     files({ "report-task.txt": "projectKey=p\nceTaskId=AX42\nserverUrl=x\n" });
-    expect(await findTaskId(ok("nothing"), "/r")).toBe("AX42");
+    expect(await findTaskId(ok("nothing"), WORK)).toBe("AX42");
   });
 
   it("is undefined when neither source has it", async () => {
-    expect(await findTaskId(ok("nothing"), "/r")).toBeUndefined();
+    expect(await findTaskId(ok("nothing"), WORK)).toBeUndefined();
     files({ "report-task.txt": "projectKey=p\n" });
-    expect(await findTaskId(ok("nothing"), "/r")).toBeUndefined();
+    expect(await findTaskId(ok("nothing"), WORK)).toBeUndefined();
   });
 });
 
@@ -103,6 +106,7 @@ describe("scanCandidate", () => {
       "-Dsonar.tests=test",
       "-Dsonar.javascript.lcov.reportPaths=coverage/lcov.info",
       "-Dsonar.scm.disabled=true",
+      `-Dsonar.working.directory=${WORK}`,
     ]);
     expect(JSON.stringify(args)).not.toContain("squ_secret");
     expect(opts).toEqual({ cwd: "/r", env: { SONAR_TOKEN: "squ_secret" }, timeoutMs: 222 });
@@ -148,5 +152,23 @@ describe("scanCandidate", () => {
     files({});
     run.mockResolvedValueOnce(ok()).mockResolvedValueOnce(ok("done"));
     expect(await scanCandidate(options)).toMatchObject({ ok: false, reason: "no-task-id" });
+  });
+
+  it("scans in a fresh temp dir outside the repo and removes it on success and on failure", async () => {
+    run.mockResolvedValueOnce(ok()).mockResolvedValueOnce(ok("api/ce/task?id=T1"));
+    await scanCandidate(options);
+    expect(WORK.startsWith("/r")).toBe(false);
+    expect(vi.mocked(rm)).toHaveBeenCalledWith(WORK, { recursive: true, force: true });
+    vi.mocked(rm).mockClear();
+    run.mockResolvedValueOnce(ok()).mockResolvedValueOnce(fail());
+    expect(await scanCandidate(options)).toMatchObject({ ok: false, reason: "scanner-failed" });
+    expect(vi.mocked(rm)).toHaveBeenCalledWith(WORK, { recursive: true, force: true });
+  });
+
+  it("never reads a report-task.txt left inside the repo", async () => {
+    files({ "/r/.scannerwork/report-task.txt": "ceTaskId=STALE\n" });
+    run.mockResolvedValueOnce(ok()).mockResolvedValueOnce(ok("done"));
+    expect(await scanCandidate(options)).toMatchObject({ ok: false, reason: "no-task-id" });
+    expect(read.mock.calls.every(([path]) => !String(path).startsWith("/r/.scannerwork"))).toBe(true);
   });
 });

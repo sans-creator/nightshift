@@ -1,4 +1,5 @@
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runCommand, type Limits, type RunFailure, type RunResult } from "./exec.js";
 import { SONAR_HOST } from "./sonar.js";
@@ -80,7 +81,7 @@ export async function sourceArgs(repoPath: string): Promise<string[]> {
   return tests === undefined ? args : [...args, `-Dsonar.tests=${tests}`];
 }
 
-export async function scannerArgs(options: ScanOptions): Promise<string[]> {
+export async function scannerArgs(options: ScanOptions, workDir: string): Promise<string[]> {
   return [
     "--yes",
     "@sonar/scan",
@@ -90,30 +91,23 @@ export async function scannerArgs(options: ScanOptions): Promise<string[]> {
     ...(await sourceArgs(options.repoPath)),
     `-Dsonar.javascript.lcov.reportPaths=${LCOV_REPORT}`,
     "-Dsonar.scm.disabled=true",
+    `-Dsonar.working.directory=${workDir}`,
   ];
 }
 
-/** The CE task id the scanner printed, else the one in .scannerwork/report-task.txt. */
-export async function findTaskId(run: RunResult, repoPath: string): Promise<string | undefined> {
+/** The CE task id the scanner printed, else the one in this scan's own working dir. */
+export async function findTaskId(run: RunResult, workDir: string): Promise<string | undefined> {
   const printed = TASK_URL.exec(`${run.stdout}\n${run.stderr}`)?.[1];
   if (printed !== undefined) {
     return printed;
   }
-  const report = await readOptional(join(repoPath, ".scannerwork", "report-task.txt"));
+  const report = await readOptional(join(workDir, "report-task.txt"));
   return report === undefined ? undefined : REPORT_TASK_ID.exec(report)?.[1];
 }
 
-/**
- * Runs the candidate's tests with coverage, then scans it as the MAIN branch of the staging
- * project (the Free plan refuses branch data). Returns the CE task to wait on.
- */
-export async function scanCandidate(options: ScanOptions): Promise<ScanResult> {
+async function scanInto(options: ScanOptions, workDir: string): Promise<ScanResult> {
   const { repoPath, token } = options;
-  const coverage = await runCommand("npm", ["test", "--", "--coverage"], { cwd: repoPath, ...options.coverageLimits });
-  if (!coverage.ok) {
-    return failure("coverage-failed", "coverage run (npm test -- --coverage)", coverage, token);
-  }
-  const scan = await runCommand("npx", await scannerArgs(options), {
+  const scan = await runCommand("npx", await scannerArgs(options, workDir), {
     cwd: repoPath,
     env: { SONAR_TOKEN: token },
     ...options.scanLimits,
@@ -121,9 +115,27 @@ export async function scanCandidate(options: ScanOptions): Promise<ScanResult> {
   if (!scan.ok) {
     return failure("scanner-failed", "scanner", scan, token);
   }
-  const taskId = await findTaskId(scan, repoPath);
+  const taskId = await findTaskId(scan, workDir);
   if (taskId === undefined) {
     return { ok: false, reason: "no-task-id", message: "scan finished but no CE task id was found in its output or report-task.txt" };
   }
   return { ok: true, taskId };
+}
+
+/**
+ * Runs the candidate's tests with coverage, then scans it as the MAIN branch of the staging
+ * project (the Free plan refuses branch data). The scanner works in a fresh temp dir outside
+ * the target repo, removed afterwards. Returns the CE task to wait on.
+ */
+export async function scanCandidate(options: ScanOptions): Promise<ScanResult> {
+  const coverage = await runCommand("npm", ["test", "--", "--coverage"], { cwd: options.repoPath, ...options.coverageLimits });
+  if (!coverage.ok) {
+    return failure("coverage-failed", "coverage run (npm test -- --coverage)", coverage, options.token);
+  }
+  const workDir = await mkdtemp(join(tmpdir(), "nightshift-scan-"));
+  try {
+    return await scanInto(options, workDir);
+  } finally {
+    await rm(workDir, { recursive: true, force: true });
+  }
 }

@@ -107,6 +107,7 @@ export function makeTools(): MockTools {
     treeSnapshot: vi.fn().mockImplementation(async () => ({ ...ok, snapshot: `snapshot-${(snapshots += 1)}` })),
     startFix: vi.fn().mockResolvedValue(tirionOk()),
     resumeFix: vi.fn().mockResolvedValue(tirionOk()),
+    ensureLocalExcludes: vi.fn().mockResolvedValue({ ok: true, added: [] }),
     scanCandidate: vi.fn().mockResolvedValue({ ok: true, taskId: "task-1" }),
     waitForCeTask: vi.fn().mockResolvedValue({ ok: true }),
     getMeasures: vi.fn().mockResolvedValue({ ok: true, measures: { ...BASE_MEASURES } }),
