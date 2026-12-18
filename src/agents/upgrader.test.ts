@@ -351,6 +351,57 @@ describe("runUpgrader", () => {
     expect(item().reason).toContain("Could not remove the unused axios");
   });
 
+  it("builds session ids from the instance: same day, new instance -> new session; same instance -> same", async () => {
+    h = await makeHarness();
+    const withInstance = (id: string) => {
+      h.ctx.holder.state = { ...h.ctx.holder.state, instanceId: id };
+    };
+    withInstance("aaaa1111");
+    failTestsOnce();
+    await runUpgrader(h.ctx);
+    const first = h.tools.startFix.mock.calls[0]?.[0];
+    expect(item().tirionSessionId).toBe("ns-night-1-aaaa1111-axios-0.27.2-1.7.9");
+    expect(first?.runId).toBe("night-1-aaaa1111");
+    h.cleanup();
+    h = await makeHarness();
+    withInstance("bbbb2222");
+    failTestsOnce();
+    await runUpgrader(h.ctx);
+    expect(item().tirionSessionId).toBe("ns-night-1-bbbb2222-axios-0.27.2-1.7.9");
+  });
+
+  it("resumes without spending an attempt when Tirion reports a collision on a session this run recorded", async () => {
+    h = await makeHarness();
+    failTestsOnce();
+    const state = h.ctx.holder.state;
+    h.ctx.holder.state = {
+      ...state,
+      items: state.items.map((i) => ({ ...i, status: "pending" as const })),
+    };
+    // Recorded in state, but the item handed to callTirion is stale: the start call collides.
+    h.tools.startFix.mockResolvedValueOnce({ ...tirionOk(), ok: false, reason: "session-collision", message: "already names session" });
+    h.tools.resumeFix.mockResolvedValue(tirionOk());
+    const sid = "ns-night-1-axios-0.27.2-1.7.9";
+    h.ctx.holder.state = { ...h.ctx.holder.state, items: h.ctx.holder.state.items.map((i) => ({ ...i, tirionSessionId: sid, status: "in_progress" as const })) };
+    const { callTirion } = await import("./upgrader.js");
+    const stale = { ...item(), tirionSessionId: undefined };
+    const result = await callTirion(h.ctx, stale, "out", 1);
+    expect(result.ok).toBe(true);
+    expect(h.tools.startFix).toHaveBeenCalledTimes(1);
+    expect(h.tools.resumeFix).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a collision on a session this run did not create as such, without resuming", async () => {
+    h = await makeHarness();
+    failTestsOnce();
+    const collision = { ...tirionOk(), ok: false as const, reason: "session-collision" as const, message: "already names session" };
+    h.tools.startFix.mockResolvedValue(collision);
+    h.tools.resumeFix.mockResolvedValue(collision);
+    await runUpgrader(h.ctx);
+    expect(h.tools.startFix).toHaveBeenCalledTimes(1);
+    expect(item().reason).toContain("session-collision");
+  });
+
   it("does nothing when no item is left", async () => {
     h = await makeHarness([]);
     await runUpgrader(h.ctx);

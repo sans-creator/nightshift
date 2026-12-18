@@ -15,6 +15,7 @@ import {
   branchFor,
   findItem,
   itemFields,
+  sessionScope,
   transition,
   type RunContext,
 } from "./context.js";
@@ -45,7 +46,7 @@ export function tirionBlocked(ctx: RunContext): string | undefined {
 function fixOptions(ctx: RunContext, item: Item, output: string, prompt?: string): FixOptions {
   return {
     ...itemFields(item),
-    runId: ctx.runId,
+    runId: sessionScope(ctx),
     repoPath: ctx.config.TARGET_REPO_PATH,
     prompt: prompt ?? buildFixPrompt({ ...itemFields(item), testOutput: output }),
     timeoutSec: ctx.config.TIRION_TIMEOUT_SEC,
@@ -83,12 +84,17 @@ export async function callTirion(
   prompt?: string,
 ): Promise<TirionResult> {
   const resume = item.tirionSessionId !== undefined;
-  const sessionId = sessionIdFor(ctx.runId, item.pkg, item.from, item.to);
+  const sessionId = sessionIdFor(sessionScope(ctx), item.pkg, item.from, item.to);
+  const ours = findItem(ctx, item.pkg)?.tirionSessionId === sessionId;
   await transition(ctx, (state) => recordTirionSession(state, item.pkg, sessionId));
   const type = resume && attempt === 1 ? "tirion_session_resumed" : "tirion_fix_started";
   await report(ctx, "upgrader", type, { ...itemFields(item), attempt, sessionId });
   const options = fixOptions(ctx, item, output, prompt);
-  const result = await (resume ? ctx.tools.resumeFix(options) : ctx.tools.startFix(options));
+  let result = await (resume ? ctx.tools.resumeFix(options) : ctx.tools.startFix(options));
+  if (result.reason === "session-collision" && !resume && ours) {
+    // This run created the session earlier: resume it, without spending an attempt.
+    result = await ctx.tools.resumeFix(options);
+  }
   await reportTirion(ctx, item, result, attempt);
   if (isTerminalForRun(result.reason)) {
     ctx.flags.tirionDisabled = true;

@@ -122,6 +122,12 @@ export async function transition(
   ctx.holder.state = result.state;
 }
 
+/** Scope for Tirion session ids: the run plus its random instance, so reruns never share sessions. */
+export function sessionScope(ctx: Pick<RunContext, "runId" | "holder">): string {
+  const { instanceId } = ctx.holder.state;
+  return instanceId === undefined ? ctx.runId : `${ctx.runId}-${instanceId}`;
+}
+
 /** The one package currently being processed: the first item that is not finished. */
 export function activeItem(ctx: RunContext): Item | undefined {
   return ctx.holder.state.items.find(

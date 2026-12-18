@@ -1,4 +1,5 @@
 import { open, readFile, rename, mkdir } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { z } from "zod";
 
@@ -26,6 +27,8 @@ const itemSchema = z.object({
 const runStateSchema = z.object({
   runId: z.string().min(1),
   startedAt: z.string(),
+  /** Random per created run, so a second run on the same date gets fresh Tirion sessions. */
+  instanceId: z.string().min(1).optional(),
   status: z.enum(["running", "finished"]),
   items: z.array(itemSchema),
 });
@@ -95,10 +98,11 @@ export async function loadOrCreate(
   now: Date = new Date(),
 ): Promise<RunState> {
   const existing = await readState(dataDir);
-  if (existing?.runId === runId) {
+  if (existing?.runId === runId && existing.status === "running") {
     return existing;
   }
-  const fresh: RunState = { runId, startedAt: now.toISOString(), status: "running", items: [] };
+  const instanceId = randomBytes(4).toString("hex");
+  const fresh: RunState = { runId, instanceId, startedAt: now.toISOString(), status: "running", items: [] };
   await saveState(fresh, dataDir);
   return fresh;
 }

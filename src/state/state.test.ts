@@ -57,6 +57,16 @@ describe("persistence", () => {
     expect(await loadOrCreate("night-1", dir)).toEqual(state);
   });
 
+  it("gives each created run its own instanceId, kept on resume and renewed after a finished run", async () => {
+    const first = await loadOrCreate("night-1", dir);
+    expect(first.instanceId).toMatch(/^[0-9a-f]{8}$/);
+    expect((await loadOrCreate("night-1", dir)).instanceId).toBe(first.instanceId);
+    await saveState({ ...first, status: "finished" }, dir);
+    const again = await loadOrCreate("night-1", dir);
+    expect(again.instanceId).not.toBe(first.instanceId);
+    expect(again.status).toBe("running");
+  });
+
   it("starts a new state when the saved one belongs to another run", async () => {
     await saveState(await fresh(), dir);
     const next = await loadOrCreate("night-2", dir);

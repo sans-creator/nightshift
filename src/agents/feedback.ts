@@ -1,7 +1,7 @@
 import type { Item } from "../state/state.js";
 import { describeFinding, type Finding } from "../tools/sonar.js";
 import { buildSonarPrompt, sessionIdFor } from "../tools/tirion.js";
-import { GIT_LIMITS, findItem, itemFields, type RunContext } from "./context.js";
+import { GIT_LIMITS, findItem, itemFields, sessionScope, type RunContext } from "./context.js";
 import { describeFailure } from "./failure-class.js";
 import { report } from "./reporter.js";
 import { callTirion, changedNow, pruneUnused, reportTests, snapshot, tirionBlocked, touchedTests } from "./upgrader.js";
@@ -53,7 +53,7 @@ export async function feedbackRound(
   const fresh = findItem(ctx, item.pkg) ?? item;
   const attempt = fresh.tirionCallsUsed + 1;
   const issueKeys = findings.map((finding) => finding.key);
-  const sessionId = sessionIdFor(ctx.runId, item.pkg, item.from, item.to);
+  const sessionId = sessionIdFor(sessionScope(ctx), item.pkg, item.from, item.to);
   await report(ctx, "gatekeeper", "sonar_feedback_started", { ...itemFields(item), attempt, sessionId, issueKeys });
   const filesBefore = await changedNow(ctx);
   const before = await snapshot(ctx);

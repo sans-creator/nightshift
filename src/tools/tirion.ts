@@ -202,6 +202,7 @@ export type FailureReason =
   | "timeout"
   | "budget-exhausted"
   | "nonzero-exit"
+  | "session-collision"
   | "parse-failed"
   | "unknown";
 
@@ -212,6 +213,7 @@ export type FailureReason =
  */
 export const EXIT_CLASSIFICATION_REASONS: Readonly<Record<string, FailureReason>> = {
   failed: "nonzero-exit",
+  failure: "nonzero-exit",
   timeout: "timeout",
   interrupted: "nonzero-exit",
   canceled: "nonzero-exit",
@@ -228,6 +230,7 @@ export const EXIT_CLASSIFICATION_REASONS: Readonly<Record<string, FailureReason>
  * these patterns here, in one place, the first time a real failure is seen.
  */
 export const TIRION_FAILURE_PATTERNS: ReadonlyArray<{ reason: FailureReason; pattern: RegExp }> = [
+  { reason: "session-collision", pattern: /already names session/ },
   { reason: "rate-limited", pattern: /rate.?limit|usage.?limit|quota|too many requests|\b429\b/ },
   { reason: "provider-stream", pattern: /stream|reconnect|connection (lost|reset|closed)|unreachable/ },
 ];

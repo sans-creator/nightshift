@@ -241,8 +241,16 @@ describe("results", () => {
     expect(await startFix(options({ executable: fakeTirion([{ stdout }]) }))).toMatchObject({ ok: false, reason: "nonzero-exit" });
   });
 
+  it("maps exit_classification \"failure\" and a session collision to known kinds", async () => {
+    const failure = JSON.stringify({ exit_code: 1, exit_classification: "failure" });
+    expect(await startFix(options({ executable: fakeTirion([{ code: 1, stdout: failure }]) }))).toMatchObject({ reason: "nonzero-exit" });
+    const text = "--session-id: session id s already names session x; resume it with --resume-existing";
+    const stdout = JSON.stringify({ exit_code: 1, exit_classification: "failure", final_text: text });
+    expect(await startFix(options({ executable: fakeTirion([{ code: 1, stdout }]) }))).toMatchObject({ reason: "session-collision" });
+  });
+
   it("has every pattern in the exported table", () => {
-    expect(TIRION_FAILURE_PATTERNS.map((entry) => entry.reason)).toEqual(["rate-limited", "provider-stream"]);
+    expect(TIRION_FAILURE_PATTERNS.map((entry) => entry.reason)).toEqual(["session-collision", "rate-limited", "provider-stream"]);
   });
 
   it.each([
