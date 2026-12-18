@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { runCommand, type Limits, type RunFailure } from "./exec.js";
 
 export interface PullRequestInput {
@@ -10,6 +11,43 @@ export interface PullRequestInput {
 }
 
 export type PullRequestResult = { ok: true; url: string } | RunFailure;
+
+export interface ListFailure {
+  ok: false;
+  reason: "parse-failed";
+  message: string;
+}
+
+export type OpenPrLookup = { ok: true; url: string | undefined } | RunFailure | ListFailure;
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The URL of an OPEN PR from `branch`, if any. A gh failure is a failure, never "no PR". */
+export async function findOpenPullRequest(
+  cwd: string,
+  input: { repoSlug: string; branch: string },
+  limits: Limits,
+): Promise<OpenPrLookup> {
+  const result = await runCommand(
+    "gh",
+    ["pr", "list", "--repo", input.repoSlug, "--head", input.branch, "--state", "open", "--json", "url"],
+    { cwd, ...limits },
+  );
+  if (!result.ok) {
+    return result;
+  }
+  const parsed = z.array(z.object({ url: z.string() })).safeParse(safeJson(result.stdout));
+  if (!parsed.success) {
+    return { ok: false, reason: "parse-failed", message: "could not parse `gh pr list` output" };
+  }
+  return { ok: true, url: parsed.data[0]?.url };
+}
 
 /** Opens a PR with the gh CLI. The head must be a nightshift/* branch, never main. */
 export async function openPullRequest(

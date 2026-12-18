@@ -20,6 +20,12 @@ const valid: Record<string, string> = {
 };
 
 describe("loadConfig", () => {
+  it("defaults MAX_ITEMS_PER_RUN to 50 and accepts an override", () => {
+    expect(loadConfig(valid).MAX_ITEMS_PER_RUN).toBe(50);
+    expect(loadConfig({ ...valid, MAX_ITEMS_PER_RUN: "7" }).MAX_ITEMS_PER_RUN).toBe(7);
+    expect(() => loadConfig({ ...valid, MAX_ITEMS_PER_RUN: "0" })).toThrow(/MAX_ITEMS_PER_RUN/);
+  });
+
   it("parses a valid environment", () => {
     const config = loadConfig(valid);
     expect(config.TARGET_REPO_SLUG).toBe("owner/name");

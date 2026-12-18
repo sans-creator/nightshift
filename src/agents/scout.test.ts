@@ -30,12 +30,19 @@ describe("runScout excludes", () => {
 });
 
 describe("runScout", () => {
-  it("queues the single highest-priority package and records queue_built", async () => {
+  it("queues every outdated package, patch first, and records queue_built", async () => {
     h = await makeHarness([]);
     await runScout(h.ctx);
-    expect(h.ctx.holder.state.items.map((item) => item.pkg)).toEqual(["lodash"]);
-    expect(h.events()).toMatchObject([{ type: "queue_built", count: 1, agent: "scout" }]);
+    expect(h.ctx.holder.state.items.map((item) => item.pkg)).toEqual(["lodash", "chalk", "zod"]);
+    expect(h.events()).toMatchObject([{ type: "queue_built", count: 3, agent: "scout" }]);
     expect(h.tools.outdated).toHaveBeenCalledWith("/target", expect.objectContaining({ timeoutMs: expect.any(Number) }));
+  });
+
+  it("caps the queue at MAX_ITEMS_PER_RUN from the config", async () => {
+    h = await makeHarness([]);
+    h.ctx.config = { ...h.ctx.config, MAX_ITEMS_PER_RUN: 2 };
+    await runScout(h.ctx);
+    expect(h.ctx.holder.state.items.map((item) => item.pkg)).toEqual(["lodash", "chalk"]);
   });
 
   it("keeps an existing queue and does not rescan (idempotent on resume)", async () => {

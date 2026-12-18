@@ -71,14 +71,18 @@ describe("one package through the Omega crew", () => {
 
     const state = await readState(dir);
     expect(state?.status).toBe("finished");
-    expect(state?.items).toMatchObject([{ pkg: "lodash", status: "done", prUrl: "https://github.com/o/r/pull/1" }]);
+    expect(state?.items.map((item) => [item.pkg, item.status])).toEqual([
+      ["lodash", "done"],
+      ["chalk", "done"],
+      ["zod", "done"],
+    ]);
+    expect(state?.items[0]).toMatchObject({ prUrl: "https://github.com/o/r/pull/1" });
     const types = readFileSync(join(dir, "events.jsonl"), "utf8")
       .trim()
       .split("\n")
       .map((line) => (JSON.parse(line) as { type: string }).type);
-    expect(types).toEqual([
-      "job_started", "queue_built", "item_started", "installed", "tests_passed", "sonar_passed", "pr_opened", "job_finished",
-    ]);
+    const perItem = ["item_started", "installed", "tests_passed", "sonar_passed", "pr_opened"];
+    expect(types).toEqual(["job_started", "queue_built", ...perItem, ...perItem, ...perItem, "job_finished"]);
 
     const restarted = await buildNight(options());
     expect(restarted.runId).toBe(night.runId);

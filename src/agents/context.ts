@@ -15,7 +15,7 @@ import {
   resetHard,
   treeSnapshot,
 } from "../tools/git.js";
-import { openPullRequest } from "../tools/gh.js";
+import { findOpenPullRequest, openPullRequest } from "../tools/gh.js";
 import { addExact, install, outdated, readScripts, runScript } from "../tools/npm.js";
 import { ensureLocalExcludes } from "../tools/exclude.js";
 import { scanCandidate } from "../tools/scanner.js";
@@ -55,6 +55,7 @@ export interface Tools {
   waitForCeTask: typeof waitForCeTask;
   getMeasures: typeof getMeasures;
   openPullRequest: typeof openPullRequest;
+  findOpenPullRequest: typeof findOpenPullRequest;
 }
 
 export const realTools: Tools = {
@@ -78,6 +79,7 @@ export const realTools: Tools = {
   waitForCeTask,
   getMeasures,
   openPullRequest,
+  findOpenPullRequest,
 };
 
 export interface RunContext {
@@ -89,7 +91,7 @@ export interface RunContext {
   sonar: SonarConfig;
   now: () => Date;
   holder: { state: RunState };
-  flags: { tirionDisabled: boolean; ready: boolean };
+  flags: { tirionDisabled: boolean; ready: boolean; tirionSummary?: string | undefined };
 }
 
 /** Applies a pure transition and persists it; an invalid transition is a bug, so it throws. */

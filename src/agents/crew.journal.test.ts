@@ -20,6 +20,7 @@ vi.mock("./upgrader.js", async (importOriginal) => {
 });
 
 let dir: string;
+const config = { ...CONFIG, MAX_ITEMS_PER_RUN: 1 };
 const now = () => new Date("2026-12-17T23:14:00Z");
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "nightshift-journal-"));
@@ -41,7 +42,7 @@ describe("Omega journal resume of the crew", () => {
     const tools = makeTools();
     // The crash: upgrader's first git call never returns, as if the process died mid-step.
     tools.createBranch.mockImplementationOnce(() => new Promise(() => {}));
-    const first = await buildNight({ config: CONFIG, dataDir: dir, now, tools });
+    const first = await buildNight({ config, dataDir: dir, now, tools });
     void first.crew.kickoff({}, { executionId: first.runId });
     await vi.waitFor(() => expect(tools.createBranch).toHaveBeenCalledTimes(1));
     expect(runScout).toHaveBeenCalledTimes(1);
@@ -51,7 +52,7 @@ describe("Omega journal resume of the crew", () => {
     // A fresh process: new Omega app, controller and journal store over the same data directory.
     vi.mocked(runScout).mockClear();
     vi.mocked(runUpgrader).mockClear();
-    const second = await buildNight({ config: CONFIG, dataDir: dir, now, tools });
+    const second = await buildNight({ config, dataDir: dir, now, tools });
     expect(second.app).not.toBe(first.app);
     expect(second.controller).not.toBe(first.controller);
     await recoverOnStartup(second);
@@ -67,12 +68,12 @@ describe("Omega journal resume of the crew", () => {
   it("without releasing the in-doubt step, Omega refuses to re-run upgrader", async () => {
     const tools = makeTools();
     tools.createBranch.mockImplementationOnce(() => new Promise(() => {}));
-    const first = await buildNight({ config: CONFIG, dataDir: dir, now, tools });
+    const first = await buildNight({ config, dataDir: dir, now, tools });
     void first.crew.kickoff({}, { executionId: first.runId });
     await vi.waitFor(() => expect(tools.createBranch).toHaveBeenCalledTimes(1));
     vi.mocked(runUpgrader).mockClear();
 
-    const second = await buildNight({ config: CONFIG, dataDir: dir, now, tools });
+    const second = await buildNight({ config, dataDir: dir, now, tools });
     await expect(second.crew.kickoff({}, { executionId: second.runId })).rejects.toThrow();
     expect(runUpgrader).not.toHaveBeenCalled();
     expect(await releaseInDoubtSteps(dir)).toBe(1);
@@ -81,7 +82,7 @@ describe("Omega journal resume of the crew", () => {
 
   it("keys the journal by executionId: a different kickoff runs scout again", async () => {
     const tools = makeTools();
-    const first = await buildNight({ config: CONFIG, dataDir: dir, now, tools });
+    const first = await buildNight({ config, dataDir: dir, now, tools });
     await first.crew.kickoff({}, { executionId: first.runId });
     expect(runScout).toHaveBeenCalledTimes(1);
     await first.crew.kickoff({}, { executionId: first.runId });
@@ -91,7 +92,7 @@ describe("Omega journal resume of the crew", () => {
   });
 
   it("refuses a kickoff without an executionId, since the app has a journal", async () => {
-    const night = await buildNight({ config: CONFIG, dataDir: dir, now, tools: makeTools() });
+    const night = await buildNight({ config, dataDir: dir, now, tools: makeTools() });
     await expect(night.crew.kickoff({})).rejects.toThrow(/executionId/);
     expect(runScout).not.toHaveBeenCalled();
   });

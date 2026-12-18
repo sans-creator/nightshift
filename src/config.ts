@@ -32,6 +32,8 @@ const configSchema = z.object({
   SONAR_REGION: z.string().min(1),
   SONAR_PROJECT_KEY: z.string().min(1),
   TARGET_SONAR_PROJECT_KEY: z.string().min(1),
+  /** Most packages queued per night; the default is effectively all of them. */
+  MAX_ITEMS_PER_RUN: positiveInt.default(50),
   /** Candidates are scanned as the MAIN branch of this project (Free plan has no branch data). */
   STAGING_SONAR_PROJECT_KEY: z.string().min(1),
   /** Largest coverage drop (percentage points) a candidate may have against the baseline. */

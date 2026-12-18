@@ -237,6 +237,47 @@ describe("runUpgrader", () => {
     expect(item().reason).toContain("bad name");
   });
 
+  it("skips a package whose PR is already open, without touching its branch", async () => {
+    h = await makeHarness();
+    h.tools.findOpenPullRequest.mockResolvedValue({ ok: true, url: "https://github.com/o/r/pull/7" });
+    await runUpgrader(h.ctx);
+    expect(h.tools.findOpenPullRequest).toHaveBeenCalledWith(
+      "/target",
+      { repoSlug: "sans-creator/orders-api", branch: "nightshift/axios-1.7.9" },
+      expect.anything(),
+    );
+    expect(item().status).toBe("skipped");
+    expect(item().reason).toBe("PR already open: https://github.com/o/r/pull/7");
+    for (const touch of [h.tools.createBranch, h.tools.deleteBranch, h.tools.deleteRemoteBranch, h.tools.resetHard, h.tools.checkout]) {
+      expect(touch).not.toHaveBeenCalled();
+    }
+    expect(h.ctx.flags.ready).toBe(false);
+  });
+
+  it("treats a gh failure as an honest skip, never as 'no PR'", async () => {
+    h = await makeHarness();
+    h.tools.findOpenPullRequest.mockResolvedValue({ ...failed, stderr: "gh: not logged in" });
+    await runUpgrader(h.ctx);
+    expect(item().status).toBe("skipped");
+    expect(item().reason).toBe(
+      "Could not check for an open PR (nonzero-exit: gh: not logged in); skipped without touching its branch.",
+    );
+    expect(h.tools.createBranch).not.toHaveBeenCalled();
+    h.cleanup();
+    h = await makeHarness();
+    h.tools.findOpenPullRequest.mockResolvedValue({ ok: false, reason: "parse-failed", message: "bad json" });
+    await runUpgrader(h.ctx);
+    expect(item().reason).toContain("(parse-failed: bad json)");
+  });
+
+  it("returns to main after a skip: rollback checks main out and drops the branch", async () => {
+    h = await makeHarness();
+    h.tools.runScript.mockImplementation(async (_r, script) => (script === "test" ? failed : ok));
+    await runUpgrader(h.ctx);
+    expect(h.tools.checkout).toHaveBeenCalledWith("/target", "main", expect.anything());
+    expect(h.tools.resetHard).toHaveBeenLastCalledWith("/target", "main", expect.anything());
+  });
+
   it("does nothing when no item is left", async () => {
     h = await makeHarness([]);
     await runUpgrader(h.ctx);

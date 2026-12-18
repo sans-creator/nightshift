@@ -15,9 +15,10 @@ import {
   type ToolDefinition,
 } from "@future-agi/omega-core";
 import { finishRun, saveState } from "../state/state.js";
-import type { RunContext } from "./context.js";
+import { activeItem, type RunContext } from "./context.js";
 import { runGatekeeper } from "./gatekeeper.js";
 import { report, runReporter } from "./reporter.js";
+import { returnToMain } from "./rollback.js";
 import { runScout } from "./scout.js";
 import { runUpgrader } from "./upgrader.js";
 
@@ -131,6 +132,22 @@ async function finishJob(ctx: RunContext): Promise<string> {
   return "finished";
 }
 
+/**
+ * One kickoff handles one package. Kick off again, under a stable per-round execution id, until
+ * nothing is left to do; the round count is bounded so a stuck item cannot loop forever.
+ */
+async function drainQueue(ctx: RunContext, crew: Crew): Promise<void> {
+  for (let round = 0; ; round++) {
+    await crew.kickoff({}, { executionId: round === 0 ? ctx.runId : `${ctx.runId}-${round}` });
+    if (!activeItem(ctx)) {
+      return;
+    }
+    if (round >= ctx.holder.state.items.length) {
+      throw new Error("the queue did not drain: an item is still unfinished after every round");
+    }
+  }
+}
+
 /** Builds the Omega app and the four-task crew; the orchestrator agent kicks the crew off. */
 export function buildCrew(ctx: RunContext): Night {
   const built: { crew?: Crew } = {};
@@ -138,13 +155,19 @@ export function buildCrew(ctx: RunContext): Night {
     scout: async () => (await runScout(ctx), "scouted"),
     upgrader: async () => (await runUpgrader(ctx), "upgraded"),
     gatekeeper: async () => (await runGatekeeper(ctx), "gated"),
-    reporter: async () => (await runReporter(ctx, ctx.holder.state.items[0]?.pkg), "reported"),
+    reporter: async () => {
+      for (const item of ctx.holder.state.items) {
+        await runReporter(ctx, item.pkg);
+      }
+      return "reported";
+    },
   };
   const kickoff: Step = async () => {
     if (!built.crew) {
       throw new Error("crew is not built");
     }
-    await built.crew.kickoff({}, { executionId: ctx.runId });
+    await drainQueue(ctx, built.crew);
+    await returnToMain(ctx);
     return finishJob(ctx);
   };
   const orchestrator = stepAgent(ORCHESTRATOR_ID, "Run the night's crew.");

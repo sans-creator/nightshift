@@ -14,7 +14,7 @@ export function buildQueue(packages: readonly OutdatedPackage[], maxItems: numbe
 }
 
 /** Builds and persists the queue once; a resumed run keeps the queue it already has. */
-export async function runScout(ctx: RunContext, maxItems = 1): Promise<void> {
+export async function runScout(ctx: RunContext, maxItems = ctx.config.MAX_ITEMS_PER_RUN): Promise<void> {
   const excludes = await ctx.tools.ensureLocalExcludes(ctx.config.TARGET_REPO_PATH);
   if (!excludes.ok) {
     throw new Error(`scout: could not update the target's .git/info/exclude: ${excludes.message}`);

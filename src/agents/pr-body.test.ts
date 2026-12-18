@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import type { Item } from "../state/state.js";
+import { judge } from "../tools/sonar.js";
+import { diffTable, oneLineSummary, pullRequestBody, SUMMARY_MAX_CHARS } from "./pr-body.js";
+import { BASE_MEASURES } from "./test-support.js";
+
+const item: Item = {
+  pkg: "cors",
+  from: "2.8.5",
+  to: "2.8.6",
+  bump: "patch",
+  status: "in_progress",
+  attempts: 1,
+  restartAttempts: 0,
+  tirionCallsUsed: 0,
+};
+
+const diffs = judge(BASE_MEASURES, { ...BASE_MEASURES, coverage: 88 }, 1).diffs;
+
+describe("diffTable", () => {
+  it("renders one row per metric: metric | main | this PR", () => {
+    const lines = diffTable(diffs).split("\n");
+    expect(lines.slice(0, 2)).toEqual(["| metric | main | this PR |", "| --- | --- | --- |"]);
+    expect(lines).toHaveLength(2 + 8);
+    expect(lines).toContain("| code_smells | 3 | 3 |");
+    expect(lines).toContain("| coverage | 88.4 | 88 |");
+  });
+
+  it("shows n/a for a metric Sonar did not report", () => {
+    const table = diffTable([{ metric: "coverage", baseline: undefined, candidate: undefined, regressed: false }]);
+    expect(table).toContain("| coverage | n/a | n/a |");
+  });
+});
+
+describe("oneLineSummary", () => {
+  it("collapses whitespace and cuts to about 300 characters", () => {
+    expect(oneLineSummary("a\n  b\n")).toBe("a b");
+    const cut = oneLineSummary("x".repeat(500));
+    expect(cut).toHaveLength(SUMMARY_MAX_CHARS);
+    expect(cut.endsWith("…")).toBe(true);
+  });
+});
+
+describe("pullRequestBody", () => {
+  it("has the table and no Tirion section for a clean bump", () => {
+    const body = pullRequestBody(item, diffs);
+    expect(body).toContain("Automated upgrade of `cors` from 2.8.5 to 2.8.6 (patch).");
+    expect(body).toContain(diffTable(diffs));
+    expect(body).not.toContain("Tirion");
+  });
+
+  it("adds Tirion's session and summary when it repaired the code", () => {
+    const repaired = { ...item, tirionSessionId: "ns-1" };
+    const body = pullRequestBody(repaired, diffs, "Updated the import.");
+    expect(body).toContain("Tirion repaired breakage (session `ns-1`).");
+    expect(body).toContain("What it changed: Updated the import.");
+    expect(pullRequestBody(repaired, diffs)).not.toContain("What it changed");
+  });
+});

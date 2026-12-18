@@ -15,11 +15,32 @@ export async function rollback(ctx: RunContext, branch: string): Promise<void> {
     () => tools.deleteBranch(repo, branch, GIT_LIMITS),
     () => tools.deleteRemoteBranch(repo, branch, NETWORK_GIT_LIMITS),
   ];
+  await runSteps(`rollback of ${branch}`, steps);
+}
+
+type Step = () => Promise<{ ok: true } | { ok: false; reason: string; message?: string; stderr?: string }>;
+
+async function runSteps(label: string, steps: Step[]): Promise<void> {
   for (const step of steps) {
     const result = await step();
     if (!result.ok) {
-      const detail = "message" in result ? result.message : result.stderr;
-      throw new Error(`rollback of ${branch} failed: ${detail}`);
+      throw new Error(`${label} failed: ${result.message ?? result.stderr ?? result.reason}`);
     }
   }
+}
+
+/**
+ * Leaves the target checked out on main with a clean tree. A finished PR branch already lives on
+ * origin, so its local copy is deleted. Throws on failure so the durable run retries.
+ */
+export async function returnToMain(ctx: RunContext, branch?: string): Promise<void> {
+  const repo = ctx.config.TARGET_REPO_PATH;
+  const { tools } = ctx;
+  const steps: Step[] = [
+    () => tools.resetHard(repo, "HEAD", GIT_LIMITS),
+    () => tools.checkout(repo, BASE_BRANCH, GIT_LIMITS),
+    () => tools.resetHard(repo, BASE_BRANCH, GIT_LIMITS),
+    ...(branch === undefined ? [] : [() => tools.deleteBranch(repo, branch, GIT_LIMITS)]),
+  ];
+  await runSteps("returning the target to main", steps);
 }

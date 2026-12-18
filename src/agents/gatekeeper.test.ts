@@ -55,7 +55,33 @@ describe("runGatekeeper", () => {
     expect(h.tools.push).toHaveBeenCalledWith("/target", "nightshift/axios-1.7.9", expect.anything());
     expect(item()).toMatchObject({ status: "done", prUrl: "https://github.com/o/r/pull/1" });
     expect(types()).toEqual(["sonar_passed", "pr_opened"]);
-    expect(h.tools.deleteBranch).not.toHaveBeenCalled();
+    expect(h.tools.openPullRequest).toHaveBeenCalledWith(
+      "/target",
+      expect.objectContaining({ body: expect.stringContaining("| vulnerabilities | 0 | 0 |") }),
+      expect.anything(),
+    );
+  });
+
+  it("leaves the target on main, clean, with the local PR branch gone (it lives on origin)", async () => {
+    await ready();
+    await runGatekeeper(h.ctx);
+    expect(h.tools.checkout).toHaveBeenCalledWith("/target", "main", expect.anything());
+    expect(h.tools.resetHard).toHaveBeenCalledWith("/target", "main", expect.anything());
+    expect(h.tools.deleteBranch).toHaveBeenCalledWith("/target", "nightshift/axios-1.7.9", expect.anything());
+    expect(h.tools.deleteRemoteBranch).not.toHaveBeenCalled();
+  });
+
+  it("includes Tirion's session and a one-line summary in the PR body", async () => {
+    await ready();
+    h.ctx.holder.state = {
+      ...h.ctx.holder.state,
+      items: h.ctx.holder.state.items.map((i) => ({ ...i, tirionSessionId: "sess-1" })),
+    };
+    h.ctx.flags.tirionSummary = "Changed the call\nin client.js.";
+    await runGatekeeper(h.ctx);
+    const body = h.tools.openPullRequest.mock.calls[0]?.[1].body ?? "";
+    expect(body).toContain("session `sess-1`");
+    expect(body).toContain("What it changed: Changed the call in client.js.");
   });
 
   it.each([

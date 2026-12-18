@@ -10,6 +10,7 @@ import {
   BASE_BRANCH,
   GIT_LIMITS,
   INSTALL_LIMITS,
+  NETWORK_GIT_LIMITS,
   activeItem,
   branchFor,
   findItem,
@@ -132,6 +133,9 @@ async function oneRepair(
   const fresh = findItem(ctx, item.pkg) ?? item;
   const before = await snapshot(ctx);
   const result = await callTirion(ctx, fresh, output, attempt);
+  if (result.ok) {
+    ctx.flags.tirionSummary = result.finalText;
+  }
   if (!result.ok) {
     return { kind: "retry", reason: `Tirion could not fix it (${result.reason}): ${result.message}` };
   }
@@ -221,6 +225,20 @@ async function begin(ctx: RunContext, item: Item): Promise<Item> {
   return findItem(ctx, item.pkg) ?? item;
 }
 
+/** Why this package must be left alone because of an existing PR (or a failed lookup); undefined when clear. */
+async function openPrReason(ctx: RunContext, item: Item): Promise<string | undefined> {
+  const found = await ctx.tools.findOpenPullRequest(
+    ctx.config.TARGET_REPO_PATH,
+    { repoSlug: ctx.config.TARGET_REPO_SLUG, branch: branchFor(item) },
+    NETWORK_GIT_LIMITS,
+  );
+  if (!found.ok) {
+    const detail = "message" in found ? found.message : found.stderr.trim().slice(-300);
+    return `Could not check for an open PR (${found.reason}: ${detail}); skipped without touching its branch.`;
+  }
+  return found.url === undefined ? undefined : `PR already open: ${found.url}`;
+}
+
 /** The scripts the target defines; gives the item up (and returns undefined) when it cannot verify. */
 async function definedScripts(ctx: RunContext, item: Item): Promise<string[] | undefined> {
   const read = await ctx.tools.readScripts(ctx.config.TARGET_REPO_PATH);
@@ -238,11 +256,16 @@ async function definedScripts(ctx: RunContext, item: Item): Promise<string[] | u
 /** Bumps one package on its own branch, gets the tests green (with Tirion if needed), commits. */
 export async function runUpgrader(ctx: RunContext): Promise<void> {
   ctx.flags.ready = false;
+  ctx.flags.tirionSummary = undefined;
   const queued = activeItem(ctx);
   if (!queued) {
     return;
   }
   const item = await begin(ctx, queued);
+  const open = await openPrReason(ctx, item);
+  if (open !== undefined) {
+    return transition(ctx, (state) => skipItem(state, item.pkg, open, ctx.now()));
+  }
   const problem = await prepareBranch(ctx, item);
   if (problem) {
     return giveUp(ctx, item, "fail", problem);
