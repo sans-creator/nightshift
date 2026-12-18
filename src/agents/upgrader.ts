@@ -1,4 +1,5 @@
-import { failItem, recordTirionSession, skipItem, startItem, type Item } from "../state/state.js";
+import { readStartTime } from "../tools/orphan.js";
+import { clearTirionChild, failItem, recordTirionChild, recordTirionSession, skipItem, startItem, type Item } from "../state/state.js";
 import {
   buildFixPrompt,
   isTerminalForRun,
@@ -89,12 +90,23 @@ export async function callTirion(
   await transition(ctx, (state) => recordTirionSession(state, item.pkg, sessionId));
   const type = resume && attempt === 1 ? "tirion_session_resumed" : "tirion_fix_started";
   await report(ctx, "upgrader", type, { ...itemFields(item), attempt, sessionId });
-  const options = fixOptions(ctx, item, output, prompt);
+  const pending: Promise<void>[] = [];
+  const options: FixOptions = {
+    ...fixOptions(ctx, item, output, prompt),
+    onSpawn: (pid) => {
+      const startTime = readStartTime(pid);
+      if (startTime !== undefined) {
+        pending.push(transition(ctx, (state) => recordTirionChild(state, item.pkg, { pid, startTime })));
+      }
+    },
+  };
   let result = await (resume ? ctx.tools.resumeFix(options) : ctx.tools.startFix(options));
   if (result.reason === "session-collision" && !resume && ours) {
     // This run created the session earlier: resume it, without spending an attempt.
     result = await ctx.tools.resumeFix(options);
   }
+  await Promise.all(pending);
+  await transition(ctx, (state) => clearTirionChild(state, item.pkg));
   await reportTirion(ctx, item, result, attempt);
   if (isTerminalForRun(result.reason)) {
     ctx.flags.tirionDisabled = true;

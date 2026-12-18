@@ -40,6 +40,8 @@ const allTypes: NightEvent[] = [
   at(ts, { type: "resumed", message: "Resuming from item 7/23", index: 7, total: 23 }),
   at(ts, { type: "job_finished" }),
   at(ts, { type: "heartbeat" }),
+  at(ts, { type: "orphan_killed", pkg: "x", pid: 42 }),
+  at(ts, { type: "orphan_check_skipped", pkg: "x", message: "pid reused" }),
   at(ts, { type: "sonar_feedback_started", ...axios, sessionId: "s1", issueKeys: ["K1"] }),
   at(ts, { type: "sonar_feedback_done", ...axios, sessionId: "s1", issueKeys: ["K1"], costUsd: 0.1 }),
   at(ts, { type: "warning", pkg: "x", message: "installed 1 but package.json pins 2" }),

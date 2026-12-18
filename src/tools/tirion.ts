@@ -116,6 +116,8 @@ export interface FixOptions {
   backoffMs?: number;
   sleep?: (ms: number) => Promise<void>;
   maxBytes?: number;
+  /** Called with the child pid after each spawn. */
+  onSpawn?: (pid: number) => void;
 }
 
 export function buildArgv(options: FixOptions, sessionId: string, resume: boolean): string[] {
@@ -371,6 +373,7 @@ function spawnOnce(options: FixOptions, sessionId: string, resume: boolean): Pro
     cwd: options.repoPath,
     timeoutMs: options.timeoutSec * 1000 + KILL_GRACE_MS,
     ...(options.maxBytes === undefined ? {} : { maxBytes: options.maxBytes }),
+    ...(options.onSpawn === undefined ? {} : { onSpawn: options.onSpawn }),
   });
 }
 

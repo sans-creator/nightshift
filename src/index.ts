@@ -7,6 +7,7 @@ import {
 } from "@future-agi/omega-core";
 import { buildCrew, releaseInDoubtSteps, type Night as CrewParts } from "./agents/crew.js";
 import { realTools, type RunContext, type Tools } from "./agents/context.js";
+import { reapOrphans } from "./agents/orphans.js";
 import { report } from "./agents/reporter.js";
 import { loadConfig, type Config } from "./config.js";
 import { loadOrCreate, readState, recover, saveState } from "./state/state.js";
@@ -84,6 +85,7 @@ export async function buildNight(options: NightOptions): Promise<NightProcess> {
  */
 export async function recoverOnStartup(night: NightProcess): Promise<boolean> {
   const { ctx } = night;
+  await reapOrphans(ctx);
   await releaseInDoubtSteps(ctx.dataDir);
   const { state, summary } = recover(ctx.holder.state, ctx.now());
   ctx.holder.state = state;

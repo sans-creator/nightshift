@@ -57,6 +57,8 @@ export const eventSchema = z.discriminatedUnion("type", [
     total: z.number().int().positive().optional(),
   }),
   base.extend({ type: z.literal("package_unclassified"), pkg: z.string().min(1), message: text }),
+  base.extend({ type: z.literal("orphan_killed"), pkg: z.string().min(1), pid: z.number().int().positive() }),
+  base.extend({ type: z.literal("orphan_check_skipped"), pkg: z.string().min(1), message: text }),
   base.extend({ type: z.literal("job_finished") }),
   base.extend({ type: z.literal("heartbeat") }),
   base.extend({

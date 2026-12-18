@@ -13,6 +13,8 @@ export interface RunOptions extends Limits {
   cwd: string;
   /** Extra environment variables, merged over the parent's (e.g. a token kept off argv). */
   env?: Readonly<Record<string, string>>;
+  /** Called with the child pid right after it spawns. */
+  onSpawn?: (pid: number) => void;
 }
 
 export type FailReason = "nonzero-exit" | "timeout" | "spawn-failed";
@@ -154,6 +156,13 @@ function buildResult(
   return { ok: false, reason: outcome.kind, exitCode: outcome.exitCode, ...base };
 }
 
+function notifySpawn(options: RunOptions, pid: number): void {
+  try {
+    options.onSpawn?.(pid);
+  } catch {
+    // a faulty observer must not break the run
+  }
+}
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -206,6 +215,9 @@ export function runCommand(
       });
       const pid = child.pid;
       trackChild(pid);
+      if (pid !== undefined) {
+        notifySpawn(options, pid);
+      }
       timer = setTimeout(() => {
         killProcessTree(pid);
         untrackChild(pid);

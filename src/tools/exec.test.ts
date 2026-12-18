@@ -67,6 +67,16 @@ describe("runCommand", () => {
     expect(vi.mocked(spawn).mock.calls[1]?.[2]).not.toHaveProperty("env");
   });
 
+  it("tells onSpawn the child pid, and survives a throwing observer", async () => {
+    const child = fakeChild();
+    useChild(child);
+    const seen: number[] = [];
+    const pending = runCommand("x", [], { ...options, onSpawn: (pid) => { seen.push(pid); throw new Error("boom"); } });
+    child.emit("close", 0);
+    expect(await pending).toMatchObject({ ok: true });
+    expect(seen).toHaveLength(child.pid === undefined ? 0 : 1);
+  });
+
   it("reports a non-zero exit as data", async () => {
     const child = fakeChild();
     useChild(child);

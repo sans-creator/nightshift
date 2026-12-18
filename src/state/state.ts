@@ -22,6 +22,8 @@ const itemSchema = z.object({
   finishedAt: z.string().optional(),
   tirionSessionId: z.string().optional(),
   tirionCallsUsed: z.number().int().nonnegative(),
+  /** The live Tirion child (pid + /proc start time), so a restart can find an orphan. */
+  tirionChild: z.object({ pid: z.number().int().positive(), startTime: z.string().min(1) }).optional(),
 });
 
 const runStateSchema = z.object({
@@ -214,6 +216,18 @@ export function recordTirionSession(state: RunState, pkg: string, sessionId: str
     tirionSessionId: sessionId,
     tirionCallsUsed: item.tirionCallsUsed + 1,
   }));
+}
+
+export function recordTirionChild(state: RunState, pkg: string, child: { pid: number; startTime: string }): Transition {
+  return update(state, pkg, ["in_progress"], (item) => ({ ...item, tirionChild: child }));
+}
+
+export function clearTirionChild(state: RunState, pkg: string): Transition {
+  return update(state, pkg, ["in_progress"], (item) => {
+    const rest = { ...item };
+    delete rest.tirionChild;
+    return rest;
+  });
 }
 
 // ---------- recovery ----------

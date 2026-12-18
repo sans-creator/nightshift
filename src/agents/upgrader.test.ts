@@ -402,6 +402,19 @@ describe("runUpgrader", () => {
     expect(item().reason).toContain("session-collision");
   });
 
+  it("records the Tirion child's pid and start time before the call ends, then clears it", async () => {
+    h = await makeHarness();
+    failTestsOnce();
+    h.tools.startFix.mockImplementation(async (options) => {
+      options.onSpawn?.(process.pid);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(item().tirionChild).toEqual({ pid: process.pid, startTime: expect.stringMatching(/^\d+$/) });
+      return tirionOk();
+    });
+    await runUpgrader(h.ctx);
+    expect(item().tirionChild).toBeUndefined();
+  });
+
   it("does nothing when no item is left", async () => {
     h = await makeHarness([]);
     await runUpgrader(h.ctx);

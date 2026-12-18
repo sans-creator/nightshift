@@ -6,7 +6,9 @@ import {
   applyAndSave,
   failItem,
   finishItem,
+  clearTirionChild,
   loadOrCreate,
+  recordTirionChild,
   MAX_RESTART_ATTEMPTS,
   recordTirionSession,
   recover,
@@ -65,6 +67,14 @@ describe("persistence", () => {
     const again = await loadOrCreate("night-1", dir);
     expect(again.instanceId).not.toBe(first.instanceId);
     expect(again.status).toBe("running");
+  });
+
+  it("records and clears the Tirion child on an in_progress item only", async () => {
+    const started = must(startItem(await fresh(), "a"));
+    const withChild = must(recordTirionChild(started, "a", { pid: 5, startTime: "9" }));
+    expect(withChild.items[0]?.tirionChild).toEqual({ pid: 5, startTime: "9" });
+    expect(must(clearTirionChild(withChild, "a")).items[0]).not.toHaveProperty("tirionChild");
+    expect(recordTirionChild(await fresh(), "a", { pid: 5, startTime: "9" })).toMatchObject({ ok: false });
   });
 
   it("starts a new state when the saved one belongs to another run", async () => {
