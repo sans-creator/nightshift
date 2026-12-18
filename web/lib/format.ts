@@ -1,5 +1,6 @@
 import type { Summary } from "../../src/agents/summary.js";
 
+export type { Summary };
 export type ItemView = Summary["items"][number];
 export type TimelineEvent = Summary["timeline"][number];
 export type Marker = Summary["markers"][number];
@@ -117,7 +118,119 @@ export function nightBounds(summary: Summary): { start: string; end: string } {
   return { start, end };
 }
 
-export function beforeAfterLines(summary: Summary): string[] {
+export const NIGHTSHIFT_REPO = "https://github.com/sans-creator/nightshift";
+
+export function repoUrl(slug: string | undefined): string | undefined {
+  return slug === undefined ? undefined : `https://github.com/${slug}`;
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "2026-12-18T09:34:00Z" -> "18 Dec 2026". */
+export function nightDate(ts: string): string {
+  const [year, month, day] = ts.slice(0, 10).split("-");
+  return `${Number(day)} ${MONTHS[Number(month) - 1] ?? "?"} ${year}`;
+}
+
+export function subtitle(summary: Summary): string {
+  const repo = summary.night.targetRepo;
+  return ["Morning report", ...(repo === undefined ? [] : [repo]), `night of ${nightDate(summary.night.startedAt)}`].join(" · ");
+}
+
+export function heroTiles(summary: Summary): Array<{ label: string; value: string }> {
+  const { hero, night } = summary;
+  return [
+    { label: "checked", value: String(hero.packagesChecked) },
+    { label: "PRs opened", value: String(hero.prsOpened) },
+    { label: "fixed by Tirion", value: String(hero.fixedByTirion) },
+    { label: "needs you", value: String(hero.needsYou) },
+    { label: "duration", value: formatDuration(night.durationMs) },
+  ];
+}
+
+export function costLine(summary: Summary): string {
+  const { costUsd, tirionCalls } = summary.hero;
+  return `est. model cost ${formatCost(costUsd)} · ${plural(tirionCalls, "Tirion call")}`;
+}
+
+const WAITING = "PR already open: ";
+
+export interface WaitingRow {
+  pkg: string;
+  from: string;
+  to: string;
+  bump: string;
+  url: string;
+}
+
+export function waitingRows(items: readonly ItemView[]): WaitingRow[] {
+  return items
+    .filter((item) => item.reason?.startsWith(WAITING) === true)
+    .map((item) => ({ pkg: item.pkg, from: item.from, to: item.to, bump: item.bump, url: (item.reason as string).slice(WAITING.length).trim() }));
+}
+
+export interface Sections {
+  needs: ItemView[];
+  opened: ItemView[];
+  waiting: WaitingRow[];
+  other: ItemView[];
+}
+
+/** Needs you, opened tonight, already waiting, and the rest, each item in exactly one place. */
+export function sections(items: readonly ItemView[]): Sections {
+  const waitingPkgs = new Set(waitingRows(items).map((row) => row.pkg));
+  const needs = sortItems(items.filter((item) => item.needsYou));
+  const rest = items.filter((item) => !item.needsYou && !waitingPkgs.has(item.pkg));
+  return {
+    needs,
+    opened: sortItems(rest.filter((item) => item.status === "pr_opened")),
+    waiting: waitingRows(items.filter((item) => !item.needsYou)),
+    other: sortItems(rest.filter((item) => item.status !== "pr_opened")),
+  };
+}
+
+/** "Sonar: no regression" or "Sonar: bugs 0 -> 1"; undefined when Sonar did not run. */
+export function sonarGlance(item: ItemView): { glyph: string; text: string } | undefined {
+  if (item.sonar === undefined) return undefined;
+  const bad = item.sonar.diffs.filter((diff) => diff.regressed);
+  if (bad.length === 0) {
+    return item.sonar.verdict === "accepted" ? { glyph: "✓", text: "Sonar: no regression" } : { glyph: "✕", text: "Sonar: rejected" };
+  }
+  const list = bad.map((diff) => `${diff.metric.replaceAll("_", " ")} ${formatMetric(diff.metric, diff.baseline)} -> ${formatMetric(diff.metric, diff.candidate)}`);
+  return { glyph: "✕", text: `Sonar: ${list.join(", ")}` };
+}
+
+export function ratingLetter(value: number): string {
+  return "ABCDE"[Math.round(value) - 1] ?? String(value);
+}
+
+export interface Bar {
+  label: string;
+  value: number;
+  pct: number;
+}
+
+export function beforeAfterBars(summary: Summary): Bar[] {
   const { outdatedBefore, outdatedIfMerged } = summary.beforeAfter;
-  return [`${outdatedBefore} outdated before`, `${outdatedIfMerged} if every PR is merged`];
+  const max = Math.max(outdatedBefore, outdatedIfMerged, 1);
+  return [
+    { label: "outdated now", value: outdatedBefore, pct: (outdatedBefore / max) * 100 },
+    { label: "if you merge", value: outdatedIfMerged, pct: (outdatedIfMerged / max) * 100 },
+  ];
+}
+
+export function beforeAfterHeadline(summary: Summary): string {
+  const { outdatedBefore, outdatedIfMerged } = summary.beforeAfter;
+  return `${outdatedBefore} outdated → ${outdatedIfMerged} if you merge`;
+}
+
+const RATINGS = ["reliability_rating", "security_rating", "sqale_rating"] as const;
+
+/** Baseline ratings on main; an empty list means the row must be omitted. */
+export function baselineRatings(summary: Summary): Array<{ label: string; letter: string }> {
+  const baseline = summary.beforeAfter.sonarBaseline;
+  return RATINGS.flatMap((metric) => {
+    const value = baseline[metric];
+    return value === undefined ? [] : [{ label: metric.replace("_rating", "").replace("sqale", "maintainability"), letter: ratingLetter(value) }];
+  });
 }

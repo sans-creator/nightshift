@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { NightEvent } from "../state/events.js";
 import type { RunState } from "../state/state.js";
 import { run as runCli, parseArgs } from "../report-cli.js";
-import { buildSummary, decisionFor, latestInstance, needsYou, summarySchema } from "./summary.js";
+import { buildSummary, decisionFor, firstFailureLine, latestInstance, needsYou, summarySchema } from "./summary.js";
 import { generateSummary, writeSummary } from "./summary-file.js";
 
 const fixture = (name: string): string => readFileSync(join(import.meta.dirname, "__fixtures__", name), "utf8");
@@ -195,6 +195,30 @@ describe("writing", () => {
     const logs: string[] = [];
     expect(await runCli(["--data", dir], (m) => logs.push(m))).toBe(1);
     expect(parseArgs([])).toEqual({ data: "data" });
+    expect(parseArgs(["--repo", "o/r"])).toEqual({ data: "data", repo: "o/r" });
     expect(parseArgs(["--", "--data", "x", "--heartbeat", "9"])).toEqual({ data: "x", heartbeat: 9 });
+  });
+});
+
+describe("firstFailureLine on real run 5 messages", () => {
+  const fail = (message: string): NightEvent[] => [at("2026-12-18T22:00:00Z", { type: "tests_failed", ...pkg, agent: "upgrader", message })];
+  it("prefers the Error line, never a cut word", () => {
+    expect(firstFailureLine(fail("[tests-failed] nsformation\n\n    Details:\n\n    SyntaxError: Cannot use import statement outside a module\n\n      1 | x"))).toBe("SyntaxError: Cannot use import statement outside a module");
+    expect(firstFailureLine(fail("[tests-failed] ions, see:\n    https://jestjs.io\n\n    SyntaxError: Unexpected token 'export'\n"))).toBe("SyntaxError: Unexpected token 'export'");
+    expect(firstFailureLine(fail("[tests-failed] at glob (src/fixtures.js:11:5)\n\n  ● uses glob callback API\n\n    TypeError: actual is not a function\n"))).toBe("TypeError: actual is not a function");
+  });
+  it("falls back to jest title, FAIL, ESLint Oops, then the first whole line", () => {
+    expect(firstFailureLine(fail("[tests-failed] ars\n  ● uses glob callback API\n"))).toBe("● uses glob callback API");
+    expect(firstFailureLine(fail("[tests-failed] x\nFAIL test/a.test.js\n"))).toBe("FAIL test/a.test.js");
+    expect(firstFailureLine(fail("[lint-failed] $ lint\n> orders-api@1.0.0 lint\n\nOops! Something went wrong! :(\n\nESLint: 10"))).toBe("Oops! Something went wrong! :(");
+    expect(firstFailureLine(fail("[build-failed] tail of word\nBuild exploded here\n"))).toBe("Build exploded here");
+    expect(firstFailureLine(fail("[build-failed] lowercase only\n"))).toBeUndefined();
+    expect(firstFailureLine([])).toBeUndefined();
+  });
+});
+
+describe("target repo", () => {
+  it("is carried into night when given", () => {
+    expect(buildSummary([], state([]), { targetRepo: "o/r" }).night.targetRepo).toBe("o/r");
   });
 });

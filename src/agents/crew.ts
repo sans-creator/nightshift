@@ -130,7 +130,7 @@ async function finishJob(ctx: RunContext): Promise<string> {
   await report(ctx, "system", "job_finished", {
     message: `${ctx.holder.state.items.length} package(s) processed`,
   });
-  await generateSummary(ctx.dataDir, ctx.config.HEARTBEAT_INTERVAL_SEC);
+  await generateSummary(ctx.dataDir, ctx.config.HEARTBEAT_INTERVAL_SEC, ctx.config.TARGET_REPO_SLUG);
   return "finished";
 }
 

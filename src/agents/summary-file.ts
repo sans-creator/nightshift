@@ -18,12 +18,15 @@ export async function writeSummary(summary: Summary, dataDir: string): Promise<s
 }
 
 /** Rebuilds data/summary.json from the events and state in `dataDir`. */
-export async function generateSummary(dataDir: string, heartbeatIntervalSec?: number): Promise<string> {
+export async function generateSummary(dataDir: string, heartbeatIntervalSec?: number, targetRepo?: string): Promise<string> {
   const state = await readState(dataDir);
   if (state === undefined) {
     throw new Error(`no ${join(dataDir, "state.json")} to summarise`);
   }
   const { events } = await readEvents(join(dataDir, "events.jsonl"));
-  const options = heartbeatIntervalSec === undefined ? {} : { heartbeatIntervalSec };
+  const options = {
+    ...(heartbeatIntervalSec === undefined ? {} : { heartbeatIntervalSec }),
+    ...(targetRepo === undefined ? {} : { targetRepo }),
+  };
   return writeSummary(buildSummary(events, state, options), dataDir);
 }

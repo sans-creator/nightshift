@@ -44,6 +44,7 @@ const itemSummary = z.object({
 export const summarySchema = z.object({
   night: z.object({
     runId: z.string(),
+    targetRepo: z.string().optional(),
     instanceId: z.string().optional(),
     startedAt: z.string(),
     finishedAt: z.string().optional(),
@@ -177,12 +178,34 @@ export function needsYou(status: ItemSummary["status"], reason: string | undefin
   return decisionFor(status, reason) !== undefined;
 }
 
-/** The first meaningful line of the first failed check: no class tag, no `$ script` header. */
+const FAILURE_PICKS: readonly RegExp[] = [
+  /^\s*(\w*Error: .+)$/m,
+  /^\s*(● .+)$/m,
+  /^\s*(FAIL \S+.*)$/m,
+  /^\s*(Oops!.*)$/m,
+];
+
+/** A fallback line must not be the tail of a word cut by log truncation. */
+const LINE_START = /^[A-Z0-9●>$[(]/;
+
+/**
+ * The most meaningful line of the first failed check: an Error line, a jest "●" title, a
+ * "FAIL <file>" line, an ESLint "Oops!" line, else the first whole line. Never mid-word.
+ */
 export function firstFailureLine(events: readonly NightEvent[]): string | undefined {
   const message = events.find((event) => event.type === "tests_failed")?.message;
-  const lines = (message ?? "").replace(/^\[[a-z-]+\]\s*/, "").split("\n");
-  const line = lines.map((entry) => entry.trim()).find((entry) => entry !== "" && !entry.startsWith("$ "));
-  return line === undefined ? undefined : line.slice(0, 200);
+  if (message === undefined) {
+    return undefined;
+  }
+  const text = message.replace(/^\[[a-z-]+\]\s*/, "");
+  for (const pattern of FAILURE_PICKS) {
+    const found = pattern.exec(text)?.[1];
+    if (found !== undefined) {
+      return found.trim().slice(0, 200);
+    }
+  }
+  const line = text.split("\n").map((entry) => entry.trim()).find((entry) => LINE_START.test(entry) && !entry.startsWith("$ "));
+  return line?.slice(0, 200);
 }
 
 function statusOf(item: Item): ItemSummary["status"] {
@@ -274,6 +297,8 @@ function outdatedOf(events: readonly NightEvent[], fallback: number): number {
 }
 
 export interface SummaryOptions {
+  /** owner/name of the target repository. */
+  targetRepo?: string;
   heartbeatIntervalSec?: number;
 }
 
@@ -296,6 +321,7 @@ export function buildSummary(allEvents: readonly NightEvent[], state: RunState, 
   const summary: Summary = {
     night: {
       runId: state.runId,
+      ...(options.targetRepo === undefined ? {} : { targetRepo: options.targetRepo }),
       ...(state.instanceId === undefined ? {} : { instanceId: state.instanceId }),
       startedAt,
       ...(finished === undefined ? {} : { finishedAt: finished.ts }),

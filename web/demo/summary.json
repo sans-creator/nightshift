@@ -1,6 +1,7 @@
 {
   "night": {
     "runId": "night-2026-12-18",
+    "targetRepo": "sans-creator/orders-api",
     "startedAt": "2026-12-18T10:34:46.254Z",
     "finishedAt": "2026-12-18T11:10:36.439Z",
     "durationMs": 2150185,
@@ -76,7 +77,7 @@
       "prUrl": "https://github.com/sans-creator/orders-api/pull/14",
       "branch": "nightshift/chalk-6.0.1",
       "needsYou": false,
-      "firstFailure": "nsformation",
+      "firstFailure": "SyntaxError: Cannot use import statement outside a module",
       "rolledBack": false,
       "tirion": {
         "sessionId": "ns-night-2026-12-18-chalk-4.1.2-6.0.1",
@@ -121,7 +122,7 @@
       "prUrl": "https://github.com/sans-creator/orders-api/pull/15",
       "branch": "nightshift/eslint-10.17.0",
       "needsYou": false,
-      "firstFailure": "> orders-api@1.0.0 lint",
+      "firstFailure": "Oops! Something went wrong! :(",
       "rolledBack": false,
       "tirion": {
         "sessionId": "ns-night-2026-12-18-eslint-8.30.0-10.17.0",
@@ -156,7 +157,7 @@
       "reason": "Tirion examined the failure and made no changes: I haven't changed anything this time. The two failing tests can't be fixed from `src/`, and your instructions say to stop and explain in that case.\n\n- **Mock:** `test/fixtures.test.js` mocks `glob` as `jest.fn((...args) => actual(...args))`. That needs the `glob` module itself to be callable. In glob 15 the module is a plain object whose exports include `glob`, `globSync` and `Glob`, so `actual(...)` throws `actual is not a function` whatever `src/fixtures.js` does. The mock replaces the whole module, so the test is also bound to `require('glob')` returning a function.\n- **Callback test:** \"uses glob callback API\" asserts that the last argument to `glob` is a callback. glob 15 removed callback support and returns a promise, so this test is obsolete. It is asserting behaviour the upgrade legitimately changed.\n\nThe source change would be small:\n\n- **Import:** use `const { glob } = require('glob')`.\n- **`loadFixtures`:** make it `async` and `await glob('*.json', { cwd: dir, absolute: true",
       "needsYou": true,
       "decision": "Tirion found nothing to change. Read its explanation and decide whether to upgrade by hand or skip this version.",
-      "firstFailure": "at glob (src/fixtures.js:11:5)",
+      "firstFailure": "TypeError: actual is not a function",
       "rolledBack": true,
       "tirion": {
         "sessionId": "ns-night-2026-12-18-glob-8.1.0-15.0.8",
@@ -196,7 +197,7 @@
       "prUrl": "https://github.com/sans-creator/orders-api/pull/16",
       "branch": "nightshift/uuid-14.0.3",
       "needsYou": false,
-      "firstFailure": "ions, see:",
+      "firstFailure": "SyntaxError: Unexpected token 'export'",
       "rolledBack": false,
       "tirion": {
         "sessionId": "ns-night-2026-12-18-uuid-8.3.2-14.0.3",

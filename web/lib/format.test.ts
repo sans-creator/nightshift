@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Summary } from "../../src/agents/summary.js";
 import {
-  LANES, beforeAfterLines, clock, diffRows, formatCost, formatDuration, formatMetric, groupByLane, heroSentence,
+  LANES, beforeAfterBars, beforeAfterHeadline, baselineRatings, clock, costLine, heroTiles, nightDate, ratingLetter, repoUrl, sections, sonarGlance, subtitle, waitingRows, diffRows, formatCost, formatDuration, formatMetric, groupByLane, heroSentence,
   needsYouItems, nightBounds, positionPct, shortPr, sonarBadge, sortItems, statusLabel, type ItemView,
 } from "./format.js";
 
@@ -89,6 +89,56 @@ describe("timeline helpers", () => {
     expect(nightBounds(summary)).toEqual({ start: "2026-12-18T10:00:00Z", end: "2026-12-18T10:30:00Z" });
     expect(nightBounds({ ...summary, night: { ...summary.night, finishedAt: "2026-12-18T10:40:00Z" } } as Summary).end).toBe("2026-12-18T10:40:00Z");
     expect(nightBounds({ ...summary, timeline: [] } as Summary).end).toBe("2026-12-18T10:00:00Z");
-    expect(beforeAfterLines(summary)).toEqual(["14 outdated before", "11 if every PR is merged"]);
+    expect(beforeAfterHeadline(summary)).toBe("14 outdated → 11 if you merge");
+  });
+});
+
+describe("report header, tiles and sections", () => {
+  const withRepo = { ...summary, night: { ...summary.night, targetRepo: "o/orders" } } as Summary;
+  it("builds the subtitle, links, tiles and cost line", () => {
+    expect(subtitle(withRepo)).toBe("Morning report · o/orders · night of 18 Dec 2026");
+    expect(subtitle(summary)).toBe("Morning report · night of 18 Dec 2026");
+    expect(repoUrl("o/r")).toBe("https://github.com/o/r");
+    expect(repoUrl(undefined)).toBeUndefined();
+    expect(nightDate("2026-01-05T00:00:00Z")).toBe("5 Jan 2026");
+    expect(nightDate("2026-13-05")).toBe("5 ? 2026");
+    expect(heroTiles(summary).map((t) => t.value)).toEqual(["14", "3", "3", "1", "33m"]);
+    expect(costLine(summary)).toBe("est. model cost $0.47 · 3 Tirion calls");
+    expect(costLine({ ...summary, hero: { ...summary.hero, tirionCalls: 1 } } as Summary)).toContain("1 Tirion call");
+  });
+
+  it("puts each item in exactly one section", () => {
+    const list = [
+      item({ pkg: "n", status: "skipped", needsYou: true, reason: "sonar: bugs 0 -> 1" }),
+      item({ pkg: "o" }),
+      item({ pkg: "w", status: "skipped", reason: "PR already open: https://github.com/o/r/pull/3" }),
+      item({ pkg: "s", status: "skipped", reason: "Not queued tonight" }),
+    ];
+    const result = sections(list);
+    expect(result.needs.map((i) => i.pkg)).toEqual(["n"]);
+    expect(result.opened.map((i) => i.pkg)).toEqual(["o"]);
+    expect(result.waiting).toEqual([{ pkg: "w", from: "1", to: "2", bump: "patch", url: "https://github.com/o/r/pull/3" }]);
+    expect(result.other.map((i) => i.pkg)).toEqual(["s"]);
+    expect(waitingRows(list)).toHaveLength(1);
+  });
+
+  it("gives a Sonar glance", () => {
+    expect(sonarGlance(item({}))).toBeUndefined();
+    const sonar = (verdict: "accepted" | "rejected", diffs: ItemView["sonar"] extends infer S ? NonNullable<S>["diffs"] : never) => item({ sonar: { verdict, diffs, feedbackIssues: [] } });
+    expect(sonarGlance(sonar("accepted", []))).toEqual({ glyph: "✓", text: "Sonar: no regression" });
+    expect(sonarGlance(sonar("rejected", []))?.text).toBe("Sonar: rejected");
+    expect(sonarGlance(sonar("rejected", [{ metric: "bugs", baseline: 0, candidate: 1, regressed: true }]))?.text).toBe("Sonar: bugs 0 -> 1");
+  });
+
+  it("draws before/after bars and baseline ratings only when present", () => {
+    expect(beforeAfterBars(summary)).toEqual([
+      { label: "outdated now", value: 14, pct: 100 },
+      { label: "if you merge", value: 11, pct: (11 / 14) * 100 },
+    ]);
+    expect(beforeAfterBars({ ...summary, beforeAfter: { outdatedBefore: 0, outdatedIfMerged: 0, sonarBaseline: {} } } as Summary)[0]?.pct).toBe(0);
+    expect(baselineRatings(summary)).toEqual([]);
+    const rated = { ...summary, beforeAfter: { ...summary.beforeAfter, sonarBaseline: { sqale_rating: 1, security_rating: 2 } } } as Summary;
+    expect(baselineRatings(rated)).toEqual([{ label: "security", letter: "B" }, { label: "maintainability", letter: "A" }]);
+    expect(ratingLetter(9)).toBe("9");
   });
 });

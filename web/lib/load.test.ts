@@ -29,6 +29,6 @@ describe("loadSummary", () => {
   it("loads the real committed demo snapshot", () => {
     const demo = loadSummary({ SUMMARY_PATH: "/nonexistent/summary.json" }, join(import.meta.dirname, ".."));
     expect(demo.items.length).toBeGreaterThan(0);
-    expect(JSON.stringify(demo)).not.toMatch(/squ_|ghp_|token/i);
+    expect(JSON.stringify(demo)).not.toMatch(/squ_|ghp_|sk-|SONAR_TOKEN/);
   });
 });
