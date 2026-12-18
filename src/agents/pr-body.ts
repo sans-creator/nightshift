@@ -39,7 +39,7 @@ export function unusedDependency(pkg: string, summary: string | undefined): { ti
   };
 }
 
-export function pullRequestBody(item: Item, diffs: readonly MetricDiff[], tirionSummary?: string, note?: string): string {
+export function pullRequestBody(item: Item, diffs: readonly MetricDiff[], tirionSummary?: string, note?: string, fixedFindings: readonly string[] = []): string {
   const lines = [
     `Automated upgrade of \`${item.pkg}\` from ${item.from} to ${item.to} (${item.bump}).`,
     "",
@@ -49,6 +49,9 @@ export function pullRequestBody(item: Item, diffs: readonly MetricDiff[], tirion
   ];
   if (note !== undefined) {
     lines.push("", note);
+  }
+  if (fixedFindings.length > 0) {
+    lines.push("", "### Sonar findings fixed by Tirion", "", ...[...new Set(fixedFindings)].map((finding) => `- \`${finding}\``));
   }
   if (item.tirionSessionId) {
     lines.push("", `Tirion repaired breakage (session \`${item.tirionSessionId}\`).`);

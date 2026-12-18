@@ -17,11 +17,11 @@ import {
   changedFiles,
 } from "../tools/git.js";
 import { findOpenPullRequest, openPullRequest } from "../tools/gh.js";
-import { addExact, install, outdated, readScripts, runScript, uninstall } from "../tools/npm.js";
+import { addExact, install, outdated, readPinned, readScripts, runScript, uninstall } from "../tools/npm.js";
 import { packageInUse } from "../tools/usage.js";
 import { ensureLocalExcludes } from "../tools/exclude.js";
 import { readScanDirs, scanCandidate } from "../tools/scanner.js";
-import { getMeasures, waitForCeTask, type SonarConfig } from "../tools/sonar.js";
+import { getHotspots, getIssues, getMeasures, waitForCeTask, type SonarConfig } from "../tools/sonar.js";
 import { resumeFix, startFix } from "../tools/tirion.js";
 
 export const GIT_LIMITS = { timeoutMs: 120_000 };
@@ -60,6 +60,9 @@ export interface Tools {
   scanCandidate: typeof scanCandidate;
   waitForCeTask: typeof waitForCeTask;
   getMeasures: typeof getMeasures;
+  getIssues: typeof getIssues;
+  getHotspots: typeof getHotspots;
+  readPinned: typeof readPinned;
   openPullRequest: typeof openPullRequest;
   findOpenPullRequest: typeof findOpenPullRequest;
 }
@@ -88,6 +91,9 @@ export const realTools: Tools = {
   scanCandidate,
   waitForCeTask,
   getMeasures,
+  getIssues,
+  getHotspots,
+  readPinned,
   openPullRequest,
   findOpenPullRequest,
 };

@@ -258,3 +258,89 @@ export function judge(baseline: Measures, candidate: Measures, tolerancePct: num
   const regressions = diffs.filter((diff) => diff.regressed);
   return { pass: regressions.length === 0, diffs, reasons: regressions.map(describe) };
 }
+
+// ---------- findings (issues and hotspots) ----------
+
+export interface Finding {
+  key: string;
+  rule: string;
+  /** Path relative to the project root. */
+  file: string;
+  line: number | undefined;
+  message: string;
+}
+
+export type FindingsResult = { ok: true; findings: Finding[] } | SonarFailure;
+
+const issuesSchema = z.object({
+  issues: z.array(z.looseObject({ key: z.string(), rule: z.string(), component: z.string(), line: z.number().optional(), message: z.string() })),
+});
+const hotspotsSchema = z.object({
+  hotspots: z.array(z.looseObject({ key: z.string(), ruleKey: z.string(), component: z.string(), line: z.number().optional(), message: z.string() })),
+});
+
+function fileOf(component: string, projectKey: string): string {
+  const prefix = `${projectKey}:`;
+  return component.startsWith(prefix) ? component.slice(prefix.length) : component;
+}
+
+/** Open issues of a project's main branch (the Free plan allows main only). */
+export async function getIssues(projectKey: string, config: SonarConfig): Promise<FindingsResult> {
+  const result = await getJson(config, "/api/issues/search", { componentKeys: projectKey, resolved: "false", ps: "100" });
+  if (!result.ok) {
+    return fail(result);
+  }
+  const parsed = issuesSchema.safeParse(result.data);
+  if (!parsed.success) {
+    return parseFailure("issues");
+  }
+  const findings = parsed.data.issues.map((issue) => ({
+    key: issue.key,
+    rule: issue.rule,
+    file: fileOf(issue.component, projectKey),
+    line: issue.line,
+    message: issue.message,
+  }));
+  return { ok: true, findings };
+}
+
+/** Security hotspots still to review on a project's main branch. */
+export async function getHotspots(projectKey: string, config: SonarConfig): Promise<FindingsResult> {
+  const result = await getJson(config, "/api/hotspots/search", { projectKey, status: "TO_REVIEW", ps: "100" });
+  if (!result.ok) {
+    return fail(result);
+  }
+  const parsed = hotspotsSchema.safeParse(result.data);
+  if (!parsed.success) {
+    return parseFailure("hotspots");
+  }
+  const findings = parsed.data.hotspots.map((hotspot) => ({
+    key: hotspot.key,
+    rule: hotspot.ruleKey,
+    file: fileOf(hotspot.component, projectKey),
+    line: hotspot.line,
+    message: hotspot.message,
+  }));
+  return { ok: true, findings };
+}
+
+const identity = (finding: Finding): string => `${finding.rule}\u0000${finding.file}\u0000${finding.message}`;
+
+/** Candidate findings the baseline lacks. Matches on rule + file + message, never on line numbers. */
+export function newFindings(candidate: readonly Finding[], baseline: readonly Finding[]): Finding[] {
+  const known = new Map<string, number>();
+  for (const finding of baseline) {
+    known.set(identity(finding), (known.get(identity(finding)) ?? 0) + 1);
+  }
+  return candidate.filter((finding) => {
+    const left = known.get(identity(finding)) ?? 0;
+    known.set(identity(finding), left - 1);
+    return left <= 0;
+  });
+}
+
+/** `<rule> <file>:<line> <message>` */
+export function describeFinding(finding: Finding): string {
+  const where = finding.line === undefined ? finding.file : `${finding.file}:${finding.line}`;
+  return `${finding.rule} ${where} ${finding.message}`;
+}

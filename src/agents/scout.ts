@@ -1,5 +1,5 @@
 import { saveState, skipItem, withQueue, type QueueItem, type RunState } from "../state/state.js";
-import type { Bump, OutdatedPackage } from "../tools/npm.js";
+import { classifyBump, pinnedVersion, type Bump, type OutdatedPackage } from "../tools/npm.js";
 import { NPM_LIMITS, type RunContext } from "./context.js";
 import { report } from "./reporter.js";
 
@@ -26,19 +26,58 @@ export async function runScout(ctx: RunContext, maxItems = ctx.config.MAX_ITEMS_
   if (!result.ok) {
     throw new Error(`scout: could not list outdated packages (${result.reason})`);
   }
-  const queue = buildQueue(result.packages, Number.MAX_SAFE_INTEGER);
+  const pinned = await withPinnedVersions(ctx, result.packages);
+  const queue = buildQueue(pinned.packages, Number.MAX_SAFE_INTEGER);
   ctx.holder.state = skipBeyondCap(withQueue(ctx.holder.state, queue), maxItems, ctx.now());
   await saveState(ctx.holder.state, ctx.dataDir);
   await report(ctx, "scout", "queue_built", {
     count: Math.min(queue.length, maxItems),
-    message: `${result.packages.length} outdated, ${result.unclassified.length} unclassified, ${Math.min(queue.length, maxItems)} queued, ${Math.max(queue.length - maxItems, 0)} over the cap`,
+    message: `${result.packages.length} outdated, ${result.unclassified.length + pinned.notOlder.length} unclassified, ${Math.min(queue.length, maxItems)} queued, ${Math.max(queue.length - maxItems, 0)} over the cap`,
   });
+  for (const warning of pinned.warnings) {
+    await report(ctx, "scout", "warning", warning);
+  }
+  for (const entry of pinned.notOlder) {
+    await report(ctx, "scout", "package_unclassified", entry);
+  }
   for (const entry of result.unclassified) {
     await report(ctx, "scout", "package_unclassified", {
       pkg: entry.name,
       message: `${entry.reason} (current ${entry.current ?? "unknown"}, latest ${entry.latest ?? "unknown"})`,
     });
   }
+}
+
+interface Pinned {
+  packages: OutdatedPackage[];
+  warnings: Array<{ pkg: string; message: string }>;
+  /** Pinned version is not older than latest: nothing to upgrade, but recorded. */
+  notOlder: Array<{ pkg: string; message: string }>;
+}
+
+/**
+ * "from" is the version package.json pins, not what node_modules holds (a stale node_modules once
+ * made cors look up to date). A mismatch is a warning, never a classification input.
+ */
+async function withPinnedVersions(ctx: RunContext, packages: readonly OutdatedPackage[]): Promise<Pinned> {
+  const read = await ctx.tools.readPinned(ctx.config.TARGET_REPO_PATH);
+  const versions = read.ok ? read.versions : {};
+  const out: Pinned = { packages: [], warnings: [], notOlder: [] };
+  for (const pkg of packages) {
+    const pinned = pinnedVersion(versions[pkg.name]);
+    if (pinned === undefined || pinned === pkg.current) {
+      out.packages.push(pkg);
+      continue;
+    }
+    out.warnings.push({ pkg: pkg.name, message: `installed ${pkg.current} but package.json pins ${pinned}; using ${pinned}` });
+    const bump = classifyBump(pinned, pkg.latest);
+    if (bump === undefined) {
+      out.notOlder.push({ pkg: pkg.name, message: `not-newer (pinned ${pinned}, latest ${pkg.latest})` });
+    } else {
+      out.packages.push({ ...pkg, current: pinned, bump });
+    }
+  }
+  return out;
 }
 
 /** Nothing is dropped silently: packages past MAX_ITEMS_PER_RUN stay in the state as skips with the reason. */

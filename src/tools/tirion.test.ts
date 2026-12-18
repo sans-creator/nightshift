@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  buildSonarPrompt,
   buildFixPrompt,
   extractJson,
   isTerminalForRun,
@@ -343,5 +344,16 @@ describe("buildFixPrompt", () => {
 
   it("truncateLog leaves short logs alone", () => {
     expect(truncateLog("short", 10)).toBe("short");
+  });
+});
+
+describe("buildSonarPrompt", () => {
+  it("lists each finding and forbids touching tests", () => {
+    const prompt = buildSonarPrompt({ pkg: "glob", from: "8.1.0", to: "15.0.0", findings: ["js:S1 src/a.js:3 m"] });
+    expect(prompt).toContain("js:S1 src/a.js:3 m");
+    expect(prompt).toContain("Fix these without changing behaviour or tests; all scripts must still pass.");
+    expect(prompt).not.toContain("more");
+    const long = buildSonarPrompt({ pkg: "g", from: "1", to: "2", findings: Array.from({ length: 60 }, (_, i) => `r f:${i} m`) });
+    expect(long).toContain("... and 10 more");
   });
 });

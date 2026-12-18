@@ -72,6 +72,32 @@ export function buildFixPrompt(context: PromptContext): string {
   return lines.join("\n");
 }
 
+export interface SonarPromptContext {
+  pkg: string;
+  from: string;
+  to: string;
+  /** One `<rule> <file>:<line> <message>` per new issue. */
+  findings: readonly string[];
+}
+
+export const MAX_PROMPT_FINDINGS = 50;
+
+/** Asks Tirion to fix the issues SonarQube found in its own repair. */
+export function buildSonarPrompt(context: SonarPromptContext): string {
+  const shown = context.findings.slice(0, MAX_PROMPT_FINDINGS);
+  const more = context.findings.length - shown.length;
+  return [
+    `Upgrading ${context.pkg} from ${context.from} to ${context.to} passes the scripts, but SonarQube found these new issues that main does not have:`,
+    "",
+    ...shown,
+    ...(more > 0 ? [`... and ${more} more`] : []),
+    "",
+    "Fix these without changing behaviour or tests; all scripts must still pass.",
+    "Do not modify, delete or skip tests.",
+    "Do not upgrade, add or remove any other dependency.",
+  ].join("\n");
+}
+
 // ---------- argv ----------
 
 export interface FixOptions {

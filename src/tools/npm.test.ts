@@ -7,6 +7,8 @@ import {
   detectPackageManager,
   install,
   outdated,
+  pinnedVersion,
+  readPinned,
   readScripts,
   runScript,
   uninstall,
@@ -300,5 +302,25 @@ describe("runScript", () => {
   it("rejects option-like script names", async () => {
     expect(await runScript("/r", "--help", limits)).toMatchObject({ reason: "invalid-argument" });
     expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe("readPinned / pinnedVersion", () => {
+  it("merges the dependency sections and reports an unreadable manifest", async () => {
+    vi.mocked(readFile).mockResolvedValueOnce('{"dependencies":{"a":"1.0.0"},"devDependencies":{"b":"^2.1.0"},"optionalDependencies":{"c":"3.0.0"}}');
+    expect(await readPinned("/r")).toEqual({ ok: true, versions: { a: "1.0.0", b: "^2.1.0", c: "3.0.0" } });
+    vi.mocked(readFile).mockResolvedValueOnce("{}");
+    expect(await readPinned("/r")).toEqual({ ok: true, versions: {} });
+    vi.mocked(readFile).mockRejectedValueOnce(new Error("ENOENT"));
+    expect(await readPinned("/r")).toMatchObject({ ok: false, message: "ENOENT" });
+    vi.mocked(readFile).mockRejectedValueOnce("plain");
+    expect(await readPinned("/r")).toMatchObject({ ok: false, message: "plain" });
+  });
+
+  it("reads an exact version from a spec", () => {
+    expect(pinnedVersion("2.8.5")).toBe("2.8.5");
+    expect(pinnedVersion("^2.8.5")).toBe("2.8.5");
+    expect(pinnedVersion("latest")).toBeUndefined();
+    expect(pinnedVersion(undefined)).toBeUndefined();
   });
 });

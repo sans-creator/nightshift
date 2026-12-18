@@ -116,6 +116,9 @@ export function makeTools(): MockTools {
     ensureLocalExcludes: vi.fn().mockResolvedValue({ ok: true, added: [] }),
     scanCandidate: vi.fn().mockResolvedValue({ ok: true, taskId: "task-1" }),
     waitForCeTask: vi.fn().mockResolvedValue({ ok: true }),
+    getIssues: vi.fn().mockResolvedValue({ ok: true, findings: [] }),
+    getHotspots: vi.fn().mockResolvedValue({ ok: true, findings: [] }),
+    readPinned: vi.fn().mockResolvedValue({ ok: true, versions: {} }),
     getMeasures: vi.fn().mockResolvedValue({ ok: true, measures: { ...BASE_MEASURES } }),
     openPullRequest: vi.fn().mockResolvedValue({ ok: true, url: "https://github.com/o/r/pull/1" }),
   };

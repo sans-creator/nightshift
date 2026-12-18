@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { getMeasures, judge, waitForCeTask, type Measures, type SonarConfig } from "./sonar.js";
+import { describeFinding, getHotspots, getIssues, getMeasures, judge, newFindings, waitForCeTask, type Measures, type SonarConfig } from "./sonar.js";
 
 const TOKEN = "squ_supersecret_token";
 const wait = { timeoutMs: 60_000, pollMs: 5000 };
@@ -183,5 +183,52 @@ describe("judge", () => {
     const noCoverage: Measures = { ...base, coverage: undefined };
     expect(judge(base, noCoverage, 1).reasons).toEqual(["sonar: coverage 88.4 -> n/a"]);
     expect(judge(noCoverage, base, 1).pass).toBe(true);
+  });
+});
+
+describe("findings", () => {
+  const f = (over: Partial<Parameters<typeof describeFinding>[0]> = {}) => ({
+    key: "k",
+    rule: "js:S1",
+    file: "src/a.js",
+    line: 3 as number | undefined,
+    message: "m",
+    ...over,
+  });
+
+  it("reads open issues, stripping the project prefix, and asks for 100 unresolved", async () => {
+    const body = { issues: [{ key: "K", rule: "js:S1", component: "proj:src/a.js", line: 3, message: "m" }, { key: "L", rule: "js:S2", component: "other", message: "n" }] };
+    const { fetchFn, config } = setup(json(body));
+    expect(await getIssues("proj", config)).toEqual({
+      ok: true,
+      findings: [f({ key: "K" }), f({ key: "L", rule: "js:S2", file: "other", line: undefined, message: "n" })],
+    });
+    const url = String(fetchFn.mock.calls[0]?.[0]);
+    expect(url).toContain("/api/issues/search?componentKeys=proj&resolved=false&ps=100");
+  });
+
+  it("reads hotspots to review", async () => {
+    const { fetchFn, config } = setup(json({ hotspots: [{ key: "H", ruleKey: "js:S5", component: "proj:x.js", line: 1, message: "r" }] }));
+    expect(await getHotspots("proj", config)).toEqual({ ok: true, findings: [f({ key: "H", rule: "js:S5", file: "x.js", line: 1, message: "r" })] });
+    expect(String(fetchFn.mock.calls[0]?.[0])).toContain("/api/hotspots/search?projectKey=proj&status=TO_REVIEW&ps=100");
+  });
+
+  it("reports failures and bad shapes", async () => {
+    expect(await getIssues("p", setup(json({}, 403)).config)).toMatchObject({ reason: "auth" });
+    expect(await getIssues("p", setup(json({ x: 1 })).config)).toMatchObject({ reason: "http" });
+    expect(await getHotspots("p", setup(json({}, 404)).config)).toMatchObject({ reason: "http" });
+    expect(await getHotspots("p", setup(json({ x: 1 })).config)).toMatchObject({ reason: "http" });
+  });
+
+  it("diffs on rule + file + message, ignoring line shifts, and counts duplicates", () => {
+    const base = [f({ line: 1 }), f({ line: 2 })];
+    expect(newFindings([f({ line: 50 }), f({ line: 60 })], base)).toEqual([]);
+    expect(newFindings([f({ line: 5 }), f({ line: 6 }), f({ line: 7, key: "third" })], base).map((x) => x.key)).toEqual(["third"]);
+    expect(newFindings([f({ message: "other" }), f({ file: "b.js" }), f({ rule: "js:S9" })], base)).toHaveLength(3);
+  });
+
+  it("describes a finding as `<rule> <file>:<line> <message>`", () => {
+    expect(describeFinding(f())).toBe("js:S1 src/a.js:3 m");
+    expect(describeFinding(f({ line: undefined }))).toBe("js:S1 src/a.js m");
   });
 });

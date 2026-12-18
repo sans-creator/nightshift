@@ -329,6 +329,26 @@ export async function uninstall(cwd: string, pkg: string, limits: Limits): Promi
   return runManaged(cwd, limits, (commands) => [...commands.remove, pkg]);
 }
 
+export type PinnedResult = { ok: true; versions: Record<string, string> } | { ok: false; reason: "manifest-unreadable"; message: string };
+
+const depMap = z.record(z.string(), z.string()).optional();
+const depsSchema = z.object({ dependencies: depMap, devDependencies: depMap, optionalDependencies: depMap });
+
+/** The version specs package.json pins, by package name (not what node_modules happens to hold). */
+export async function readPinned(cwd: string): Promise<PinnedResult> {
+  try {
+    const parsed = depsSchema.parse(JSON.parse(await readFile(join(cwd, "package.json"), "utf8")));
+    return { ok: true, versions: { ...parsed.optionalDependencies, ...parsed.devDependencies, ...parsed.dependencies } };
+  } catch (error) {
+    return { ok: false, reason: "manifest-unreadable", message: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/** An exact version from a package.json spec (`1.2.3`, `^1.2.3`, `~1.2`), else undefined. */
+export function pinnedVersion(spec: string | undefined): string | undefined {
+  return spec === undefined ? undefined : (semver.valid(spec) ?? semver.coerce(spec)?.version);
+}
+
 export type ScriptsResult =
   | { ok: true; scripts: string[] }
   | { ok: false; reason: "manifest-unreadable"; message: string };

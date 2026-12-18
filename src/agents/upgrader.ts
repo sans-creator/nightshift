@@ -35,19 +35,19 @@ function remainingCalls(ctx: RunContext): number {
   return ctx.config.MAX_TIRION_CALLS_PER_RUN - used;
 }
 
-function tirionBlocked(ctx: RunContext): string | undefined {
+export function tirionBlocked(ctx: RunContext): string | undefined {
   if (ctx.flags.tirionDisabled) {
     return "Tirion is unavailable for the rest of the night (rate limit or spent budget).";
   }
   return remainingCalls(ctx) <= 0 ? "The night's Tirion call budget is spent." : undefined;
 }
 
-function fixOptions(ctx: RunContext, item: Item, output: string): FixOptions {
+function fixOptions(ctx: RunContext, item: Item, output: string, prompt?: string): FixOptions {
   return {
     ...itemFields(item),
     runId: ctx.runId,
     repoPath: ctx.config.TARGET_REPO_PATH,
-    prompt: buildFixPrompt({ ...itemFields(item), testOutput: output }),
+    prompt: prompt ?? buildFixPrompt({ ...itemFields(item), testOutput: output }),
     timeoutSec: ctx.config.TIRION_TIMEOUT_SEC,
     callsRemaining: remainingCalls(ctx),
   };
@@ -75,18 +75,19 @@ async function reportTirion(
 }
 
 /** Persists the session id BEFORE calling Tirion, then starts or resumes that session. */
-async function callTirion(
+export async function callTirion(
   ctx: RunContext,
   item: Item,
   output: string,
   attempt: number,
+  prompt?: string,
 ): Promise<TirionResult> {
   const resume = item.tirionSessionId !== undefined;
   const sessionId = sessionIdFor(ctx.runId, item.pkg, item.from, item.to);
   await transition(ctx, (state) => recordTirionSession(state, item.pkg, sessionId));
   const type = resume && attempt === 1 ? "tirion_session_resumed" : "tirion_fix_started";
   await report(ctx, "upgrader", type, { ...itemFields(item), attempt, sessionId });
-  const options = fixOptions(ctx, item, output);
+  const options = fixOptions(ctx, item, output, prompt);
   const result = await (resume ? ctx.tools.resumeFix(options) : ctx.tools.startFix(options));
   await reportTirion(ctx, item, result, attempt);
   if (isTerminalForRun(result.reason)) {
@@ -95,7 +96,7 @@ async function callTirion(
   return result;
 }
 
-async function reportTests(ctx: RunContext, item: Item, check: Check, attempt: number): Promise<void> {
+export async function reportTests(ctx: RunContext, item: Item, check: Check, attempt: number): Promise<void> {
   const type = check.ok ? "tests_passed" : "tests_failed";
   const message = check.ok ? undefined : `[${check.failure}] ${check.output.slice(-950)}`;
   await report(ctx, "upgrader", type, {
@@ -120,20 +121,20 @@ type Outcome =
   | { kind: "checked"; check: Check };
 
 /** Files with uncommitted changes; empty when git cannot say. */
-async function changedNow(ctx: RunContext): Promise<string[]> {
+export async function changedNow(ctx: RunContext): Promise<string[]> {
   const result = await ctx.tools.changedFiles(ctx.config.TARGET_REPO_PATH, GIT_LIMITS);
   return result.ok ? result.files : [];
 }
 
 /** The reason to reject the candidate when Tirion touched the tests, else undefined. */
-async function touchedTests(ctx: RunContext, before: string[]): Promise<string | undefined> {
+export async function touchedTests(ctx: RunContext, before: string[]): Promise<string | undefined> {
   const dirs = await ctx.tools.readScanDirs(ctx.config.TARGET_REPO_PATH);
   const files = testsTouched(before, await changedNow(ctx), dirs.tests);
   return files.length === 0 ? undefined : `Tirion modified tests: ${files.join(", ")}`;
 }
 
 /** The target's working tree as it is now; undefined when git cannot say. */
-async function snapshot(ctx: RunContext): Promise<string | undefined> {
+export async function snapshot(ctx: RunContext): Promise<string | undefined> {
   const result = await ctx.tools.treeSnapshot(ctx.config.TARGET_REPO_PATH, GIT_LIMITS);
   return result.ok ? result.snapshot : undefined;
 }
@@ -283,7 +284,7 @@ async function definedScripts(ctx: RunContext, item: Item): Promise<string[] | u
  * After a Tirion repair: when the sources no longer import the package, remove it, re-verify and
  * retitle the PR. Returns a reason to give the item up, else undefined.
  */
-async function pruneUnused(ctx: RunContext, item: Item, scripts: readonly string[]): Promise<string | undefined> {
+export async function pruneUnused(ctx: RunContext, item: Item, scripts: readonly string[]): Promise<string | undefined> {
   const repo = ctx.config.TARGET_REPO_PATH;
   const dirs = await ctx.tools.readScanDirs(repo);
   if (await ctx.tools.packageInUse(repo, item.pkg, [...dirs.sources, ...dirs.tests])) {
