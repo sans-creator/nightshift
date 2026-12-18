@@ -70,6 +70,21 @@
   with the SAME id ns-night-2026-12-18-b0570709-glob-8.1.0-15.0.8 -> finished, target on main.
   Gap: the Tirion child survives the parent's death (own process group) -> orphan.
 
+## 18 Dec afternoon
+- Hackathon rules read (deadline 23 Dec 11:59 PM IST; 6h unattended log; LICENSE; video;
+  feedback form). Night window + patrol + Tirion review of every passing upgrade added.
+- Window test (0.2h, kill -9 during patrol wait): end time kept, no cycle repeated,
+  `resumed` event with message, process exits right after job_finished, glob diagnosis
+  remembered in data/diagnoses.json (keep this file across nights; do not archive it).
+- Sonar gate FAILED on main at 58ba6c2: 6x S8786 (ReDoS-prone regex), 1x S2871 -> Tirion fixing.
+- Second target: fork sans-creator/node-express-boilerplate at /root/express-boilerplate
+  (39 outdated, 26 major). MongoDB 8.0.40 local: bindIp 127.0.0.1, auth on, least-privilege
+  user scoped to node-boilerplate-test; creds in /root/.secrets/mongodb.env (600, no repo).
+  Fork .env (600, gitignored). 113 tests green with npm. Fork main lint FAILS (7 prettier
+  errors in src/middlewares/auth.js) -> must be green before a night. Husky pre-commit runs
+  `yarn lint-staged`. Sonar: project auto-imported (Automatic Analysis turned OFF),
+  staging project created, SONAR_TOKEN secret set on the fork.
+
 ## SonarQube Cloud FREE PLAN LIMIT (verified 18 Dec)
 - Non-main branch data is refused: "Organization is not allowed to access data from
   non main branches." Branches are scanned (CE task SUCCESS) but project_branches shows
