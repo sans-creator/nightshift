@@ -40,6 +40,7 @@ const allTypes: NightEvent[] = [
   at(ts, { type: "resumed", message: "Resuming from item 7/23", index: 7, total: 23 }),
   at(ts, { type: "job_finished" }),
   at(ts, { type: "heartbeat" }),
+  at(ts, { type: "baseline_failed", branch: "master", message: "master is red before any upgrade: x" }),
   at(ts, { type: "tirion_review_done", ...axios, outcome: "no-change", note: "Nothing to change.", costUsd: 0.1 }),
   at(ts, { type: "patrol_cycle_started", cycle: 1 }),
   at(ts, { type: "patrol_cycle_done", cycle: 1, queued: 2, message: "queued 2" }),

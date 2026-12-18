@@ -31,6 +31,8 @@ const runStateSchema = z.object({
   startedAt: z.string(),
   /** Random per created run, so a second run on the same date gets fresh Tirion sessions. */
   instanceId: z.string().min(1).optional(),
+  /** Set when the base branch failed verification before any upgrade; the night then ends. */
+  baselineFailed: z.object({ branch: z.string(), reason: z.string(), at: z.string() }).optional(),
   /** Patrol cycles finished so far and when the next one is due; survives a crash-resume. */
   patrol: z
     .object({
@@ -147,6 +149,10 @@ export function withQueue(state: RunState, queue: readonly QueueItem[]): RunStat
 /** Patrol: newer versions are appended after the existing items, which stay as they are. */
 export function appendQueue(state: RunState, queue: readonly QueueItem[]): RunState {
   return { ...state, items: [...state.items, ...queue.map(toItem)] };
+}
+
+export function setBaselineFailed(state: RunState, failed: { branch: string; reason: string; at: string }): Transition {
+  return { ok: true, state: { ...state, baselineFailed: failed } };
 }
 
 export function setPatrol(state: RunState, patrol: NonNullable<RunState["patrol"]>): Transition {

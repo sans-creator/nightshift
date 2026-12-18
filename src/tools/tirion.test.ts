@@ -299,9 +299,9 @@ describe("provider-stream retry", () => {
     expect(result).toMatchObject({ ok: true, callsUsed: 2, estimatedUsd: 1.012 });
   });
 
-  it("stops retrying when the call allowance runs out", async () => {
-    const result = await startFix(options({ executable: fakeTirion([dropped]), callsRemaining: 2, sleep: async () => {} }));
-    expect(result).toMatchObject({ reason: "provider-stream", callsUsed: 2 });
+  it("retries a dropped stream even with one call left: retries never spend budget", async () => {
+    const result = await startFix(options({ executable: fakeTirion([dropped, okRun]), callsRemaining: 1, sleep: async () => {} }));
+    expect(result).toMatchObject({ ok: true, callsUsed: 2 });
     expect(calls()).toHaveLength(2);
   });
 

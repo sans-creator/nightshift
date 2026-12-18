@@ -1,6 +1,7 @@
-import { saveState, skipItem, withQueue, type QueueItem, type RunState } from "../state/state.js";
+import { saveState, setBaselineFailed, skipItem, withQueue, type QueueItem, type RunState } from "../state/state.js";
 import { classifyBump, pinnedVersion, type Bump, type OutdatedPackage } from "../tools/npm.js";
-import { NPM_LIMITS, type RunContext } from "./context.js";
+import { baselineProblem } from "./baseline.js";
+import { NPM_LIMITS, transition, type RunContext } from "./context.js";
 import { report } from "./reporter.js";
 
 const BUMP_ORDER: Record<Bump, number> = { patch: 0, minor: 1, major: 2 };
@@ -19,7 +20,14 @@ export async function runScout(ctx: RunContext, maxItems = ctx.config.MAX_ITEMS_
   if (!excludes.ok) {
     throw new Error(`scout: could not update the target's .git/info/exclude: ${excludes.message}`);
   }
-  if (ctx.holder.state.items.length > 0) {
+  if (ctx.holder.state.items.length > 0 || ctx.holder.state.baselineFailed !== undefined) {
+    return;
+  }
+  const problem = await baselineProblem(ctx);
+  if (problem !== undefined) {
+    const failed = { branch: ctx.baseBranch, reason: problem, at: ctx.now().toISOString() };
+    await transition(ctx, (state) => setBaselineFailed(state, failed));
+    await report(ctx, "scout", "baseline_failed", { branch: ctx.baseBranch, message: problem });
     return;
   }
   const result = await ctx.tools.outdated(ctx.config.TARGET_REPO_PATH, NPM_LIMITS);

@@ -6,7 +6,7 @@ import {
   FileDurableRunStore,
 } from "@future-agi/omega-core";
 import { buildCrew, releaseInDoubtSteps, type Night as CrewParts } from "./agents/crew.js";
-import { realTools, type RunContext, type Tools } from "./agents/context.js";
+import { GIT_LIMITS, realTools, type RunContext, type Tools } from "./agents/context.js";
 import { resumeMessage } from "./agents/patrol.js";
 import { reapOrphans } from "./agents/orphans.js";
 import { report } from "./agents/reporter.js";
@@ -46,15 +46,29 @@ export async function resolveRunId(dataDir: string, now: Date): Promise<string> 
   return `night-${now.toISOString().slice(0, 10)}`;
 }
 
+/** TARGET_BASE_BRANCH, else the remote default branch; never a guess. */
+export async function resolveBaseBranch(config: Config, tools: Tools, ): Promise<string> {
+  if (config.TARGET_BASE_BRANCH !== undefined) {
+    return config.TARGET_BASE_BRANCH;
+  }
+  const found = await tools.detectBaseBranch(config.TARGET_REPO_PATH, GIT_LIMITS);
+  if (!found.ok) {
+    throw new Error("could not detect the base branch from origin/HEAD; set TARGET_BASE_BRANCH");
+  }
+  return found.branch;
+}
+
 /** Wires state, Omega crew, a FILE-backed durable store and a worker that outlives the queue. */
 export async function buildNight(options: NightOptions): Promise<NightProcess> {
   const { config, dataDir = DATA_DIR } = options;
   const now = options.now ?? (() => new Date());
   const runId = await resolveRunId(dataDir, now());
   const state = await loadOrCreate(runId, dataDir, now());
+  const baseBranch = await resolveBaseBranch(config, options.tools ?? realTools);
   const ctx: RunContext = {
     config,
     runId,
+    baseBranch,
     dataDir,
     eventsPath: join(dataDir, "events.jsonl"),
     tools: options.tools ?? realTools,

@@ -10,6 +10,7 @@ import { cardText } from "../lib/text";
 export default function Page() {
   const summary = loadSummary();
   const { needs, opened, waiting, other } = sections(summary.items);
+  const blockers = summary.blockers ?? [];
   const target = repoUrl(summary.night.targetRepo);
   const ratings = baselineRatings(summary);
   return (
@@ -30,8 +31,15 @@ export default function Page() {
         <p className="muted small">{costLine(summary)}</p>
       </section>
       <section aria-labelledby="needs">
-        <h2 id="needs">Needs you ({needs.length})</h2>
-        {needs.length === 0 ? <p>Nothing needs you this morning.</p> : null}
+        <h2 id="needs">Needs you ({needs.length + blockers.length})</h2>
+        {needs.length + blockers.length === 0 ? <p>Nothing needs you this morning.</p> : null}
+        {blockers.map((blocker) => (
+          <article key={blocker.kind} className="card attention">
+            <h3>{blocker.title}</h3>
+            <p className="reason">{blocker.reason}</p>
+            <p><strong>Decide:</strong> {blocker.decision}</p>
+          </article>
+        ))}
         {needs.map((item) => {
           const text = cardText(item);
           return (

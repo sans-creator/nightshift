@@ -73,6 +73,18 @@ export async function changedFiles(cwd: string, limits: Limits): Promise<Changed
   return status.ok ? { ...status, files: porcelainPaths(status.stdout) } : status;
 }
 
+export type BaseBranchResult = (RunOk & { branch: string }) | RunFailure;
+
+/** The remote default branch, from `git symbolic-ref refs/remotes/origin/HEAD`. */
+export async function detectBaseBranch(cwd: string, limits: Limits): Promise<BaseBranchResult> {
+  const result = await git(cwd, ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], limits);
+  if (!result.ok) {
+    return result;
+  }
+  const branch = result.stdout.trim().replace(/^origin\//, "");
+  return branch === "" ? { ok: false, reason: "nonzero-exit", exitCode: 0, stdout: result.stdout, stderr: "origin/HEAD names no branch", durationMs: result.durationMs, truncated: false } : { ...result, branch };
+}
+
 export type SnapshotResult = (RunOk & { snapshot: string }) | RunFailure;
 
 /** A fingerprint of the working tree (status plus diff against HEAD), to detect whether files changed. */
@@ -164,7 +176,8 @@ export async function commitAll(
   if (!added.ok) {
     return added;
   }
-  return git(cwd, ["commit", "-m", message], limits);
+  // HUSKY=0 keeps a developer's git hooks (husky, lint-staged) out of nightshift's commits; never --no-verify.
+  return runCommand("git", ["commit", "-m", message], { cwd, env: { HUSKY: "0" }, ...limits });
 }
 
 /** A discard, not a write to any branch: allowed on main/master so crash recovery can reset. */

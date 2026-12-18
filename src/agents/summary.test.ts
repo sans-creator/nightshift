@@ -275,3 +275,14 @@ describe("regex-free failure picking stays fast and exact", () => {
     expect(q("none outdated")).toBe(1);
   });
 });
+
+describe("baseline blocker", () => {
+  it("is the first Needs-you item and counts in the hero", () => {
+    const s = { ...state([]), baselineFailed: { branch: "master", reason: "master is red before any upgrade: x", at: "2026-12-18T22:00:00Z" } };
+    const summary = buildSummary([at("2026-12-18T22:00:00Z", { type: "baseline_failed", branch: "master", message: "master is red before any upgrade: x" })], s);
+    expect(summary.blockers).toMatchObject([{ kind: "baseline_failed", title: "master is red before any upgrade", reason: "master is red before any upgrade: x" }]);
+    expect(summary.hero.needsYou).toBe(1);
+    expect(summary.timeline[0]?.label).toBe("Baseline check failed: master is red before any upgrade: x");
+    expect(buildSummary([], state([])).blockers).toBeUndefined();
+  });
+});

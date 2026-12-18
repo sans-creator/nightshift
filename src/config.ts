@@ -32,6 +32,8 @@ const configSchema = z.object({
   SONAR_REGION: z.string().min(1),
   SONAR_PROJECT_KEY: z.string().min(1),
   TARGET_SONAR_PROJECT_KEY: z.string().min(1),
+  /** Branch upgrades start from and PRs target; detected from origin/HEAD when unset. */
+  TARGET_BASE_BRANCH: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._/-]*$/, "must be a plain branch name").optional(),
   /** Most packages queued per night; the default is effectively all of them. */
   MAX_ITEMS_PER_RUN: positiveInt.default(50),
   /** Candidates are scanned as the MAIN branch of this project (Free plan has no branch data). */

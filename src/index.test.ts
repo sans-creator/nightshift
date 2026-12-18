@@ -322,3 +322,16 @@ describe("recovery events and exit after the night", () => {
     await expect(waiting).resolves.toBeUndefined();
   });
 });
+
+describe("base branch", () => {
+  it("uses TARGET_BASE_BRANCH when set, else detects origin/HEAD, else fails loudly", async () => {
+    const set = await buildNight(options({ TARGET_BASE_BRANCH: "develop" }));
+    expect(set.ctx.baseBranch).toBe("develop");
+    const detecting = options();
+    detecting.tools.detectBaseBranch.mockResolvedValue({ ok: true, stdout: "", stderr: "", durationMs: 1, truncated: false, branch: "master" });
+    expect((await buildNight(detecting)).ctx.baseBranch).toBe("master");
+    const broken = options();
+    broken.tools.detectBaseBranch.mockResolvedValue({ ok: false, reason: "nonzero-exit", exitCode: 1, stdout: "", stderr: "", durationMs: 1, truncated: false });
+    await expect(buildNight(broken)).rejects.toThrow(/TARGET_BASE_BRANCH/);
+  });
+});

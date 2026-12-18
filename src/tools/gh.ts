@@ -7,7 +7,7 @@ export interface PullRequestInput {
   branch: string;
   title: string;
   body: string;
-  base?: string;
+  base: string;
 }
 
 export type PullRequestResult = { ok: true; url: string } | RunFailure;
@@ -31,12 +31,12 @@ function safeJson(text: string): unknown {
 /** The URL of an OPEN PR from `branch`, if any. A gh failure is a failure, never "no PR". */
 export async function findOpenPullRequest(
   cwd: string,
-  input: { repoSlug: string; branch: string },
+  input: { repoSlug: string; branch: string; base: string },
   limits: Limits,
 ): Promise<OpenPrLookup> {
   const result = await runCommand(
     "gh",
-    ["pr", "list", "--repo", input.repoSlug, "--head", input.branch, "--state", "open", "--json", "url"],
+    ["pr", "list", "--repo", input.repoSlug, "--head", input.branch, "--base", input.base, "--state", "open", "--json", "url"],
     { cwd, ...limits },
   );
   if (!result.ok) {
@@ -65,7 +65,7 @@ export async function openPullRequest(
       "--head",
       input.branch,
       "--base",
-      input.base ?? "main",
+      input.base,
       "--title",
       input.title,
       "--body",

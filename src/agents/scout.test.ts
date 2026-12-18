@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { buildQueue, runScout } from "./scout.js";
-import { makeHarness, type Harness } from "./test-support.js";
+import { failed, makeHarness, ok, type Harness } from "./test-support.js";
 
 let h: Harness;
 afterEach(() => h?.cleanup());
@@ -116,5 +116,54 @@ describe("pinned versions", () => {
     h.tools.readPinned.mockResolvedValue({ ok: false, reason: "manifest-unreadable", message: "x" });
     await runScout(h.ctx);
     expect(h.ctx.holder.state.items).toHaveLength(3);
+  });
+});
+
+describe("baseline preflight", () => {
+  it("runs build, lint and test on the base branch before any package, and proceeds when green", async () => {
+    h = await makeHarness([]);
+    h.ctx.baseBranch = "master";
+    await runScout(h.ctx);
+    expect(h.tools.checkout).toHaveBeenCalledWith("/target", "master", expect.anything());
+    expect(h.tools.runScript.mock.calls.map((call) => call[1])).toEqual(["build", "lint", "test"]);
+    expect(h.tools.outdated).toHaveBeenCalled();
+    expect(h.ctx.holder.state.baselineFailed).toBeUndefined();
+  });
+
+  it("ends the night with baseline_failed and an honest reason when the base is red", async () => {
+    h = await makeHarness([]);
+    h.ctx.baseBranch = "master";
+    h.tools.runScript.mockImplementation(async (_r, script) =>
+      script === "test" ? { ...failed, stdout: "MongooseError: connect ECONNREFUSED 127.0.0.1:27017" } : ok,
+    );
+    await runScout(h.ctx);
+    expect(h.tools.outdated).not.toHaveBeenCalled();
+    expect(h.ctx.holder.state.items).toEqual([]);
+    const reason = "master is red before any upgrade: MongooseError: connect ECONNREFUSED 127.0.0.1:27017";
+    expect(h.events()).toMatchObject([{ type: "baseline_failed", branch: "master", message: reason }]);
+    expect(h.ctx.holder.state.baselineFailed).toMatchObject({ branch: "master", reason });
+    await runScout(h.ctx); // a replay does not repeat the event
+    expect(h.events()).toHaveLength(1);
+  });
+
+  it("reports a failed install or an unreadable package.json as red, and throws if checkout fails", async () => {
+    h = await makeHarness([]);
+    h.tools.install.mockResolvedValue({ ...failed, stdout: "", stderr: "npm ERR! network" });
+    await runScout(h.ctx);
+    expect(h.ctx.holder.state.baselineFailed?.reason).toContain("main is red before any upgrade: install failed (install-failed): npm ERR! network");
+    h.cleanup();
+    h = await makeHarness([]);
+    h.tools.install.mockResolvedValue({ ...failed, stdout: "", stderr: "" });
+    await runScout(h.ctx);
+    expect(h.ctx.holder.state.baselineFailed?.reason).toContain("(no output)");
+    h.cleanup();
+    h = await makeHarness([]);
+    h.tools.readScripts.mockResolvedValue({ ok: false, reason: "manifest-unreadable", message: "ENOENT" });
+    await runScout(h.ctx);
+    expect(h.ctx.holder.state.baselineFailed?.reason).toContain("could not read package.json: ENOENT");
+    h.cleanup();
+    h = await makeHarness([]);
+    h.tools.checkout.mockResolvedValue(failed);
+    await expect(runScout(h.ctx)).rejects.toThrow(/could not check out main/);
   });
 });

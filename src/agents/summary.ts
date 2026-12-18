@@ -65,6 +65,8 @@ export const summarySchema = z.object({
     costUsd: z.number(),
   }),
   items: z.array(itemSummary),
+  /** Things that stopped the night before any package: shown first under "Needs you". */
+  blockers: z.array(z.object({ kind: z.literal("baseline_failed"), title: z.string(), reason: z.string(), decision: z.string() })).optional(),
   timeline: z.array(
     z.object({ ts: z.string(), lane, type: z.string(), pkg: z.string().optional(), label: z.string() }),
   ),
@@ -208,9 +210,11 @@ const LINE_START = /^[A-Z0-9●>$[(]/;
  */
 export function firstFailureLine(events: readonly NightEvent[]): string | undefined {
   const message = events.find((event) => event.type === "tests_failed")?.message;
-  if (message === undefined) {
-    return undefined;
-  }
+  return message === undefined ? undefined : failureLineOf(message);
+}
+
+/** The meaningful line of one failure message or log. */
+export function failureLineOf(message: string): string | undefined {
   const text = message.replace(/^\[[a-z-]+\]\s*/, "");
   const lines = text.split("\n").map((line) => line.trim());
   for (const matches of FAILURE_PICKS) {
@@ -221,6 +225,15 @@ export function firstFailureLine(events: readonly NightEvent[]): string | undefi
   }
   const line = text.split("\n").map((entry) => entry.trim()).find((entry) => LINE_START.test(entry) && !entry.startsWith("$ "));
   return line?.slice(0, 200);
+}
+
+function baselineBlocker(failed: { branch: string; reason: string }): NonNullable<Summary["blockers"]>[number] {
+  return {
+    kind: "baseline_failed",
+    title: `${failed.branch} is red before any upgrade`,
+    reason: failed.reason,
+    decision: `Nothing was upgraded. Fix ${failed.branch} (or the service its tests need), then run the night again.`,
+  };
 }
 
 function statusOf(item: Item): ItemSummary["status"] {
@@ -280,6 +293,7 @@ const LABELS: { [K in NightEvent["type"]]: (event: OfType<K>) => string } = {
   item_failed: (e) => `Failed ${e.pkg}: ${e.message}`,
   resumed: (e) => e.message,
   job_finished: () => "Night finished",
+  baseline_failed: (e) => `Baseline check failed: ${e.message}`,
   heartbeat: () => "Heartbeat",
   tirion_unavailable: (e) => `Tirion unavailable: ${e.reason}`,
   package_unclassified: (e) => `${e.pkg} not classified: ${e.message}`,
@@ -344,6 +358,7 @@ export function buildSummary(allEvents: readonly NightEvent[], state: RunState, 
   const finished = last(events, "job_finished");
   const startedAt = events[0]?.ts ?? state.startedAt;
   const endedAt = finished?.ts ?? events.at(-1)?.ts ?? startedAt;
+  const blockers = state.baselineFailed === undefined ? [] : [baselineBlocker(state.baselineFailed)];
   const prs = items.filter((item) => item.status === "pr_opened");
   const alreadyOpen = items.filter((item) => item.reason?.startsWith("PR already open") === true);
   const outdatedBefore = outdatedOf(events, items.length);
@@ -369,11 +384,12 @@ export function buildSummary(allEvents: readonly NightEvent[], state: RunState, 
       fixedByTirion: prs.filter((item) => item.fixedByTirion).length,
       rolledBack: items.filter((item) => item.rolledBack).length,
       skipped: items.filter((item) => item.status === "skipped" && !item.rolledBack).length,
-      needsYou: items.filter((item) => item.needsYou).length,
+      needsYou: items.filter((item) => item.needsYou).length + blockers.length,
       tirionCalls: sum(state.items.map((item) => item.tirionCallsUsed)),
       costUsd: sum(events.map((event) => event.costUsd)),
     },
     items,
+    ...(blockers.length === 0 ? {} : { blockers }),
     timeline: events.map((event) => ({
       ts: event.ts,
       lane: event.agent,

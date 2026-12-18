@@ -395,8 +395,9 @@ function spawnOnce(options: FixOptions, sessionId: string, resume: boolean): Pro
   });
 }
 
-function shouldRetry(result: TirionResult, retries: number, options: FixOptions, used: number): boolean {
-  return result.reason === "provider-stream" && retries < MAX_PROVIDER_RETRIES && used < options.callsRemaining;
+/** Retries of a dropped stream are part of one call: they never spend an attempt or budget. */
+function shouldRetry(result: TirionResult, retries: number): boolean {
+  return result.reason === "provider-stream" && retries < MAX_PROVIDER_RETRIES;
 }
 
 /** Retries only dropped provider streams, always resuming the same session. */
@@ -414,7 +415,7 @@ async function execute(options: FixOptions, resumeFirst: boolean): Promise<Tirio
     used += 1;
     const result = toResult(run, sessionId);
     cost = { usd: cost.usd + result.estimatedUsd, covered: cost.covered + result.subscriptionCoveredUsd };
-    if (!shouldRetry(result, retries, options, used)) {
+    if (!shouldRetry(result, retries)) {
       return {
         ...result,
         estimatedUsd: cost.usd,

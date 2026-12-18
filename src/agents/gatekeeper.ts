@@ -162,6 +162,7 @@ async function openPr(ctx: RunContext, item: Item, diffs: MetricDiff[], fixed: s
     {
       repoSlug: ctx.config.TARGET_REPO_SLUG,
       branch,
+      base: ctx.baseBranch,
       title,
       body: pullRequestBody(item, diffs, ctx.flags.tirionSummary, ctx.flags.prNote, fixed, ctx.flags.review, ctx.flags.repaired),
     },

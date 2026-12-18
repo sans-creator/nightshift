@@ -248,7 +248,7 @@ describe("runUpgrader", () => {
     await runUpgrader(h.ctx);
     expect(h.tools.findOpenPullRequest).toHaveBeenCalledWith(
       "/target",
-      { repoSlug: "sans-creator/orders-api", branch: "nightshift/axios-1.7.9" },
+      { repoSlug: "sans-creator/orders-api", branch: "nightshift/axios-1.7.9", base: "main" },
       expect.anything(),
     );
     expect(item().status).toBe("skipped");
@@ -521,6 +521,26 @@ describe("runUpgrader", () => {
     await runUpgrader(h.ctx);
     expect(item().reason).toContain("made no changes");
     expect(existsSync(join(h.dir, "diagnoses.json"))).toBe(false);
+  });
+
+  it("branches from the configured base, looks for open PRs against it and rolls back to it", async () => {
+    h = await makeHarness();
+    h.ctx.baseBranch = "master";
+    h.tools.runScript.mockImplementation(async (_r, script) => (script === "test" ? failed : ok));
+    h.tools.treeSnapshot.mockResolvedValue({ ...ok, snapshot: "same" });
+    await runUpgrader(h.ctx);
+    expect(h.tools.createBranch).toHaveBeenCalledWith("/target", "nightshift/axios-1.7.9", "master", expect.anything());
+    expect(h.tools.findOpenPullRequest).toHaveBeenCalledWith("/target", expect.objectContaining({ base: "master" }), expect.anything());
+    expect(h.tools.checkout).toHaveBeenCalledWith("/target", "master", expect.anything());
+  });
+
+  it("counts a Tirion call once, however many stream retries it took", async () => {
+    h = await makeHarness();
+    failTestsOnce();
+    h.tools.startFix.mockResolvedValue({ ...tirionOk(), callsUsed: 3 });
+    await runUpgrader(h.ctx);
+    expect(item().tirionCallsUsed).toBe(1);
+    expect(h.events().filter((e) => e.type === "tirion_fix_started")).toHaveLength(1);
   });
 
   it("does nothing when no item is left", async () => {

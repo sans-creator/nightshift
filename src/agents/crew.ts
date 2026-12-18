@@ -189,7 +189,9 @@ export function buildCrew(ctx: RunContext): Night {
     }
     const { crew } = built;
     await drainQueue(ctx, crew);
-    await runPatrolWindow(ctx, (cycle) => patrolCycle(ctx, crew, cycle));
+    if (ctx.holder.state.baselineFailed === undefined) {
+      await runPatrolWindow(ctx, (cycle) => patrolCycle(ctx, crew, cycle));
+    }
     await returnToMain(ctx);
     return finishJob(ctx);
   };

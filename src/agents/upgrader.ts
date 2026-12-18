@@ -8,7 +8,6 @@ import {
   type TirionResult,
 } from "../tools/tirion.js";
 import {
-  BASE_BRANCH,
   GIT_LIMITS,
   INSTALL_LIMITS,
   NETWORK_GIT_LIMITS,
@@ -251,7 +250,7 @@ async function giveUp(ctx: RunContext, item: Item, kind: "skip" | "fail", reason
 async function prepareBranch(ctx: RunContext, item: Item): Promise<string | undefined> {
   const repo = ctx.config.TARGET_REPO_PATH;
   const { tools } = ctx;
-  const branch = await tools.createBranch(repo, branchFor(item), BASE_BRANCH, GIT_LIMITS);
+  const branch = await tools.createBranch(repo, branchFor(item), ctx.baseBranch, GIT_LIMITS);
   if (!branch.ok) {
     return `Could not create the upgrade branch ${branchFor(item)}.`;
   }
@@ -281,7 +280,7 @@ async function begin(ctx: RunContext, item: Item): Promise<Item> {
 async function openPrReason(ctx: RunContext, item: Item): Promise<string | undefined> {
   const found = await ctx.tools.findOpenPullRequest(
     ctx.config.TARGET_REPO_PATH,
-    { repoSlug: ctx.config.TARGET_REPO_SLUG, branch: branchFor(item) },
+    { repoSlug: ctx.config.TARGET_REPO_SLUG, branch: branchFor(item), base: ctx.baseBranch },
     NETWORK_GIT_LIMITS,
   );
   if (!found.ok) {

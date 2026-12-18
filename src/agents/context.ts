@@ -13,6 +13,7 @@ import {
   deleteRemoteBranch,
   push,
   resetHard,
+  detectBaseBranch,
   treeSnapshot,
   changedFiles,
 } from "../tools/git.js";
@@ -34,7 +35,6 @@ export const COVERAGE_LIMITS = { timeoutMs: 20 * 60_000 };
 export const SCANNER_LIMITS = { timeoutMs: 20 * 60_000 };
 export const SONAR_WAIT_MS = 30 * 60_000;
 export const SONAR_POLL_MS = 15_000;
-export const BASE_BRANCH = "main";
 
 /** Every external effect the agents use, so tests can replace them. */
 export interface Tools {
@@ -42,6 +42,7 @@ export interface Tools {
   createBranch: typeof createBranch;
   checkout: typeof checkout;
   resetHard: typeof resetHard;
+  detectBaseBranch: typeof detectBaseBranch;
   deleteBranch: typeof deleteBranch;
   deleteRemoteBranch: typeof deleteRemoteBranch;
   push: typeof push;
@@ -74,6 +75,7 @@ export const realTools: Tools = {
   createBranch,
   checkout,
   resetHard,
+  detectBaseBranch,
   deleteBranch,
   deleteRemoteBranch,
   push,
@@ -104,6 +106,8 @@ export const realTools: Tools = {
 export interface RunContext {
   config: Config;
   runId: string;
+  /** The target's base branch (config or detected); every reset, branch and PR base uses it. */
+  baseBranch: string;
   dataDir: string;
   eventsPath: string;
   tools: Tools;

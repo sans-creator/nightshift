@@ -125,8 +125,13 @@ TARGET_REPO_PATH  TARGET_REPO_SLUG  SONAR_TOKEN  SONAR_ORG  SONAR_REGION
 SONAR_PROJECT_KEY  TARGET_SONAR_PROJECT_KEY  STAGING_SONAR_PROJECT_KEY
 TIRION_TIMEOUT_SEC  MAX_TIRION_CALLS_PER_RUN  MAX_TIRION_ATTEMPTS_PER_PKG
 RUN_BUDGET_USD  HEARTBEAT_INTERVAL_SEC  OMEGA_STORE_KEY  WORKER_IDLE_TIMEOUT_SEC
-optional: COVERAGE_TOLERANCE_PCT  MAX_ITEMS_PER_RUN  OMEGA_HOME
+optional: COVERAGE_TOLERANCE_PCT  MAX_ITEMS_PER_RUN  OMEGA_HOME  TARGET_BASE_BRANCH
 ```
+
+`TARGET_BASE_BRANCH` defaults to the remote default branch (`git symbolic-ref refs/remotes/origin/HEAD`).
+Before any upgrade the base branch must pass the target's own build, lint and test; if it is red the
+night ends with a `baseline_failed` event. Nightshift commits in the target run with `HUSKY=0`, so a
+developer's git hooks (husky, lint-staged) never gate them. `--no-verify` is never used.
 
 ```sh
 pnpm install

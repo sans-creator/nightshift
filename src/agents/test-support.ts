@@ -103,6 +103,7 @@ export function makeTools(): MockTools {
     createBranch: git(),
     checkout: git(),
     resetHard: git(),
+    detectBaseBranch: vi.fn().mockResolvedValue({ ...ok, branch: "main" }),
     deleteBranch: git(),
     deleteRemoteBranch: git(),
     push: git(),
@@ -151,6 +152,7 @@ export async function makeHarness(queue: readonly QueueItem[] = [AXIOS]): Promis
   const ctx: RunContext = {
     config: CONFIG,
     runId: "night-1",
+    baseBranch: "main",
     dataDir: dir,
     eventsPath,
     tools,

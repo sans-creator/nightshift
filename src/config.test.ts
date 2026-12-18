@@ -71,3 +71,11 @@ describe("loadConfig", () => {
     expect(() => loadConfig(env)).toThrow(/TIRION_TIMEOUT_SEC[\s\S]*RUN_BUDGET_USD/);
   });
 });
+
+describe("TARGET_BASE_BRANCH", () => {
+  it("is optional and must be a plain branch name", () => {
+    expect(loadConfig(valid).TARGET_BASE_BRANCH).toBeUndefined();
+    expect(loadConfig({ ...valid, TARGET_BASE_BRANCH: "release/1.x" }).TARGET_BASE_BRANCH).toBe("release/1.x");
+    expect(() => loadConfig({ ...valid, TARGET_BASE_BRANCH: "--force" })).toThrow(/TARGET_BASE_BRANCH/);
+  });
+});

@@ -12,6 +12,7 @@ import {
   resetHard,
   treeSnapshot,
   changedFiles,
+  detectBaseBranch,
 } from "./git.js";
 
 vi.mock("./exec.js", () => ({ runCommand: vi.fn() }));
@@ -179,7 +180,30 @@ describe("createBranch / checkout", () => {
   });
 });
 
+describe("detectBaseBranch", () => {
+  it("reads origin/HEAD and strips the remote", async () => {
+    run.mockResolvedValue(ok("origin/master\n"));
+    expect(await detectBaseBranch("/r", limits)).toMatchObject({ ok: true, branch: "master" });
+    expect(calledArgs()).toEqual([["symbolic-ref", "--short", "refs/remotes/origin/HEAD"]]);
+  });
+
+  it("returns the git failure, and fails on an empty answer", async () => {
+    run.mockResolvedValue(fail({ stderr: "no origin/HEAD" }));
+    expect(await detectBaseBranch("/r", limits)).toMatchObject({ ok: false, stderr: "no origin/HEAD" });
+    run.mockResolvedValue(ok("\n"));
+    expect(await detectBaseBranch("/r", limits)).toMatchObject({ ok: false });
+  });
+});
+
 describe("commitAll", () => {
+  it("runs the commit with HUSKY=0 and never --no-verify", async () => {
+    onBranch("nightshift/x");
+    await commitAll("/r", "bump x", limits);
+    const commit = run.mock.calls.find(([, args]) => args[0] === "commit");
+    expect(commit?.[2]).toMatchObject({ cwd: "/r", env: { HUSKY: "0" } });
+    expect(commit?.[1]).not.toContain("--no-verify");
+  });
+
   it("stages and commits on a feature branch", async () => {
     onBranch("nightshift/x");
     expect(await commitAll("/r", "bump x", limits)).toMatchObject({ ok: true });

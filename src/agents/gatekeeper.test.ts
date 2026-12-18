@@ -83,6 +83,15 @@ describe("runGatekeeper", () => {
     expect(body).toContain("not reviewed by Tirion: budget");
   });
 
+  it("opens the PR against the configured base branch and returns to it", async () => {
+    await ready();
+    h.ctx.baseBranch = "master";
+    await runGatekeeper(h.ctx);
+    expect(h.tools.openPullRequest.mock.calls[0]?.[1]).toMatchObject({ base: "master" });
+    expect(h.tools.checkout).toHaveBeenCalledWith("/target", "master", expect.anything());
+    expect(h.tools.resetHard).toHaveBeenLastCalledWith("/target", "master", expect.anything());
+  });
+
   it("includes Tirion's session and a one-line summary in the PR body", async () => {
     await ready();
     h.ctx.holder.state = {

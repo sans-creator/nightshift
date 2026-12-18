@@ -4,7 +4,7 @@ import { findOpenPullRequest, openPullRequest } from "./gh.js";
 
 vi.mock("./exec.js", () => ({ runCommand: vi.fn() }));
 const run = vi.mocked(runCommand);
-const input = { repoSlug: "o/r", branch: "nightshift/x-1", title: "t", body: "b" };
+const input = { repoSlug: "o/r", branch: "nightshift/x-1", base: "main", title: "t", body: "b" };
 
 beforeEach(() => vi.resetAllMocks());
 
@@ -32,7 +32,7 @@ describe("openPullRequest", () => {
 });
 
 describe("findOpenPullRequest", () => {
-  const lookup = { repoSlug: "o/r", branch: "nightshift/x-1" };
+  const lookup = { repoSlug: "o/r", branch: "nightshift/x-1", base: "master" };
   const out = (stdout: string) => ({ ok: true as const, stdout, stderr: "", durationMs: 1, truncated: false });
 
   it("returns the url of an open PR and asks gh for open PRs of exactly that head", async () => {
@@ -40,7 +40,7 @@ describe("findOpenPullRequest", () => {
     expect(await findOpenPullRequest("/t", lookup, { timeoutMs: 1000 })).toEqual({ ok: true, url: "https://github.com/o/r/pull/3" });
     expect(run).toHaveBeenCalledWith(
       "gh",
-      ["pr", "list", "--repo", "o/r", "--head", "nightshift/x-1", "--state", "open", "--json", "url"],
+      ["pr", "list", "--repo", "o/r", "--head", "nightshift/x-1", "--base", "master", "--state", "open", "--json", "url"],
       { cwd: "/t", timeoutMs: 1000 },
     );
   });
