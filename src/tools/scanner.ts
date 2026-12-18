@@ -74,11 +74,19 @@ export interface ScanDirs {
   tests: string[];
 }
 
+function tidyDir(raw: string): string {
+  let dir = raw.trim();
+  if (dir.startsWith("./")) dir = dir.slice(2);
+  let end = dir.length;
+  while (end > 0 && dir.charAt(end - 1) === "/") end -= 1;
+  return dir.slice(0, end);
+}
+
 function dirList(value: string | undefined, fallback: string[]): string[] {
   if (value === undefined) {
     return fallback;
   }
-  const dirs = value.split(",").map((dir) => dir.trim().replace(/^\.\//, "").replace(/\/+$/, ""));
+  const dirs = value.split(",").map(tidyDir);
   return dirs.filter((dir) => dir !== "");
 }
 

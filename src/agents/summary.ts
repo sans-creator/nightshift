@@ -187,11 +187,16 @@ export function needsYou(status: ItemSummary["status"], reason: string | undefin
   return decisionFor(status, reason) !== undefined;
 }
 
-const FAILURE_PICKS: readonly RegExp[] = [
-  /^\s*(\w*Error: .+)$/m,
-  /^\s*(● .+)$/m,
-  /^\s*(FAIL \S+.*)$/m,
-  /^\s*(Oops!.*)$/m,
+function errorLine(line: string): boolean {
+  const at = line.indexOf("Error: ");
+  return at >= 0 && line.length > at + 7 && /^\w*$/.test(line.slice(0, at));
+}
+
+const FAILURE_PICKS: ReadonlyArray<(line: string) => boolean> = [
+  errorLine,
+  (line) => line.startsWith("● ") && line.length > 2,
+  (line) => line.startsWith("FAIL ") && line.length > 5 && !/\s/.test(line.charAt(5)),
+  (line) => line.startsWith("Oops!"),
 ];
 
 /** A fallback line must not be the tail of a word cut by log truncation. */
@@ -207,10 +212,11 @@ export function firstFailureLine(events: readonly NightEvent[]): string | undefi
     return undefined;
   }
   const text = message.replace(/^\[[a-z-]+\]\s*/, "");
-  for (const pattern of FAILURE_PICKS) {
-    const found = pattern.exec(text)?.[1];
+  const lines = text.split("\n").map((line) => line.trim());
+  for (const matches of FAILURE_PICKS) {
+    const found = lines.find(matches);
     if (found !== undefined) {
-      return found.trim().slice(0, 200);
+      return found.slice(0, 200);
     }
   }
   const line = text.split("\n").map((entry) => entry.trim()).find((entry) => LINE_START.test(entry) && !entry.startsWith("$ "));
@@ -308,8 +314,21 @@ function markersOf(events: readonly NightEvent[], heartbeatSec: number): Summary
 
 function outdatedOf(events: readonly NightEvent[], fallback: number): number {
   const message = last(events, "queue_built")?.message;
-  const found = message === undefined ? undefined : /(\d+) outdated/.exec(message)?.[1];
+  const found = message === undefined ? undefined : countBefore(message, " outdated");
   return found === undefined ? fallback : Number(found);
+}
+
+/** The run of digits directly before the first occurrence of `marker`, if any. */
+function countBefore(text: string, marker: string): string | undefined {
+  let from = 0;
+  for (;;) {
+    const at = text.indexOf(marker, from);
+    if (at < 0) return undefined;
+    let start = at;
+    while (start > 0 && text.charCodeAt(start - 1) >= 48 && text.charCodeAt(start - 1) <= 57) start -= 1;
+    if (start < at) return text.slice(start, at);
+    from = at + 1;
+  }
 }
 
 export interface SummaryOptions {

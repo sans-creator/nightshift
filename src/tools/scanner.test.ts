@@ -180,3 +180,12 @@ describe("scanCandidate", () => {
     expect(read.mock.calls.every(([path]) => !String(path).startsWith("/r/.scannerwork"))).toBe(true);
   });
 });
+
+describe("tidy dirs", () => {
+  it("strips ./ and trailing slashes quickly", async () => {
+    files({ "sonar-project.properties": `sonar.sources=./lib///, ${"/".repeat(50_000)}x/` });
+    const started = performance.now();
+    expect(await readScanDirs("/r")).toEqual({ sources: ["lib", `${"/".repeat(50_000)}x`], tests: ["test"] });
+    expect(performance.now() - started).toBeLessThan(50);
+  });
+});

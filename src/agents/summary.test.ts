@@ -257,3 +257,21 @@ describe("Tirion review and patrol in the summary", () => {
     expect(summary.items.map((i) => i.sonar?.verdict)).toEqual(["accepted", "rejected"]);
   });
 });
+
+describe("regex-free failure picking stays fast and exact", () => {
+  const fail = (message: string): NightEvent[] => [at("2026-12-18T22:00:00Z", { type: "tests_failed", ...pkg, agent: "upgrader", message })];
+  it("handles adversarial input quickly", () => {
+    for (const bad of ["Error".repeat(10_000), " ".repeat(50_000), "FAIL ".repeat(10_000), "1".repeat(50_000) + " outdat"]) {
+      const started = performance.now();
+      firstFailureLine(fail(`[tests-failed] ${bad}`));
+      buildSummary([at("2026-12-18T22:00:00Z", { type: "queue_built", count: 1, message: bad })], state([]));
+      expect(performance.now() - started).toBeLessThan(50);
+    }
+  });
+  it("reads the outdated count", () => {
+    const q = (message: string) => buildSummary([at("2026-12-18T22:00:00Z", { type: "queue_built", count: 1, message })], state([{ status: "done" }])).beforeAfter.outdatedBefore;
+    expect(q("14 outdated, 0 unclassified")).toBe(14);
+    expect(q("x outdated then 7 outdated")).toBe(7);
+    expect(q("none outdated")).toBe(1);
+  });
+});

@@ -65,4 +65,11 @@ describe("fingerprintTarget", () => {
   it("is undefined when the target cannot be read", async () => {
     expect(await fingerprintTarget("/nonexistent/nope", "glob", [])).toBeUndefined();
   });
+
+  it("does not depend on file order", async () => {
+    const r = repo({ ...base, "test/b.test.js": "t3" });
+    const first = await fingerprintTarget(r, "glob", ["test"]);
+    const r2 = repo({ "test/b.test.js": "t3", ...base });
+    expect(await fingerprintTarget(r2, "glob", ["test"])).toBe(first);
+  });
 });

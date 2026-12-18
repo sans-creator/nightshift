@@ -53,7 +53,7 @@ export async function fingerprintTarget(repo: string, pkg: string, testDirs: rea
     const files: string[] = [];
     await walk(repo, repo, files);
     const hash = createHash("sha256");
-    for (const file of files.filter((path) => isTestFile(path, testDirs)).sort()) {
+    for (const file of files.filter((path) => isTestFile(path, testDirs)).sort((a, b) => a.localeCompare(b, "en"))) {
       hash.update(`${file}\0${await readFile(join(repo, file), "utf8")}\0`);
     }
     hash.update(`lock\0${await lockEntry(repo, pkg)}`);
