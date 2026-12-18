@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { NightEvent } from "../state/events.js";
 import type { RunState } from "../state/state.js";
 import { run as runCli, parseArgs } from "../report-cli.js";
-import { buildSummary, latestInstance, needsYou, summarySchema } from "./summary.js";
+import { buildSummary, decisionFor, latestInstance, needsYou, summarySchema } from "./summary.js";
 import { generateSummary, writeSummary } from "./summary-file.js";
 
 const fixture = (name: string): string => readFileSync(join(import.meta.dirname, "__fixtures__", name), "utf8");
@@ -117,6 +117,28 @@ describe("markers", () => {
       { kind: "orphan_killed", label: "Killed orphaned process 7" },
     ]);
     expect(buildSummary(events, state([])).markers.filter((m) => m.kind === "gap")).toHaveLength(1);
+  });
+});
+
+describe("real run 5 sleep gap", () => {
+  it("marks the 25-minute silence even though no heartbeat preceded it", () => {
+    const stamps = ["10:36:19.545", "10:36:22.495", "10:36:27.453", "10:37:17.545", "10:37:22.437", "10:37:28.017", "10:37:36.425", "10:37:36.465", "11:03:10.726", "11:03:14.380", "11:03:36.266"];
+    const events = stamps.map((time) => at(`2026-12-18T${time}Z`, { type: "tests_passed", ...pkg, agent: "upgrader", durationMs: 1 }));
+    const gaps = buildSummary(events, state([]), { heartbeatIntervalSec: 300 }).markers;
+    expect(gaps).toEqual([{ ts: "2026-12-18T11:03:10.726Z", kind: "gap", label: "machine asleep or paused for 26m", durationMs: 1_534_261 }]);
+  });
+});
+
+describe("failure line and decision", () => {
+  it("takes the first real failure line and states what a human should decide", () => {
+    const events = [
+      at("2026-12-18T22:00:00Z", { type: "tests_failed", ...pkg, agent: "upgrader", message: "[tests-failed] $ test\n\n  TypeError: actual is not a function\nmore" }),
+    ];
+    const summary = buildSummary(events, state([{ status: "skipped", reason: "sonar: bugs 0 -> 1" }]));
+    expect(summary.items[0]).toMatchObject({ firstFailure: "TypeError: actual is not a function", needsYou: true });
+    expect(summary.items[0]?.decision).toContain("SonarQube");
+    expect(buildSummary([], state([{ status: "done" }])).items[0]).not.toHaveProperty("firstFailure");
+    expect(decisionFor("failed", "x")).toContain("could not finish");
   });
 });
 

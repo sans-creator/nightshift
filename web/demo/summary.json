@@ -1,0 +1,660 @@
+{
+  "night": {
+    "runId": "night-2026-12-18",
+    "startedAt": "2026-12-18T10:34:46.254Z",
+    "finishedAt": "2026-12-18T11:10:36.439Z",
+    "durationMs": 2150185,
+    "status": "finished"
+  },
+  "hero": {
+    "packagesChecked": 14,
+    "prsOpened": 3,
+    "fixedByTirion": 3,
+    "rolledBack": 1,
+    "skipped": 10,
+    "needsYou": 1,
+    "tirionCalls": 7,
+    "costUsd": 0.47081
+  },
+  "items": [
+    {
+      "pkg": "cors",
+      "from": "2.8.5",
+      "to": "2.8.6",
+      "bump": "patch",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/1",
+      "needsYou": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "dayjs",
+      "from": "1.11.7",
+      "to": "1.11.23",
+      "bump": "patch",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/2",
+      "needsYou": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "lodash",
+      "from": "4.17.20",
+      "to": "4.18.1",
+      "bump": "minor",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/3",
+      "needsYou": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "morgan",
+      "from": "1.10.0",
+      "to": "1.12.1",
+      "bump": "minor",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/4",
+      "needsYou": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "axios",
+      "from": "0.27.2",
+      "to": "1.22.0",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/5",
+      "needsYou": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "chalk",
+      "from": "4.1.2",
+      "to": "6.0.1",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/orders-api/pull/14",
+      "branch": "nightshift/chalk-6.0.1",
+      "needsYou": false,
+      "firstFailure": "nsformation",
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-chalk-4.1.2-6.0.1",
+        "attempts": 2,
+        "durationMs": 79565,
+        "costUsd": 0.138533,
+        "summary": "All 7 suites (20 tests) pass and lint is clean. I didn't touch any tests. The earlier `src/logger.js` edit was no longer in the file, so the same failure came back. I re-applied it. chalk 6 is ESM-only, so Jest can't `require()` it, and the old `new chalk.Instance()` API is gone. `src/logger.js` no…",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "commander",
+      "from": "9.5.0",
+      "to": "15.1.0",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/7",
+      "needsYou": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "dotenv",
+      "from": "16.0.3",
+      "to": "18.0.10",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/8",
+      "needsYou": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "eslint",
+      "from": "8.30.0",
+      "to": "10.17.0",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/orders-api/pull/15",
+      "branch": "nightshift/eslint-10.17.0",
+      "needsYou": false,
+      "firstFailure": "> orders-api@1.0.0 lint",
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-eslint-8.30.0-10.17.0",
+        "attempts": 1,
+        "durationMs": 1534259,
+        "costUsd": 0.052803,
+        "summary": "I added `eslint.config.js`, because ESLint 10 only reads the flat config format. `npm run lint` and `npm test` both pass (7 suites, 20 tests). I left the tests and dependencies alone. I kept the old `.eslintrc.json` in place. ESLint 10 ignores it, so you can delete it if you like. The config doesn'…",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "express",
+      "from": "4.18.2",
+      "to": "5.3.0",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/10",
+      "needsYou": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "glob",
+      "from": "8.1.0",
+      "to": "15.0.8",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "Tirion examined the failure and made no changes: I haven't changed anything this time. The two failing tests can't be fixed from `src/`, and your instructions say to stop and explain in that case.\n\n- **Mock:** `test/fixtures.test.js` mocks `glob` as `jest.fn((...args) => actual(...args))`. That needs the `glob` module itself to be callable. In glob 15 the module is a plain object whose exports include `glob`, `globSync` and `Glob`, so `actual(...)` throws `actual is not a function` whatever `src/fixtures.js` does. The mock replaces the whole module, so the test is also bound to `require('glob')` returning a function.\n- **Callback test:** \"uses glob callback API\" asserts that the last argument to `glob` is a callback. glob 15 removed callback support and returns a promise, so this test is obsolete. It is asserting behaviour the upgrade legitimately changed.\n\nThe source change would be small:\n\n- **Import:** use `const { glob } = require('glob')`.\n- **`loadFixtures`:** make it `async` and `await glob('*.json', { cwd: dir, absolute: true",
+      "needsYou": true,
+      "decision": "Tirion found nothing to change. Read its explanation and decide whether to upgrade by hand or skip this version.",
+      "firstFailure": "at glob (src/fixtures.js:11:5)",
+      "rolledBack": true,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-glob-8.1.0-15.0.8",
+        "attempts": 2,
+        "durationMs": 122149,
+        "costUsd": 0.107726,
+        "summary": "I haven't changed anything this time. The two failing tests can't be fixed from `src/`, and your instructions say to stop and explain in that case. - **Mock:** `test/fixtures.test.js` mocks `glob` as `jest.fn((...args) => actual(...args))`. That needs the `glob` module itself to be callable. In glo…",
+        "testsTouched": []
+      }
+    },
+    {
+      "pkg": "jest",
+      "from": "29.3.1",
+      "to": "30.5.2",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/11",
+      "needsYou": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "supertest",
+      "from": "6.3.3",
+      "to": "7.3.2",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/12",
+      "needsYou": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "uuid",
+      "from": "8.3.2",
+      "to": "14.0.3",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/orders-api/pull/16",
+      "branch": "nightshift/uuid-14.0.3",
+      "needsYou": false,
+      "firstFailure": "ions, see:",
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-uuid-8.3.2-14.0.3",
+        "attempts": 2,
+        "durationMs": 150079,
+        "costUsd": 0.171748,
+        "summary": "All 7 suites (20 tests) pass and lint is clean. I didn't modify any tests, and `src/` is unchanged. **Cause:** uuid 14 is ESM-only, and Jest's CommonJS runtime can't parse it. `test/ids.test.js` also `require`s `uuid` directly, so the fix couldn't be in `src/`. **Change:** - **`jest-uuid-shim.js` (…",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [],
+        "feedbackIssues": []
+      }
+    }
+  ],
+  "timeline": [
+    {
+      "ts": "2026-12-18T10:34:46.254Z",
+      "lane": "system",
+      "type": "job_started",
+      "label": "Night started"
+    },
+    {
+      "ts": "2026-12-18T10:34:47.521Z",
+      "lane": "scout",
+      "type": "queue_built",
+      "label": "Queue built: 14 outdated, 0 unclassified, 14 queued, 0 over the cap"
+    },
+    {
+      "ts": "2026-12-18T10:34:47.812Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "cors",
+      "label": "Started cors 2.8.5 -> 2.8.6"
+    },
+    {
+      "ts": "2026-12-18T10:34:48.716Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "cors",
+      "label": "Skipped cors: PR already open: https://github.com/sans-creator/orders-api/pull/1"
+    },
+    {
+      "ts": "2026-12-18T10:34:48.817Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "dayjs",
+      "label": "Started dayjs 1.11.7 -> 1.11.23"
+    },
+    {
+      "ts": "2026-12-18T10:34:49.625Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "dayjs",
+      "label": "Skipped dayjs: PR already open: https://github.com/sans-creator/orders-api/pull/2"
+    },
+    {
+      "ts": "2026-12-18T10:34:49.699Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "lodash",
+      "label": "Started lodash 4.17.20 -> 4.18.1"
+    },
+    {
+      "ts": "2026-12-18T10:34:50.397Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "lodash",
+      "label": "Skipped lodash: PR already open: https://github.com/sans-creator/orders-api/pull/3"
+    },
+    {
+      "ts": "2026-12-18T10:34:50.440Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "morgan",
+      "label": "Started morgan 1.10.0 -> 1.12.1"
+    },
+    {
+      "ts": "2026-12-18T10:34:51.181Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "morgan",
+      "label": "Skipped morgan: PR already open: https://github.com/sans-creator/orders-api/pull/4"
+    },
+    {
+      "ts": "2026-12-18T10:34:51.266Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "axios",
+      "label": "Started axios 0.27.2 -> 1.22.0"
+    },
+    {
+      "ts": "2026-12-18T10:34:51.944Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "axios",
+      "label": "Skipped axios: PR already open: https://github.com/sans-creator/orders-api/pull/5"
+    },
+    {
+      "ts": "2026-12-18T10:34:52.004Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "chalk",
+      "label": "Started chalk 4.1.2 -> 6.0.1"
+    },
+    {
+      "ts": "2026-12-18T10:34:56.452Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "chalk",
+      "label": "Installed chalk@6.0.1"
+    },
+    {
+      "ts": "2026-12-18T10:34:59.483Z",
+      "lane": "upgrader",
+      "type": "tests_failed",
+      "pkg": "chalk",
+      "label": "Checks failed for chalk"
+    },
+    {
+      "ts": "2026-12-18T10:34:59.541Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "chalk",
+      "label": "Tirion started fixing chalk"
+    },
+    {
+      "ts": "2026-12-18T10:34:59.943Z",
+      "lane": "upgrader",
+      "type": "tirion_unavailable",
+      "pkg": "chalk",
+      "label": "Tirion unavailable: unknown: unrecognised Tirion failure (exit_classification=failure, exit_code=1)\n{\"schema_version\":1,\"outcome\":{\"status\":\"failed\"},\"exit_code\":1,\"exit_classification\":\"failure\",\"tools\":{\"calls\":0,\"successes\":0,\"errors\":0,\"denials\":0},\"permissions\":{\"mode\":\"allow-and-record\",\"auto_approved\":0,\"denied\":0},\"usage\":{},\"model_steps\":0,\"sandbox_degraded\":false,\"approval_bypass\":false,\"error\":\"--session-id: session id \\\"ns-night-2026-12-18-chalk-4.1.2-6.0.1\\\" already names session sess_eabcec152ccfd3fd in this workspace; resume it with --resume ns-night-2026-12-18-chalk-4.1.2-6.0.1 or with --session-id ns-night-2026-12-18-chalk-4.1.2-6.0.1 --resume-existing, or launch with a new id\"}\n\n--- stderr ---\nerror: --session-id: session id \"ns-night-2026-12-18-chalk-4.1.2-6.0.1\" already names session sess_eabcec152ccfd3fd in this workspace; resume it with --resume ns-night-2026-12-18-chalk-4.1.2-6.0.1 or with --session-id ns-night-2026-12-18-chalk-4.1.2-6.0.1 --resume-existing, or launch with a new id"
+    },
+    {
+      "ts": "2026-12-18T10:34:59.979Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "chalk",
+      "label": "Tirion started fixing chalk"
+    },
+    {
+      "ts": "2026-12-18T10:36:19.545Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_done",
+      "pkg": "chalk",
+      "label": "Tirion finished a fix attempt on chalk"
+    },
+    {
+      "ts": "2026-12-18T10:36:22.495Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "chalk",
+      "label": "Checks passed for chalk"
+    },
+    {
+      "ts": "2026-12-18T10:36:27.453Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "chalk",
+      "label": "Checks passed for chalk"
+    },
+    {
+      "ts": "2026-12-18T10:37:17.545Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "chalk",
+      "label": "Sonar accepted chalk"
+    },
+    {
+      "ts": "2026-12-18T10:37:22.437Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "chalk",
+      "label": "Opened PR for chalk: https://github.com/sans-creator/orders-api/pull/14"
+    },
+    {
+      "ts": "2026-12-18T10:37:28.017Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "commander",
+      "label": "Started commander 9.5.0 -> 15.1.0"
+    },
+    {
+      "ts": "2026-12-18T10:37:28.887Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "commander",
+      "label": "Skipped commander: PR already open: https://github.com/sans-creator/orders-api/pull/7"
+    },
+    {
+      "ts": "2026-12-18T10:37:28.955Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "dotenv",
+      "label": "Started dotenv 16.0.3 -> 18.0.10"
+    },
+    {
+      "ts": "2026-12-18T10:37:29.659Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "dotenv",
+      "label": "Skipped dotenv: PR already open: https://github.com/sans-creator/orders-api/pull/8"
+    },
+    {
+      "ts": "2026-12-18T10:37:29.721Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "eslint",
+      "label": "Started eslint 8.30.0 -> 10.17.0"
+    },
+    {
+      "ts": "2026-12-18T10:37:36.040Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "eslint",
+      "label": "Installed eslint@10.17.0"
+    },
+    {
+      "ts": "2026-12-18T10:37:36.425Z",
+      "lane": "upgrader",
+      "type": "tests_failed",
+      "pkg": "eslint",
+      "label": "Checks failed for eslint"
+    },
+    {
+      "ts": "2026-12-18T10:37:36.465Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "eslint",
+      "label": "Tirion started fixing eslint"
+    },
+    {
+      "ts": "2026-12-18T11:03:10.726Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_done",
+      "pkg": "eslint",
+      "label": "Tirion finished a fix attempt on eslint"
+    },
+    {
+      "ts": "2026-12-18T11:03:14.380Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "eslint",
+      "label": "Checks passed for eslint"
+    },
+    {
+      "ts": "2026-12-18T11:03:36.266Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T11:04:02.996Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "eslint",
+      "label": "Sonar accepted eslint"
+    },
+    {
+      "ts": "2026-12-18T11:04:07.535Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "eslint",
+      "label": "Opened PR for eslint: https://github.com/sans-creator/orders-api/pull/15"
+    },
+    {
+      "ts": "2026-12-18T11:04:13.993Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "express",
+      "label": "Started express 4.18.2 -> 5.3.0"
+    },
+    {
+      "ts": "2026-12-18T11:04:14.766Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "express",
+      "label": "Skipped express: PR already open: https://github.com/sans-creator/orders-api/pull/10"
+    },
+    {
+      "ts": "2026-12-18T11:04:14.834Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "glob",
+      "label": "Started glob 8.1.0 -> 15.0.8"
+    },
+    {
+      "ts": "2026-12-18T11:04:19.792Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "glob",
+      "label": "Installed glob@15.0.8"
+    },
+    {
+      "ts": "2026-12-18T11:04:23.550Z",
+      "lane": "upgrader",
+      "type": "tests_failed",
+      "pkg": "glob",
+      "label": "Checks failed for glob"
+    },
+    {
+      "ts": "2026-12-18T11:04:23.608Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "glob",
+      "label": "Tirion started fixing glob"
+    },
+    {
+      "ts": "2026-12-18T11:04:23.949Z",
+      "lane": "upgrader",
+      "type": "tirion_unavailable",
+      "pkg": "glob",
+      "label": "Tirion unavailable: unknown: unrecognised Tirion failure (exit_classification=failure, exit_code=1)\n{\"schema_version\":1,\"outcome\":{\"status\":\"failed\"},\"exit_code\":1,\"exit_classification\":\"failure\",\"tools\":{\"calls\":0,\"successes\":0,\"errors\":0,\"denials\":0},\"permissions\":{\"mode\":\"allow-and-record\",\"auto_approved\":0,\"denied\":0},\"usage\":{},\"model_steps\":0,\"sandbox_degraded\":false,\"approval_bypass\":false,\"error\":\"--session-id: session id \\\"ns-night-2026-12-18-glob-8.1.0-15.0.8\\\" already names session sess_dc624eab299087b4 in this workspace; resume it with --resume ns-night-2026-12-18-glob-8.1.0-15.0.8 or with --session-id ns-night-2026-12-18-glob-8.1.0-15.0.8 --resume-existing, or launch with a new id\"}\n\n--- stderr ---\nerror: --session-id: session id \"ns-night-2026-12-18-glob-8.1.0-15.0.8\" already names session sess_dc624eab299087b4 in this workspace; resume it with --resume ns-night-2026-12-18-glob-8.1.0-15.0.8 or with --session-id ns-night-2026-12-18-glob-8.1.0-15.0.8 --resume-existing, or launch with a new id"
+    },
+    {
+      "ts": "2026-12-18T11:04:23.977Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "glob",
+      "label": "Tirion started fixing glob"
+    },
+    {
+      "ts": "2026-12-18T11:06:26.127Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_done",
+      "pkg": "glob",
+      "label": "Tirion finished a fix attempt on glob"
+    },
+    {
+      "ts": "2026-12-18T11:06:27.351Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "glob",
+      "label": "Skipped glob: Tirion examined the failure and made no changes: I haven't changed anything this time. The two failing tests can't be fixed from `src/`, and your instructions say to stop and explain in that case.\n\n- **Mock:** `test/fixtures.test.js` mocks `glob` as `jest.fn((...args) => actual(...args))`. That needs the `glob` module itself to be callable. In glob 15 the module is a plain object whose exports include `glob`, `globSync` and `Glob`, so `actual(...)` throws `actual is not a function` whatever `src/fixtures.js` does. The mock replaces the whole module, so the test is also bound to `require('glob')` returning a function.\n- **Callback test:** \"uses glob callback API\" asserts that the last argument to `glob` is a callback. glob 15 removed callback support and returns a promise, so this test is obsolete. It is asserting behaviour the upgrade legitimately changed.\n\nThe source change would be small:\n\n- **Import:** use `const { glob } = require('glob')`.\n- **`loadFixtures`:** make it `async` and `await glob('*.json', { cwd: dir, absolute: true"
+    },
+    {
+      "ts": "2026-12-18T11:06:27.451Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "jest",
+      "label": "Started jest 29.3.1 -> 30.5.2"
+    },
+    {
+      "ts": "2026-12-18T11:06:28.673Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "jest",
+      "label": "Skipped jest: PR already open: https://github.com/sans-creator/orders-api/pull/11"
+    },
+    {
+      "ts": "2026-12-18T11:06:28.774Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "supertest",
+      "label": "Started supertest 6.3.3 -> 7.3.2"
+    },
+    {
+      "ts": "2026-12-18T11:06:29.528Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "supertest",
+      "label": "Skipped supertest: PR already open: https://github.com/sans-creator/orders-api/pull/12"
+    },
+    {
+      "ts": "2026-12-18T11:06:29.591Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "uuid",
+      "label": "Started uuid 8.3.2 -> 14.0.3"
+    },
+    {
+      "ts": "2026-12-18T11:06:35.245Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "uuid",
+      "label": "Installed uuid@14.0.3"
+    },
+    {
+      "ts": "2026-12-18T11:06:39.285Z",
+      "lane": "upgrader",
+      "type": "tests_failed",
+      "pkg": "uuid",
+      "label": "Checks failed for uuid"
+    },
+    {
+      "ts": "2026-12-18T11:06:39.341Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "uuid",
+      "label": "Tirion started fixing uuid"
+    },
+    {
+      "ts": "2026-12-18T11:06:39.900Z",
+      "lane": "upgrader",
+      "type": "tirion_unavailable",
+      "pkg": "uuid",
+      "label": "Tirion unavailable: unknown: unrecognised Tirion failure (exit_classification=failure, exit_code=1)\n{\"schema_version\":1,\"outcome\":{\"status\":\"failed\"},\"exit_code\":1,\"exit_classification\":\"failure\",\"tools\":{\"calls\":0,\"successes\":0,\"errors\":0,\"denials\":0},\"permissions\":{\"mode\":\"allow-and-record\",\"auto_approved\":0,\"denied\":0},\"usage\":{},\"model_steps\":0,\"sandbox_degraded\":false,\"approval_bypass\":false,\"error\":\"--session-id: session id \\\"ns-night-2026-12-18-uuid-8.3.2-14.0.3\\\" already names session sess_491468a40079b167 in this workspace; resume it with --resume ns-night-2026-12-18-uuid-8.3.2-14.0.3 or with --session-id ns-night-2026-12-18-uuid-8.3.2-14.0.3 --resume-existing, or launch with a new id\"}\n\n--- stderr ---\nerror: --session-id: session id \"ns-night-2026-12-18-uuid-8.3.2-14.0.3\" already names session sess_491468a40079b167 in this workspace; resume it with --resume ns-night-2026-12-18-uuid-8.3.2-14.0.3 or with --session-id ns-night-2026-12-18-uuid-8.3.2-14.0.3 --resume-existing, or launch with a new id"
+    },
+    {
+      "ts": "2026-12-18T11:06:39.966Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "uuid",
+      "label": "Tirion started fixing uuid"
+    },
+    {
+      "ts": "2026-12-18T11:08:36.271Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T11:09:10.047Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_done",
+      "pkg": "uuid",
+      "label": "Tirion finished a fix attempt on uuid"
+    },
+    {
+      "ts": "2026-12-18T11:09:15.158Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "uuid",
+      "label": "Checks passed for uuid"
+    },
+    {
+      "ts": "2026-12-18T11:10:17.994Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "uuid",
+      "label": "Sonar accepted uuid"
+    },
+    {
+      "ts": "2026-12-18T11:10:22.527Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "uuid",
+      "label": "Opened PR for uuid: https://github.com/sans-creator/orders-api/pull/16"
+    },
+    {
+      "ts": "2026-12-18T11:10:36.439Z",
+      "lane": "system",
+      "type": "job_finished",
+      "label": "Night finished"
+    }
+  ],
+  "markers": [
+    {
+      "ts": "2026-12-18T11:03:10.726Z",
+      "kind": "gap",
+      "label": "machine asleep or paused for 26m",
+      "durationMs": 1534261
+    }
+  ],
+  "beforeAfter": {
+    "outdatedBefore": 14,
+    "outdatedIfMerged": 1,
+    "sonarBaseline": {}
+  }
+}

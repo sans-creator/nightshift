@@ -15,7 +15,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && pnpm --filter nightshift-web typecheck",
+    "build:web": "pnpm --filter nightshift-web build"
   },
   "dependencies": {
     "@future-agi/omega-core": "^1.4.2",

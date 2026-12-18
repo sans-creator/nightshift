@@ -16,6 +16,10 @@ const itemSummary = z.object({
   prUrl: z.string().optional(),
   branch: z.string().optional(),
   needsYou: z.boolean(),
+  /** What a human should decide; present exactly when needsYou. */
+  decision: z.string().optional(),
+  /** First failing line of the first failed check, when one failed. */
+  firstFailure: z.string().optional(),
   rolledBack: z.boolean(),
   tirion: z
     .object({
@@ -146,21 +150,39 @@ function replacedByOf(events: readonly NightEvent[]): ItemSummary["replacedBy"] 
   return /^chore\(deps\): remove unused /.test(title) ? { kind: "removed" } : undefined;
 }
 
-const NEEDS_YOU: readonly RegExp[] = [
-  /^Tirion examined .* made no changes/,
-  /Tirion modified tests/,
-  /^sonar: .* -> /,
-  /budget/i,
-  /Tirion is unavailable/,
-  /breaks the (build|tests|lint)/,
+const NEEDS_YOU: ReadonlyArray<{ pattern: RegExp; decision: string }> = [
+  { pattern: /^Tirion examined .* made no changes/, decision: "Tirion found nothing to change. Read its explanation and decide whether to upgrade by hand or skip this version." },
+  { pattern: /Tirion modified tests/, decision: "Tirion tried to change tests, which is refused. Decide whether those tests are really obsolete." },
+  { pattern: /^sonar: .* -> /, decision: "SonarQube found a regression the upgrade introduced. Review the metric diff and fix it by hand or skip." },
+  { pattern: /budget/i, decision: "The night's Tirion budget ran out. Raise the limit or run this package again." },
+  { pattern: /Tirion is unavailable/, decision: "Tirion was unavailable (rate limit or spent budget). Run this package again later." },
+  { pattern: /breaks the (build|tests|lint)/, decision: "Tirion could not repair the break. Fix it by hand or hold this version back." },
 ];
+
+const FAILED_DECISION = "Nightshift could not finish this package. Read the reason and retry by hand.";
+
+/** What a person should decide about a skipped or failed item; undefined when nothing is needed. */
+export function decisionFor(status: ItemSummary["status"], reason: string | undefined): string | undefined {
+  if (status === "failed") {
+    return FAILED_DECISION;
+  }
+  if (status !== "skipped" || reason === undefined) {
+    return undefined;
+  }
+  return NEEDS_YOU.find((entry) => entry.pattern.test(reason))?.decision;
+}
 
 /** A skipped or rolled-back item needs a human when its reason says something only a person can act on. */
 export function needsYou(status: ItemSummary["status"], reason: string | undefined): boolean {
-  if (status === "failed") {
-    return true;
-  }
-  return status === "skipped" && reason !== undefined && NEEDS_YOU.some((pattern) => pattern.test(reason));
+  return decisionFor(status, reason) !== undefined;
+}
+
+/** The first meaningful line of the first failed check: no class tag, no `$ script` header. */
+export function firstFailureLine(events: readonly NightEvent[]): string | undefined {
+  const message = events.find((event) => event.type === "tests_failed")?.message;
+  const lines = (message ?? "").replace(/^\[[a-z-]+\]\s*/, "").split("\n");
+  const line = lines.map((entry) => entry.trim()).find((entry) => entry !== "" && !entry.startsWith("$ "));
+  return line === undefined ? undefined : line.slice(0, 200);
 }
 
 function statusOf(item: Item): ItemSummary["status"] {
@@ -173,6 +195,8 @@ function itemOf(item: Item, events: readonly NightEvent[]): ItemSummary {
   const sonar = sonarOf(own);
   const replacedBy = replacedByOf(own);
   const tirion = tirionOf(item, own, item.reason);
+  const decision = decisionFor(status, item.reason);
+  const firstFailure = firstFailureLine(own);
   const rolledBack = (status === "skipped" || status === "failed") && own.some((event) => event.type === "installed");
   return {
     pkg: item.pkg,
@@ -183,7 +207,9 @@ function itemOf(item: Item, events: readonly NightEvent[]): ItemSummary {
     ...(item.reason === undefined ? {} : { reason: item.reason }),
     ...(item.prUrl === undefined ? {} : { prUrl: item.prUrl }),
     ...(item.branch === undefined ? {} : { branch: item.branch }),
-    needsYou: needsYou(status, item.reason),
+    needsYou: decision !== undefined,
+    ...(decision === undefined ? {} : { decision }),
+    ...(firstFailure === undefined ? {} : { firstFailure }),
     rolledBack,
     ...(tirion === undefined ? {} : { tirion }),
     ...(sonar === undefined ? {} : { sonar }),
@@ -231,13 +257,12 @@ function markersOf(events: readonly NightEvent[], heartbeatSec: number): Summary
     if (event.type === "resumed" || event.type === "orphan_killed") {
       markers.push({ ts: event.ts, kind: event.type, label: labelOf(event) });
     }
-    if (event.type === "heartbeat") {
-      const gap = previous === undefined ? 0 : Date.parse(event.ts) - Date.parse(previous.ts);
-      if (gap > 2 * heartbeatSec * 1000) {
-        markers.push({ ts: event.ts, kind: "gap", label: `machine asleep or paused for ${minutes(gap)}`, durationMs: gap });
-      }
-      previous = event;
+    // Any two consecutive events: a long silence means the machine slept or paused.
+    const gap = previous === undefined ? 0 : Date.parse(event.ts) - Date.parse(previous.ts);
+    if (gap > 2 * heartbeatSec * 1000) {
+      markers.push({ ts: event.ts, kind: "gap", label: `machine asleep or paused for ${minutes(gap)}`, durationMs: gap });
     }
+    previous = event;
   }
   return markers;
 }
