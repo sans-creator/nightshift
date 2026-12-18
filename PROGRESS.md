@@ -56,6 +56,20 @@
   every 5 min; remote branch deleted on rollback; target left clean on main.
   BLOCKER: Gatekeeper waited 19 min for a branch gate that never came.
 
+## Runs 3-6 (18 Dec)
+- Run 3: first real PR (cors, orders-api#1) via staging-scan gatekeeper.
+- Run 4: full queue, 12 PRs, 4 Tirion repairs; Sonar rejected Tirion's glob fix
+  (bugs 0->1). Review found 3 bad PRs (eslint lint broken, chalk/uuid dead deps, a deleted
+  test) -> closed #6 #9 #13, added lint verify, test guard, dead-dep pruning, no silent drops.
+- Run 5: 9 honest "PR already open" skips; chalk -> "remove unused chalk" (#14), eslint flat
+  config (#15), uuid jest shim without touching tests (#16); glob -> Tirion refused to edit
+  an obsolete test (honest skip). Found same-day session-id collision -> per-run instanceId.
+  25 min with no heartbeat = laptop slept: disable sleep on AC before the overnight run.
+- Run 6 PULL-THE-PLUG (PROVEN): kill -9 of the process group mid-Tirion on glob. Restart ->
+  "Resuming from item 11/14 ... 1 with a resumable Tirion session" -> tirion_session_resumed
+  with the SAME id ns-night-2026-12-18-b0570709-glob-8.1.0-15.0.8 -> finished, target on main.
+  Gap: the Tirion child survives the parent's death (own process group) -> orphan.
+
 ## SonarQube Cloud FREE PLAN LIMIT (verified 18 Dec)
 - Non-main branch data is refused: "Organization is not allowed to access data from
   non main branches." Branches are scanned (CE task SUCCESS) but project_branches shows
