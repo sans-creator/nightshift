@@ -14,7 +14,7 @@ const lockSchema = z.object({
 type LockContent = z.infer<typeof lockSchema>;
 
 export type AcquireResult =
-  | { ok: true; recovered: boolean; release: () => void }
+  | { ok: true; recovered: boolean; reaped: number[]; release: () => void }
   | { ok: false; reason: "already-running"; pid: number };
 
 /** True when a process with this pid exists (EPERM means it exists but is not ours). */
@@ -48,13 +48,16 @@ function writeLock(path: string, children: number[]): void {
 }
 
 /** Children of a crashed run are detached and survive SIGKILL: kill any still running. */
-function reapOrphans(children: number[], log: Logger): void {
+function reapOrphans(children: number[], log: Logger): number[] {
+  const killed: number[] = [];
   for (const pid of children) {
     if (isProcessAlive(pid)) {
       log(`killing orphaned child process group ${pid} left by the crashed run`);
       killProcessTree(pid);
+      killed.push(pid);
     }
   }
+  return killed;
 }
 
 function isOtherLiveOwner(lock: LockContent): boolean {
@@ -70,12 +73,13 @@ export function acquireRunLock(dataDir: string, log: Logger): AcquireResult {
   mkdirSync(dataDir, { recursive: true });
   const path = join(dataDir, LOCK_FILE_NAME);
   const previous = readLock(path);
+  let reaped: number[] = [];
   if (typeof previous === "object") {
     if (isOtherLiveOwner(previous)) {
       return { ok: false, reason: "already-running", pid: previous.pid };
     }
     log(`previous run (pid ${previous.pid}) is gone; treating it as crashed and recovering`);
-    reapOrphans(previous.children, log);
+    reaped = reapOrphans(previous.children, log);
   } else if (previous === "corrupt") {
     log("unreadable run lock found; treating the previous run as crashed");
   }
@@ -84,6 +88,7 @@ export function acquireRunLock(dataDir: string, log: Logger): AcquireResult {
   return {
     ok: true,
     recovered: previous !== "absent",
+    reaped,
     release: () => {
       stop();
       rmSync(path, { force: true });

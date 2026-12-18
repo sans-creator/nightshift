@@ -1,0 +1,66 @@
+{
+ "runId": "night-2026-12-18",
+ "startedAt": "2026-12-18T09:34:00.610Z",
+ "status": "finished",
+ "items": [
+  {
+   "pkg": "dayjs",
+   "from": "1.11.7",
+   "to": "1.11.23",
+   "bump": "patch",
+   "status": "done",
+   "attempts": 1,
+   "restartAttempts": 0,
+   "tirionCallsUsed": 0,
+   "startedAt": "2026-12-18T09:34:02.144Z",
+   "branch": "nightshift/dayjs-1.11.23",
+   "prUrl": "https://github.com/sans-creator/orders-api/pull/2",
+   "finishedAt": "2026-12-18T09:35:06.134Z"
+  },
+  {
+   "pkg": "axios",
+   "from": "0.27.2",
+   "to": "1.22.0",
+   "bump": "major",
+   "status": "done",
+   "attempts": 1,
+   "restartAttempts": 0,
+   "tirionCallsUsed": 1,
+   "startedAt": "2026-12-18T09:37:08.497Z",
+   "tirionSessionId": "ns-night-2026-12-18-axios-0.27.2-1.22.0",
+   "branch": "nightshift/axios-1.22.0",
+   "prUrl": "https://github.com/sans-creator/orders-api/pull/5",
+   "finishedAt": "2026-12-18T09:39:34.862Z"
+  },
+  {
+   "pkg": "chalk",
+   "from": "4.1.2",
+   "to": "6.0.1",
+   "bump": "major",
+   "status": "done",
+   "attempts": 1,
+   "restartAttempts": 0,
+   "tirionCallsUsed": 1,
+   "startedAt": "2026-12-18T09:39:34.991Z",
+   "tirionSessionId": "ns-night-2026-12-18-chalk-4.1.2-6.0.1",
+   "branch": "nightshift/chalk-6.0.1",
+   "prUrl": "https://github.com/sans-creator/orders-api/pull/6",
+   "finishedAt": "2026-12-18T09:42:01.021Z"
+  },
+  {
+   "pkg": "glob",
+   "from": "8.1.0",
+   "to": "15.0.8",
+   "bump": "major",
+   "status": "skipped",
+   "attempts": 1,
+   "restartAttempts": 0,
+   "tirionCallsUsed": 1,
+   "startedAt": "2026-12-18T09:46:10.080Z",
+   "tirionSessionId": "ns-night-2026-12-18-glob-8.1.0-15.0.8",
+   "reason": "sonar: bugs 0 -> 1; sonar: reliability_rating 1 -> 4",
+   "finishedAt": "2026-12-18T09:48:30.007Z"
+  }
+ ],
+ "instanceId": "fixture1"
+}

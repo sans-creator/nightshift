@@ -27,6 +27,13 @@ const item = base.extend({
 });
 
 const sessionId = z.string().min(1);
+export const metricDiffSchema = z.object({
+  metric: z.string(),
+  baseline: z.number().optional(),
+  candidate: z.number().optional(),
+  regressed: z.boolean(),
+});
+const diffs = z.array(metricDiffSchema).optional();
 const text = z.string().min(1);
 
 export const eventSchema = z.discriminatedUnion("type", [
@@ -45,9 +52,9 @@ export const eventSchema = z.discriminatedUnion("type", [
   item.extend({ type: z.literal("sonar_feedback_started"), sessionId, issueKeys: z.array(z.string()) }),
   item.extend({ type: z.literal("sonar_feedback_done"), sessionId, issueKeys: z.array(z.string()) }),
   base.extend({ type: z.literal("warning"), pkg: z.string().min(1).optional(), message: text }),
-  item.extend({ type: z.literal("sonar_passed") }),
-  item.extend({ type: z.literal("sonar_failed"), message: text }),
-  item.extend({ type: z.literal("pr_opened"), prUrl: text }),
+  item.extend({ type: z.literal("sonar_passed"), diffs }),
+  item.extend({ type: z.literal("sonar_failed"), message: text, diffs }),
+  item.extend({ type: z.literal("pr_opened"), prUrl: text, title: z.string().optional() }),
   item.extend({ type: z.literal("item_skipped"), message: text }),
   item.extend({ type: z.literal("item_failed"), message: text }),
   base.extend({
@@ -57,7 +64,7 @@ export const eventSchema = z.discriminatedUnion("type", [
     total: z.number().int().positive().optional(),
   }),
   base.extend({ type: z.literal("package_unclassified"), pkg: z.string().min(1), message: text }),
-  base.extend({ type: z.literal("orphan_killed"), pkg: z.string().min(1), pid: z.number().int().positive() }),
+  base.extend({ type: z.literal("orphan_killed"), pkg: z.string().min(1).optional(), pid: z.number().int().positive() }),
   base.extend({ type: z.literal("orphan_check_skipped"), pkg: z.string().min(1), message: text }),
   base.extend({ type: z.literal("job_finished") }),
   base.extend({ type: z.literal("heartbeat") }),

@@ -155,6 +155,9 @@ export async function main(options: MainOptions = {}): Promise<number> {
       ...(options.now ? { now: options.now } : {}),
       ...(options.tools ? { tools: options.tools } : {}),
     });
+    for (const pid of lock.reaped) {
+      await report(night.ctx, "system", "orphan_killed", { pid, message: `killed orphaned child process group ${pid} left by the crashed run` });
+    }
     if (await recoverOnStartup(night)) {
       log(`resumed run ${night.runId}`);
     }

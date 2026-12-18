@@ -18,6 +18,7 @@ import { finishRun, saveState } from "../state/state.js";
 import { activeItem, type RunContext } from "./context.js";
 import { runGatekeeper } from "./gatekeeper.js";
 import { report, runReporter } from "./reporter.js";
+import { generateSummary } from "./summary-file.js";
 import { returnToMain } from "./rollback.js";
 import { runScout } from "./scout.js";
 import { runUpgrader } from "./upgrader.js";
@@ -129,6 +130,7 @@ async function finishJob(ctx: RunContext): Promise<string> {
   await report(ctx, "system", "job_finished", {
     message: `${ctx.holder.state.items.length} package(s) processed`,
   });
+  await generateSummary(ctx.dataDir, ctx.config.HEARTBEAT_INTERVAL_SEC);
   return "finished";
 }
 

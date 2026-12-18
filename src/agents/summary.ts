@@ -1,0 +1,306 @@
+import { z } from "zod";
+import { metricDiffSchema, type NightEvent } from "../state/events.js";
+import type { Item, RunState } from "../state/state.js";
+import { oneLineSummary } from "./pr-body.js";
+
+const lane = z.enum(["scout", "upgrader", "gatekeeper", "reporter", "system"]);
+const diff = metricDiffSchema;
+
+const itemSummary = z.object({
+  pkg: z.string(),
+  from: z.string(),
+  to: z.string(),
+  bump: z.enum(["patch", "minor", "major"]),
+  status: z.enum(["pending", "in_progress", "pr_opened", "skipped", "failed"]),
+  reason: z.string().optional(),
+  prUrl: z.string().optional(),
+  branch: z.string().optional(),
+  needsYou: z.boolean(),
+  rolledBack: z.boolean(),
+  tirion: z
+    .object({
+      sessionId: z.string().optional(),
+      attempts: z.number(),
+      durationMs: z.number(),
+      costUsd: z.number(),
+      summary: z.string().max(300),
+      testsTouched: z.array(z.string()),
+    })
+    .optional(),
+  sonar: z
+    .object({
+      verdict: z.enum(["accepted", "rejected"]),
+      diffs: z.array(diff),
+      feedbackIssues: z.array(z.string()),
+    })
+    .optional(),
+  replacedBy: z.object({ kind: z.enum(["replaced", "removed"]), with: z.string().optional() }).optional(),
+});
+
+export const summarySchema = z.object({
+  night: z.object({
+    runId: z.string(),
+    instanceId: z.string().optional(),
+    startedAt: z.string(),
+    finishedAt: z.string().optional(),
+    durationMs: z.number(),
+    status: z.enum(["running", "finished"]),
+  }),
+  hero: z.object({
+    packagesChecked: z.number(),
+    prsOpened: z.number(),
+    fixedByTirion: z.number(),
+    rolledBack: z.number(),
+    skipped: z.number(),
+    needsYou: z.number(),
+    tirionCalls: z.number(),
+    costUsd: z.number(),
+  }),
+  items: z.array(itemSummary),
+  timeline: z.array(
+    z.object({ ts: z.string(), lane, type: z.string(), pkg: z.string().optional(), label: z.string() }),
+  ),
+  markers: z.array(
+    z.object({ ts: z.string(), kind: z.enum(["resumed", "orphan_killed", "gap"]), label: z.string(), durationMs: z.number().optional() }),
+  ),
+  beforeAfter: z.object({
+    outdatedBefore: z.number(),
+    outdatedIfMerged: z.number(),
+    sonarBaseline: z.record(z.string(), z.number()),
+  }),
+});
+
+export type Summary = z.infer<typeof summarySchema>;
+export type ItemSummary = z.infer<typeof itemSummary>;
+
+const DEFAULT_HEARTBEAT_SEC = 300;
+const SUMMARY_MAX = 300;
+
+/** Events of the latest instance: everything from the last job_started of the latest run. */
+export function latestInstance(events: readonly NightEvent[]): NightEvent[] {
+  const runId = events.at(-1)?.runId;
+  const ofRun = events.filter((event) => event.runId === runId);
+  const start = ofRun.map((event) => event.type).lastIndexOf("job_started");
+  return start < 0 ? ofRun : ofRun.slice(start);
+}
+
+type OfType<T extends NightEvent["type"]> = Extract<NightEvent, { type: T }>;
+
+function pkgOf(event: NightEvent): string | undefined {
+  return "pkg" in event ? event.pkg : undefined;
+}
+
+function forPkg(events: readonly NightEvent[], pkg: string): NightEvent[] {
+  return events.filter((event) => pkgOf(event) === pkg);
+}
+
+function last<T extends NightEvent["type"]>(events: readonly NightEvent[], type: T): OfType<T> | undefined {
+  return events.filter((event): event is OfType<T> => event.type === type).at(-1);
+}
+
+function all<T extends NightEvent["type"]>(events: readonly NightEvent[], type: T): OfType<T>[] {
+  return events.filter((event): event is OfType<T> => event.type === type);
+}
+
+const sum = (values: readonly (number | undefined)[]): number => values.reduce<number>((total, value) => total + (value ?? 0), 0);
+
+function tirionOf(item: Item, events: readonly NightEvent[], reason: string | undefined): ItemSummary["tirion"] {
+  const fixes = all(events, "tirion_fix_done");
+  const feedback = all(events, "sonar_feedback_done");
+  if (item.tirionSessionId === undefined && fixes.length === 0 && item.tirionCallsUsed === 0) {
+    return undefined;
+  }
+  const touched = /^Tirion modified tests: (.+)$/m.exec(reason ?? "")?.[1];
+  const final = [...fixes, ...feedback].sort((a, b) => a.ts.localeCompare(b.ts)).at(-1);
+  const summary = oneLineSummary(final?.message ?? "").slice(0, SUMMARY_MAX);
+  return {
+    ...(item.tirionSessionId === undefined ? {} : { sessionId: item.tirionSessionId }),
+    attempts: item.tirionCallsUsed,
+    durationMs: sum([...fixes, ...feedback].map((event) => event.durationMs)),
+    costUsd: sum([...fixes, ...feedback].map((event) => event.costUsd)),
+    summary,
+    testsTouched: touched === undefined ? [] : touched.split(", "),
+  };
+}
+
+function sonarOf(events: readonly NightEvent[]): ItemSummary["sonar"] {
+  const passed = last(events, "sonar_passed");
+  const failed = last(events, "sonar_failed");
+  const verdictEvent = [passed, failed].filter((event) => event !== undefined).sort((a, b) => a.ts.localeCompare(b.ts)).at(-1);
+  if (verdictEvent === undefined) {
+    return undefined;
+  }
+  return {
+    verdict: verdictEvent.type === "sonar_passed" ? "accepted" : "rejected",
+    diffs: verdictEvent.diffs ?? [],
+    feedbackIssues: [...new Set(all(events, "sonar_feedback_started").flatMap((event) => event.issueKeys))],
+  };
+}
+
+function replacedByOf(events: readonly NightEvent[]): ItemSummary["replacedBy"] {
+  const title = last(events, "pr_opened")?.title ?? "";
+  const replaced = /^chore\(deps\): replace .+? with (.+)$/.exec(title)?.[1];
+  if (replaced !== undefined) {
+    return { kind: "replaced", with: replaced };
+  }
+  return /^chore\(deps\): remove unused /.test(title) ? { kind: "removed" } : undefined;
+}
+
+const NEEDS_YOU: readonly RegExp[] = [
+  /^Tirion examined .* made no changes/,
+  /Tirion modified tests/,
+  /^sonar: .* -> /,
+  /budget/i,
+  /Tirion is unavailable/,
+  /breaks the (build|tests|lint)/,
+];
+
+/** A skipped or rolled-back item needs a human when its reason says something only a person can act on. */
+export function needsYou(status: ItemSummary["status"], reason: string | undefined): boolean {
+  if (status === "failed") {
+    return true;
+  }
+  return status === "skipped" && reason !== undefined && NEEDS_YOU.some((pattern) => pattern.test(reason));
+}
+
+function statusOf(item: Item): ItemSummary["status"] {
+  return item.status === "done" ? "pr_opened" : item.status;
+}
+
+function itemOf(item: Item, events: readonly NightEvent[]): ItemSummary {
+  const own = forPkg(events, item.pkg);
+  const status = statusOf(item);
+  const sonar = sonarOf(own);
+  const replacedBy = replacedByOf(own);
+  const tirion = tirionOf(item, own, item.reason);
+  const rolledBack = (status === "skipped" || status === "failed") && own.some((event) => event.type === "installed");
+  return {
+    pkg: item.pkg,
+    from: item.from,
+    to: item.to,
+    bump: item.bump,
+    status,
+    ...(item.reason === undefined ? {} : { reason: item.reason }),
+    ...(item.prUrl === undefined ? {} : { prUrl: item.prUrl }),
+    ...(item.branch === undefined ? {} : { branch: item.branch }),
+    needsYou: needsYou(status, item.reason),
+    rolledBack,
+    ...(tirion === undefined ? {} : { tirion }),
+    ...(sonar === undefined ? {} : { sonar }),
+    ...(replacedBy === undefined ? {} : { replacedBy }),
+  };
+}
+
+const minutes = (ms: number): string => `${Math.round(ms / 60_000)}m`;
+
+const LABELS: { [K in NightEvent["type"]]: (event: OfType<K>) => string } = {
+  job_started: () => "Night started",
+  queue_built: (e) => `Queue built: ${e.message ?? `${e.count} package(s)`}`,
+  item_started: (e) => `Started ${e.pkg} ${e.from} -> ${e.to}`,
+  installed: (e) => `Installed ${e.pkg}@${e.to}`,
+  tests_passed: (e) => `Checks passed for ${e.pkg}`,
+  tests_failed: (e) => `Checks failed for ${e.pkg}`,
+  tirion_fix_started: (e) => `Tirion started fixing ${e.pkg}`,
+  tirion_fix_done: (e) => `Tirion finished a fix attempt on ${e.pkg}`,
+  tirion_session_resumed: (e) => `Tirion session resumed for ${e.pkg}`,
+  sonar_feedback_started: (e) => `Sonar findings sent to Tirion for ${e.pkg} (${e.issueKeys.length})`,
+  sonar_feedback_done: (e) => `Tirion answered Sonar's findings for ${e.pkg}`,
+  sonar_passed: (e) => `Sonar accepted ${e.pkg}`,
+  sonar_failed: (e) => `Sonar rejected ${e.pkg}: ${e.message}`,
+  pr_opened: (e) => `Opened PR for ${e.pkg}: ${e.prUrl}`,
+  item_skipped: (e) => `Skipped ${e.pkg}: ${e.message}`,
+  item_failed: (e) => `Failed ${e.pkg}: ${e.message}`,
+  resumed: (e) => e.message,
+  job_finished: () => "Night finished",
+  heartbeat: () => "Heartbeat",
+  tirion_unavailable: (e) => `Tirion unavailable: ${e.reason}`,
+  package_unclassified: (e) => `${e.pkg} not classified: ${e.message}`,
+  warning: (e) => `Warning: ${e.message}`,
+  orphan_killed: (e) => `Killed orphaned process ${e.pid}${e.pkg === undefined ? "" : ` (${e.pkg})`}`,
+  orphan_check_skipped: (e) => `Orphan check skipped for ${e.pkg}: ${e.message}`,
+};
+
+function labelOf(event: NightEvent): string {
+  return (LABELS[event.type] as (e: NightEvent) => string)(event);
+}
+
+function markersOf(events: readonly NightEvent[], heartbeatSec: number): Summary["markers"] {
+  const markers: Summary["markers"] = [];
+  let previous: NightEvent | undefined;
+  for (const event of events) {
+    if (event.type === "resumed" || event.type === "orphan_killed") {
+      markers.push({ ts: event.ts, kind: event.type, label: labelOf(event) });
+    }
+    if (event.type === "heartbeat") {
+      const gap = previous === undefined ? 0 : Date.parse(event.ts) - Date.parse(previous.ts);
+      if (gap > 2 * heartbeatSec * 1000) {
+        markers.push({ ts: event.ts, kind: "gap", label: `machine asleep or paused for ${minutes(gap)}`, durationMs: gap });
+      }
+      previous = event;
+    }
+  }
+  return markers;
+}
+
+function outdatedOf(events: readonly NightEvent[], fallback: number): number {
+  const message = last(events, "queue_built")?.message;
+  const found = message === undefined ? undefined : /(\d+) outdated/.exec(message)?.[1];
+  return found === undefined ? fallback : Number(found);
+}
+
+export interface SummaryOptions {
+  heartbeatIntervalSec?: number;
+}
+
+/** Pure: the morning report's whole data contract, from the event log and the saved state. */
+export function buildSummary(allEvents: readonly NightEvent[], state: RunState, options: SummaryOptions = {}): Summary {
+  const events = latestInstance(allEvents.filter((event) => event.runId === state.runId));
+  const items = state.items.map((item) => itemOf(item, events));
+  const finished = last(events, "job_finished");
+  const startedAt = events[0]?.ts ?? state.startedAt;
+  const endedAt = finished?.ts ?? events.at(-1)?.ts ?? startedAt;
+  const prs = items.filter((item) => item.status === "pr_opened");
+  const alreadyOpen = items.filter((item) => item.reason?.startsWith("PR already open") === true);
+  const outdatedBefore = outdatedOf(events, items.length);
+  const baseline: Record<string, number> = {};
+  for (const diffs of items.map((item) => item.sonar?.diffs ?? [])) {
+    for (const entry of diffs) {
+      if (entry.baseline !== undefined) baseline[entry.metric] = entry.baseline;
+    }
+  }
+  const summary: Summary = {
+    night: {
+      runId: state.runId,
+      ...(state.instanceId === undefined ? {} : { instanceId: state.instanceId }),
+      startedAt,
+      ...(finished === undefined ? {} : { finishedAt: finished.ts }),
+      durationMs: Date.parse(endedAt) - Date.parse(startedAt),
+      status: state.status,
+    },
+    hero: {
+      packagesChecked: outdatedBefore,
+      prsOpened: prs.length,
+      fixedByTirion: prs.filter((item) => item.tirion !== undefined && item.tirion.attempts > 0).length,
+      rolledBack: items.filter((item) => item.rolledBack).length,
+      skipped: items.filter((item) => item.status === "skipped" && !item.rolledBack).length,
+      needsYou: items.filter((item) => item.needsYou).length,
+      tirionCalls: sum(state.items.map((item) => item.tirionCallsUsed)),
+      costUsd: sum(events.map((event) => event.costUsd)),
+    },
+    items,
+    timeline: events.map((event) => ({
+      ts: event.ts,
+      lane: event.agent,
+      type: event.type,
+      ...(pkgOf(event) === undefined ? {} : { pkg: pkgOf(event) as string }),
+      label: labelOf(event),
+    })),
+    markers: markersOf(events, options.heartbeatIntervalSec ?? DEFAULT_HEARTBEAT_SEC),
+    beforeAfter: {
+      outdatedBefore,
+      outdatedIfMerged: Math.max(0, outdatedBefore - prs.length - alreadyOpen.length),
+      sonarBaseline: baseline,
+    },
+  };
+  return summarySchema.parse(summary);
+}

@@ -1,0 +1,178 @@
+import { mkdtempSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import type { NightEvent } from "../state/events.js";
+import type { RunState } from "../state/state.js";
+import { run as runCli, parseArgs } from "../report-cli.js";
+import { buildSummary, latestInstance, needsYou, summarySchema } from "./summary.js";
+import { generateSummary, writeSummary } from "./summary-file.js";
+
+const fixture = (name: string): string => readFileSync(join(import.meta.dirname, "__fixtures__", name), "utf8");
+const realEvents = fixture("run4.events.jsonl").trim().split("\n").map((line) => JSON.parse(line) as NightEvent);
+const realState = JSON.parse(fixture("run4.state.json")) as RunState;
+
+let dir = "";
+afterEach(() => {
+  if (dir) rmSync(dir, { recursive: true, force: true });
+  dir = "";
+});
+
+describe("buildSummary on a real run 4 excerpt", () => {
+  const summary = buildSummary(realEvents, realState);
+  const item = (pkg: string) => summary.items.find((entry) => entry.pkg === pkg);
+
+  it("is valid against the schema and counts the hero numbers", () => {
+    expect(summarySchema.safeParse(summary).success).toBe(true);
+    expect(summary.night).toMatchObject({ runId: "night-2026-12-18", instanceId: "fixture1", status: "finished" });
+    expect(summary.hero).toMatchObject({ packagesChecked: 13, prsOpened: 3, fixedByTirion: 2, rolledBack: 1, skipped: 0, needsYou: 1, tirionCalls: 3 });
+    expect(summary.hero.costUsd).toBeGreaterThan(0);
+  });
+
+  it("keeps Tirion's story per item, capped at 300 chars", () => {
+    expect(item("dayjs")?.tirion).toBeUndefined();
+    const axios = item("axios");
+    expect(axios).toMatchObject({ status: "pr_opened", needsYou: false });
+    expect(axios?.tirion).toMatchObject({ attempts: 1, testsTouched: [] });
+    expect(axios?.tirion?.sessionId).toContain("axios");
+    expect(axios?.tirion?.summary.length).toBeLessThanOrEqual(300);
+    expect(axios?.tirion?.summary).toContain("paymentClient");
+    expect(axios?.sonar?.verdict).toBe("accepted");
+  });
+
+  it("reports the Sonar-rejected glob as rolled back and needing a human", () => {
+    expect(item("glob")).toMatchObject({
+      status: "skipped",
+      rolledBack: true,
+      needsYou: true,
+      reason: "sonar: bugs 0 -> 1; sonar: reliability_rating 1 -> 4",
+      sonar: { verdict: "rejected" },
+    });
+  });
+
+  it("has a timeline lane and label for every event and computes before/after", () => {
+    expect(summary.timeline).toHaveLength(realEvents.length);
+    expect(summary.timeline.every((entry) => entry.label.length > 0)).toBe(true);
+    expect(summary.beforeAfter).toMatchObject({ outdatedBefore: 13, outdatedIfMerged: 10 });
+  });
+});
+
+const base = { runId: "r1", agent: "system" } as const;
+const at = (ts: string, rest: Record<string, unknown>): NightEvent => ({ ...base, ts, ...rest }) as NightEvent;
+const pkg = { pkg: "a", from: "1.0.0", to: "1.0.1", bump: "patch" } as const;
+const state = (over: Partial<RunState["items"][number]>[], extra: Partial<RunState> = {}): RunState => ({
+  runId: "r1",
+  startedAt: "2026-12-18T22:00:00Z",
+  status: "finished",
+  items: over.map((o) => ({ ...pkg, status: "pending", attempts: 1, restartAttempts: 0, tirionCallsUsed: 0, ...o })),
+  ...extra,
+});
+
+describe("instances", () => {
+  const events = [
+    at("2026-12-18T21:00:00Z", { type: "job_started" }),
+    at("2026-12-18T21:01:00Z", { type: "queue_built", count: 1, message: "9 outdated, 0 unclassified, 1 queued" }),
+    at("2026-12-18T21:02:00Z", { type: "item_started", ...pkg, agent: "upgrader" }),
+    at("2026-12-18T22:00:00Z", { type: "job_started" }),
+    at("2026-12-18T22:01:00Z", { type: "queue_built", count: 1, message: "5 outdated, 0 unclassified, 1 queued" }),
+    at("2026-12-18T22:02:00Z", { type: "item_started", ...pkg, agent: "upgrader" }),
+    at("2026-12-18T22:03:00Z", { type: "resumed", message: "Resuming from item 1/1" }),
+    at("2026-12-18T22:04:00Z", { type: "item_started", ...pkg, agent: "upgrader" }),
+    at("2026-12-18T22:05:00Z", { type: "pr_opened", ...pkg, agent: "gatekeeper", prUrl: "https://x/pull/1", title: "chore(deps): replace a with node:crypto", costUsd: 0.5 }),
+  ];
+
+  it("summarises only the latest instance and keeps its resume markers, without double-counting", () => {
+    expect(latestInstance(events)).toHaveLength(6);
+    const summary = buildSummary(events, state([{ status: "done", prUrl: "https://x/pull/1", branch: "b" }]));
+    expect(summary.beforeAfter.outdatedBefore).toBe(5);
+    expect(summary.items).toHaveLength(1);
+    expect(summary.hero).toMatchObject({ prsOpened: 1, costUsd: 0.5 });
+    expect(summary.markers).toMatchObject([{ kind: "resumed", label: "Resuming from item 1/1" }]);
+    expect(summary.items[0]?.replacedBy).toEqual({ kind: "replaced", with: "node:crypto" });
+    expect(summary.night.durationMs).toBe(5 * 60_000);
+  });
+
+  it("ignores events of other runs", () => {
+    const other = [at("2026-12-17T01:00:00Z", { type: "job_started", runId: "old" }), ...events];
+    expect(buildSummary(other, state([{ status: "done" }])).night.runId).toBe("r1");
+  });
+
+  it("marks removed-unused packages", () => {
+    const e = [at("2026-12-18T22:00:00Z", { type: "pr_opened", ...pkg, agent: "gatekeeper", prUrl: "u", title: "chore(deps): remove unused a" })];
+    expect(buildSummary(e, state([{ status: "done" }])).items[0]?.replacedBy).toEqual({ kind: "removed" });
+  });
+});
+
+describe("markers", () => {
+  it("flags heartbeat gaps over twice the interval and orphan kills", () => {
+    const events = [
+      at("2026-12-18T22:00:00Z", { type: "heartbeat" }),
+      at("2026-12-18T22:05:00Z", { type: "heartbeat" }),
+      at("2026-12-18T22:30:00Z", { type: "heartbeat" }),
+      at("2026-12-18T22:31:00Z", { type: "orphan_killed", pid: 7 }),
+    ];
+    const summary = buildSummary(events, state([]), { heartbeatIntervalSec: 300 });
+    expect(summary.markers).toMatchObject([
+      { kind: "gap", label: "machine asleep or paused for 25m", durationMs: 25 * 60_000 },
+      { kind: "orphan_killed", label: "Killed orphaned process 7" },
+    ]);
+    expect(buildSummary(events, state([])).markers.filter((m) => m.kind === "gap")).toHaveLength(1);
+  });
+});
+
+describe("needsYou", () => {
+  it.each([
+    ["Tirion examined the failure and made no changes: fine", true],
+    ["Tirion modified tests: test/a.js", true],
+    ["sonar: vulnerabilities 0 -> 2", true],
+    ["The night's Tirion call budget is spent.", true],
+    ["axios 1 -> 2 breaks the tests. The tests still failed", true],
+    ["PR already open: https://x/pull/3", false],
+    ["Not queued tonight: over MAX_ITEMS_PER_RUN (2).", false],
+    [undefined, false],
+  ])("skipped %s -> %s", (reason, expected) => {
+    expect(needsYou("skipped", reason)).toBe(expected);
+  });
+
+  it("is true for failed and false for opened PRs", () => {
+    expect(needsYou("failed", "x")).toBe(true);
+    expect(needsYou("pr_opened", undefined)).toBe(false);
+  });
+
+  it("counts rolled-back and plain skips separately and extracts touched tests", () => {
+    const events = [
+      at("2026-12-18T22:00:00Z", { type: "installed", ...pkg, agent: "upgrader", durationMs: 1 }),
+    ];
+    const items = [
+      { pkg: "a", status: "skipped" as const, reason: "Tirion modified tests: test/x.js, test/y.js", tirionSessionId: "s", tirionCallsUsed: 1 },
+      { pkg: "b", status: "skipped" as const, reason: "PR already open: u" },
+    ];
+    const summary = buildSummary(events, state(items));
+    expect(summary.hero).toMatchObject({ rolledBack: 1, skipped: 1, needsYou: 1 });
+    expect(summary.items[0]?.tirion).toMatchObject({ testsTouched: ["test/x.js", "test/y.js"], summary: "" });
+  });
+});
+
+describe("writing", () => {
+  it("writes atomically, leaving no temp file, and the CLI rebuilds it from a data dir", async () => {
+    dir = mkdtempSync(join(tmpdir(), "ns-sum-"));
+    writeFileSync(join(dir, "state.json"), JSON.stringify(realState));
+    writeFileSync(join(dir, "events.jsonl"), fixture("run4.events.jsonl"));
+    const logs: string[] = [];
+    expect(await runCli(["--", "--data", dir, "--heartbeat", "300"], (m) => logs.push(m))).toBe(0);
+    expect(readdirSync(dir).sort()).toEqual(["events.jsonl", "state.json", "summary.json"]);
+    expect(summarySchema.parse(JSON.parse(readFileSync(join(dir, "summary.json"), "utf8"))).hero.prsOpened).toBe(3);
+    expect(logs[0]).toContain("summary.json");
+    await writeSummary(buildSummary(realEvents, realState), dir);
+    expect(existsSync(join(dir, "summary.json"))).toBe(true);
+  });
+
+  it("fails clearly without a state file, and parses arguments", async () => {
+    dir = mkdtempSync(join(tmpdir(), "ns-sum-"));
+    await expect(generateSummary(dir)).rejects.toThrow(/state.json/);
+    const logs: string[] = [];
+    expect(await runCli(["--data", dir], (m) => logs.push(m))).toBe(1);
+    expect(parseArgs([])).toEqual({ data: "data" });
+    expect(parseArgs(["--", "--data", "x", "--heartbeat", "9"])).toEqual({ data: "x", heartbeat: 9 });
+  });
+});

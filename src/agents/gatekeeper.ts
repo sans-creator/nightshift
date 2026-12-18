@@ -131,7 +131,9 @@ async function feedbackStep(ctx: RunContext, item: Item, outcome: Outcome): Prom
   return failure === undefined ? { fixed: lines } : { stop: `${detail}; ${failure}` };
 }
 
-type Verdict = { accepted: true; diffs: MetricDiff[]; fixed: string[] } | { accepted: false; reasons: string[] };
+type Verdict =
+  | { accepted: true; diffs: MetricDiff[]; fixed: string[] }
+  | { accepted: false; reasons: string[]; diffs: MetricDiff[] };
 
 /** Scan and judge; on a regression let Tirion fix what Sonar found, then scan again. */
 async function decide(ctx: RunContext, item: Item): Promise<Verdict> {
@@ -142,11 +144,11 @@ async function decide(ctx: RunContext, item: Item): Promise<Verdict> {
       return { accepted: true, diffs: outcome.diffs, fixed };
     }
     if (!outcome.regression) {
-      return { accepted: false, reasons: outcome.reasons };
+      return { accepted: false, reasons: outcome.reasons, diffs: outcome.diffs };
     }
     const step = await feedbackStep(ctx, item, outcome);
     if ("stop" in step) {
-      return { accepted: false, reasons: [step.stop] };
+      return { accepted: false, reasons: [step.stop], diffs: outcome.diffs };
     }
     fixed.push(...step.fixed);
   }
@@ -154,12 +156,13 @@ async function decide(ctx: RunContext, item: Item): Promise<Verdict> {
 
 async function openPr(ctx: RunContext, item: Item, diffs: MetricDiff[], fixed: string[]): Promise<void> {
   const branch = branchFor(item);
+  const title = ctx.flags.prTitle ?? `chore(deps): bump ${item.pkg} from ${item.from} to ${item.to}`;
   const pr = await ctx.tools.openPullRequest(
     ctx.config.TARGET_REPO_PATH,
     {
       repoSlug: ctx.config.TARGET_REPO_SLUG,
       branch,
-      title: ctx.flags.prTitle ?? `chore(deps): bump ${item.pkg} from ${item.from} to ${item.to}`,
+      title,
       body: pullRequestBody(item, diffs, ctx.flags.tirionSummary, ctx.flags.prNote, fixed),
     },
     NETWORK_GIT_LIMITS,
@@ -167,7 +170,7 @@ async function openPr(ctx: RunContext, item: Item, diffs: MetricDiff[], fixed: s
   if (!pr.ok) {
     return reject(ctx, item, [`The branch passed SonarQube but \`gh pr create\` failed (${pr.reason}).`]);
   }
-  await report(ctx, "gatekeeper", "pr_opened", { ...itemFields(item), prUrl: pr.url });
+  await report(ctx, "gatekeeper", "pr_opened", { ...itemFields(item), prUrl: pr.url, title });
   await transition(ctx, (state) => finishItem(state, item.pkg, { branch, prUrl: pr.url }, ctx.now()));
   ctx.flags.ready = false;
   await returnToMain(ctx, branch);
@@ -181,10 +184,10 @@ export async function runGatekeeper(ctx: RunContext): Promise<void> {
   }
   const verdict = await decide(ctx, item);
   if (!verdict.accepted) {
-    await report(ctx, "gatekeeper", "sonar_failed", { ...itemFields(item), message: verdict.reasons.join("; ") });
+    await report(ctx, "gatekeeper", "sonar_failed", { ...itemFields(item), message: verdict.reasons.join("; "), diffs: verdict.diffs });
     return reject(ctx, item, verdict.reasons);
   }
-  await report(ctx, "gatekeeper", "sonar_passed", itemFields(item));
+  await report(ctx, "gatekeeper", "sonar_passed", { ...itemFields(item), diffs: verdict.diffs });
   const pushed = await ctx.tools.push(ctx.config.TARGET_REPO_PATH, branchFor(item), NETWORK_GIT_LIMITS);
   if (!pushed.ok) {
     return reject(ctx, item, ["The accepted upgrade branch could not be pushed."]);

@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
 import { tmpdir } from "node:os";
@@ -154,6 +154,17 @@ describe("main startup", () => {
     const items = state.items.map((item) => ({ ...item, status: "in_progress" as const, attempts: 1 }));
     await saveState({ ...state, items }, dir);
   }
+
+  it("persists an orphan_killed event for a child the lock reaper killed", async () => {
+    const orphan = spawn("sleep", ["30"], { detached: true, stdio: "ignore" });
+    orphan.unref();
+    writeFileSync(join(dir, LOCK_FILE_NAME), JSON.stringify({ pid: 2 ** 22 + 99, children: [orphan.pid] }));
+    const logs: string[] = [];
+    await main({ env: env({ WORKER_IDLE_TIMEOUT_SEC: "0.3" }), dataDir: dir, now, tools: makeTools(), log: (line) => logs.push(line), exit: vi.fn() });
+    expect(logs.some((line) => line.includes("killing orphaned child process group"))).toBe(true);
+    const events = (await readEvents(join(dir, "events.jsonl"))).events;
+    expect(events.find((event) => event.type === "orphan_killed")).toMatchObject({ pid: orphan.pid });
+  });
 
   it("takes the lock, installs signal handlers, recovers, logs resumed, beats and releases", async () => {
     await seedCrashedRun();
