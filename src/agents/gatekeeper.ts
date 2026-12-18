@@ -1,7 +1,9 @@
 import { finishItem, skipItem, type Item } from "../state/state.js";
-import { passes } from "../tools/sonar.js";
+import { judge, type Measures, type SonarFailure } from "../tools/sonar.js";
 import {
+  COVERAGE_LIMITS,
   NETWORK_GIT_LIMITS,
+  SCANNER_LIMITS,
   SONAR_POLL_MS,
   SONAR_WAIT_MS,
   activeItem,
@@ -13,34 +15,58 @@ import {
 import { report } from "./reporter.js";
 import { rollback } from "./rollback.js";
 
-/** Rolls the branch back and records why, in words for a reader who was asleep. */
+/** Rolls the branch back and records why. Each reason is already the specific outcome. */
 async function reject(ctx: RunContext, item: Item, reasons: string[]): Promise<void> {
   ctx.flags.ready = false;
   await rollback(ctx, branchFor(item));
-  const reason = `${item.pkg} ${item.from} -> ${item.to} was not turned into a pull request. ${reasons.join(" ")}`;
-  await transition(ctx, (state) => skipItem(state, item.pkg, reason, ctx.now()));
+  await transition(ctx, (state) => skipItem(state, item.pkg, reasons.join("; "), ctx.now()));
 }
 
-async function verdictFor(ctx: RunContext, item: Item, since: Date): Promise<string[]> {
-  const { tools, sonar } = ctx;
-  const target = { projectKey: ctx.config.TARGET_SONAR_PROJECT_KEY, branch: branchFor(item) };
-  const analysis = await tools.waitForAnalysis(
-    { ...target, since, timeoutMs: SONAR_WAIT_MS, pollMs: SONAR_POLL_MS },
-    sonar,
-  );
-  if (!analysis.ok) {
-    return [`SonarQube produced no fresh analysis of the branch (${analysis.reason}): ${analysis.message}`];
+type Read = { ok: true; measures: Measures } | { ok: false; reasons: string[] };
+
+async function measuresOf(ctx: RunContext, projectKey: string): Promise<Read> {
+  const result = await ctx.tools.getMeasures(projectKey, ctx.sonar);
+  if (result.ok) {
+    return result;
   }
-  const gate = await tools.qualityGate(target, sonar);
-  const issues = await tools.newIssues(target, sonar);
-  return passes({ gate, issues }).reasons;
+  return { ok: false, reasons: [`sonar: could not read measures of ${projectKey} (${result.reason}): ${result.message}`] };
+}
+
+function waitFailure(failure: SonarFailure): string[] {
+  return [`sonar: ${failure.message}`];
+}
+
+/** Scans the candidate into the staging project and compares it with the baseline; [] means accepted. */
+async function verdictFor(ctx: RunContext): Promise<string[]> {
+  const { tools, sonar, config } = ctx;
+  const scan = await tools.scanCandidate({
+    repoPath: config.TARGET_REPO_PATH,
+    organization: config.SONAR_ORG,
+    projectKey: config.STAGING_SONAR_PROJECT_KEY,
+    token: sonar.token,
+    coverageLimits: COVERAGE_LIMITS,
+    scanLimits: SCANNER_LIMITS,
+  });
+  if (!scan.ok) {
+    return [`sonar: ${scan.message}`];
+  }
+  const task = await tools.waitForCeTask(scan.taskId, { timeoutMs: SONAR_WAIT_MS, pollMs: SONAR_POLL_MS }, sonar);
+  if (!task.ok) {
+    return waitFailure(task);
+  }
+  const candidate = await measuresOf(ctx, config.STAGING_SONAR_PROJECT_KEY);
+  const baseline = await measuresOf(ctx, config.TARGET_SONAR_PROJECT_KEY);
+  if (!candidate.ok || !baseline.ok) {
+    return [...(candidate.ok ? [] : candidate.reasons), ...(baseline.ok ? [] : baseline.reasons)];
+  }
+  return judge(baseline.measures, candidate.measures, config.COVERAGE_TOLERANCE_PCT).reasons;
 }
 
 function pullRequestBody(item: Item): string {
   return [
     `Automated upgrade of \`${item.pkg}\` from ${item.from} to ${item.to} (${item.bump}).`,
     "",
-    "Tests pass and the SonarQube quality gate passed with no new vulnerabilities.",
+    "Tests pass and a SonarQube scan of this change shows no regression against main.",
     item.tirionSessionId ? `Tirion repaired breakage (session \`${item.tirionSessionId}\`).` : "",
   ].join("\n");
 }
@@ -64,22 +90,21 @@ async function openPr(ctx: RunContext, item: Item): Promise<void> {
   await transition(ctx, (state) => finishItem(state, item.pkg, { branch, prUrl: pr.url }, ctx.now()));
 }
 
-/** Pushes the branch, waits for a Sonar analysis newer than the push, then opens a PR or rolls back. */
+/** Scans the candidate, and only if it is accepted pushes the branch and opens a PR; else rolls back. */
 export async function runGatekeeper(ctx: RunContext): Promise<void> {
   const item = activeItem(ctx);
   if (!item || item.status !== "in_progress" || !ctx.flags.ready) {
     return;
   }
-  const since = ctx.now();
-  const pushed = await ctx.tools.push(ctx.config.TARGET_REPO_PATH, branchFor(item), NETWORK_GIT_LIMITS);
-  if (!pushed.ok) {
-    return reject(ctx, item, ["The upgrade branch could not be pushed, so it was never analysed."]);
-  }
-  const reasons = await verdictFor(ctx, item, since);
+  const reasons = await verdictFor(ctx);
   if (reasons.length > 0) {
-    await report(ctx, "gatekeeper", "sonar_failed", { ...itemFields(item), message: reasons.join(" ") });
+    await report(ctx, "gatekeeper", "sonar_failed", { ...itemFields(item), message: reasons.join("; ") });
     return reject(ctx, item, reasons);
   }
   await report(ctx, "gatekeeper", "sonar_passed", itemFields(item));
+  const pushed = await ctx.tools.push(ctx.config.TARGET_REPO_PATH, branchFor(item), NETWORK_GIT_LIMITS);
+  if (!pushed.ok) {
+    return reject(ctx, item, ["The accepted upgrade branch could not be pushed."]);
+  }
   await openPr(ctx, item);
 }

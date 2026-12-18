@@ -1,0 +1,129 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { runCommand, type Limits, type RunFailure, type RunResult } from "./exec.js";
+import { SONAR_HOST } from "./sonar.js";
+
+export const LCOV_REPORT = "coverage/lcov.info";
+export const OUTPUT_TAIL_LINES = 20;
+const DEFAULT_SOURCES = "src";
+const DEFAULT_TESTS = "test";
+const TASK_URL = /api\/ce\/task\?id=([A-Za-z0-9_-]+)/;
+const REPORT_TASK_ID = /^ceTaskId=(\S+)\s*$/m;
+
+export interface ScanOptions {
+  repoPath: string;
+  organization: string;
+  /** The staging project the candidate is scanned into as its main branch. */
+  projectKey: string;
+  /** Passed through the environment, never on argv. */
+  token: string;
+  host?: string;
+  coverageLimits: Limits;
+  scanLimits: Limits;
+}
+
+export type ScanFailureReason = "coverage-failed" | "scanner-failed" | "no-task-id";
+export type ScanResult =
+  | { ok: true; taskId: string }
+  | { ok: false; reason: ScanFailureReason; message: string };
+
+export function lastLines(text: string, count: number = OUTPUT_TAIL_LINES): string {
+  return text.trim().split("\n").slice(-count).join("\n");
+}
+
+function scrub(text: string, token: string): string {
+  return token === "" ? text : text.split(token).join("***");
+}
+
+function how(run: RunFailure): string {
+  if (run.reason === "timeout") {
+    return "timed out";
+  }
+  return run.reason === "spawn-failed" ? "could not start" : `exited with code ${run.exitCode}`;
+}
+
+function failure(reason: ScanFailureReason, label: string, run: RunFailure, token: string): ScanResult {
+  const output = scrub(lastLines(`${run.stdout}\n${run.stderr}`), token);
+  return { ok: false, reason, message: `${label} ${how(run)}. Last ${OUTPUT_TAIL_LINES} lines:\n${output}` };
+}
+
+function parseProperties(text: string): Map<string, string> {
+  const props = new Map<string, string>();
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    const at = line.indexOf("=");
+    if (line === "" || line.startsWith("#") || at < 1) {
+      continue;
+    }
+    props.set(line.slice(0, at).trim(), line.slice(at + 1).trim());
+  }
+  return props;
+}
+
+async function readOptional(path: string): Promise<string | undefined> {
+  try {
+    return await readFile(path, "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+/** sonar.sources / sonar.tests from the target's own sonar-project.properties, else defaults. */
+export async function sourceArgs(repoPath: string): Promise<string[]> {
+  const text = await readOptional(join(repoPath, "sonar-project.properties"));
+  if (text === undefined) {
+    return [`-Dsonar.sources=${DEFAULT_SOURCES}`, `-Dsonar.tests=${DEFAULT_TESTS}`];
+  }
+  const props = parseProperties(text);
+  const args = [`-Dsonar.sources=${props.get("sonar.sources") ?? DEFAULT_SOURCES}`];
+  const tests = props.get("sonar.tests");
+  return tests === undefined ? args : [...args, `-Dsonar.tests=${tests}`];
+}
+
+export async function scannerArgs(options: ScanOptions): Promise<string[]> {
+  return [
+    "--yes",
+    "@sonar/scan",
+    `-Dsonar.host.url=${options.host ?? SONAR_HOST}`,
+    `-Dsonar.organization=${options.organization}`,
+    `-Dsonar.projectKey=${options.projectKey}`,
+    ...(await sourceArgs(options.repoPath)),
+    `-Dsonar.javascript.lcov.reportPaths=${LCOV_REPORT}`,
+    "-Dsonar.scm.disabled=true",
+  ];
+}
+
+/** The CE task id the scanner printed, else the one in .scannerwork/report-task.txt. */
+export async function findTaskId(run: RunResult, repoPath: string): Promise<string | undefined> {
+  const printed = TASK_URL.exec(`${run.stdout}\n${run.stderr}`)?.[1];
+  if (printed !== undefined) {
+    return printed;
+  }
+  const report = await readOptional(join(repoPath, ".scannerwork", "report-task.txt"));
+  return report === undefined ? undefined : REPORT_TASK_ID.exec(report)?.[1];
+}
+
+/**
+ * Runs the candidate's tests with coverage, then scans it as the MAIN branch of the staging
+ * project (the Free plan refuses branch data). Returns the CE task to wait on.
+ */
+export async function scanCandidate(options: ScanOptions): Promise<ScanResult> {
+  const { repoPath, token } = options;
+  const coverage = await runCommand("npm", ["test", "--", "--coverage"], { cwd: repoPath, ...options.coverageLimits });
+  if (!coverage.ok) {
+    return failure("coverage-failed", "coverage run (npm test -- --coverage)", coverage, token);
+  }
+  const scan = await runCommand("npx", await scannerArgs(options), {
+    cwd: repoPath,
+    env: { SONAR_TOKEN: token },
+    ...options.scanLimits,
+  });
+  if (!scan.ok) {
+    return failure("scanner-failed", "scanner", scan, token);
+  }
+  const taskId = await findTaskId(scan, repoPath);
+  if (taskId === undefined) {
+    return { ok: false, reason: "no-task-id", message: "scan finished but no CE task id was found in its output or report-task.txt" };
+  }
+  return { ok: true, taskId };
+}

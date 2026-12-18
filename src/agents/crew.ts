@@ -112,7 +112,7 @@ export async function releaseInDoubtSteps(dataDir: string): Promise<number> {
 const TASKS = [
   ["scout", "Find outdated dependencies in the target repository and queue them, patch first."],
   ["upgrader", "Upgrade the queued package on its own branch and get the build and tests green."],
-  ["gatekeeper", "Push the branch, wait for a fresh SonarQube analysis and open a PR or roll back."],
+  ["gatekeeper", "Scan the candidate into the staging Sonar project, compare with the baseline, then push and open a PR or roll back."],
   ["reporter", "Record the final outcome of the package in the event log."],
 ] as const;
 

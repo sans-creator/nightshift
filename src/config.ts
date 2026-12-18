@@ -32,6 +32,10 @@ const configSchema = z.object({
   SONAR_REGION: z.string().min(1),
   SONAR_PROJECT_KEY: z.string().min(1),
   TARGET_SONAR_PROJECT_KEY: z.string().min(1),
+  /** Candidates are scanned as the MAIN branch of this project (Free plan has no branch data). */
+  STAGING_SONAR_PROJECT_KEY: z.string().min(1),
+  /** Largest coverage drop (percentage points) a candidate may have against the baseline. */
+  COVERAGE_TOLERANCE_PCT: z.coerce.number().nonnegative().default(1.0),
   TIRION_TIMEOUT_SEC: positiveNumber,
   MAX_TIRION_CALLS_PER_RUN: positiveInt,
   MAX_TIRION_ATTEMPTS_PER_PKG: positiveInt,

@@ -18,6 +18,8 @@ export const CONFIG: Config = {
   SONAR_REGION: "eu",
   SONAR_PROJECT_KEY: "sans-creator_nightshift",
   TARGET_SONAR_PROJECT_KEY: "sans-creator_orders-api",
+  STAGING_SONAR_PROJECT_KEY: "sans-creator_orders-api-staging",
+  COVERAGE_TOLERANCE_PCT: 1,
   TIRION_TIMEOUT_SEC: 600,
   MAX_TIRION_CALLS_PER_RUN: 10,
   MAX_TIRION_ATTEMPTS_PER_PKG: 2,
@@ -25,6 +27,17 @@ export const CONFIG: Config = {
   HEARTBEAT_INTERVAL_SEC: 300,
   WORKER_IDLE_TIMEOUT_SEC: 25200,
   OMEGA_STORE_KEY: Buffer.alloc(32, 7).toString("base64"),
+};
+
+export const BASE_MEASURES = {
+  bugs: 0,
+  vulnerabilities: 0,
+  security_hotspots: 0,
+  code_smells: 3,
+  reliability_rating: 1,
+  security_rating: 1,
+  sqale_rating: 1,
+  coverage: 88.4,
 };
 
 export const AXIOS: QueueItem = { pkg: "axios", from: "0.27.2", to: "1.7.9", bump: "major" };
@@ -94,16 +107,9 @@ export function makeTools(): MockTools {
     treeSnapshot: vi.fn().mockImplementation(async () => ({ ...ok, snapshot: `snapshot-${(snapshots += 1)}` })),
     startFix: vi.fn().mockResolvedValue(tirionOk()),
     resumeFix: vi.fn().mockResolvedValue(tirionOk()),
-    waitForAnalysis: vi.fn().mockResolvedValue({ ok: true, analysisDate: "2026-12-17T01:00:00+0000" }),
-    qualityGate: vi.fn().mockResolvedValue({ ok: true, status: "OK", conditions: [] }),
-    newIssues: vi.fn().mockResolvedValue({
-      ok: true,
-      total: 0,
-      bySeverity: {},
-      byType: {},
-      vulnerabilities: 0,
-      securityHotspots: 0,
-    }),
+    scanCandidate: vi.fn().mockResolvedValue({ ok: true, taskId: "task-1" }),
+    waitForCeTask: vi.fn().mockResolvedValue({ ok: true }),
+    getMeasures: vi.fn().mockResolvedValue({ ok: true, measures: { ...BASE_MEASURES } }),
     openPullRequest: vi.fn().mockResolvedValue({ ok: true, url: "https://github.com/o/r/pull/1" }),
   };
   return tools as unknown as MockTools;

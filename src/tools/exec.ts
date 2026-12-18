@@ -11,6 +11,8 @@ export interface Limits {
 
 export interface RunOptions extends Limits {
   cwd: string;
+  /** Extra environment variables, merged over the parent's (e.g. a token kept off argv). */
+  env?: Readonly<Record<string, string>>;
 }
 
 export type FailReason = "nonzero-exit" | "timeout" | "spawn-failed";
@@ -166,7 +168,7 @@ export function runCommand(
   options: RunOptions,
 ): Promise<RunResult> {
   const started = Date.now();
-  const { cwd, timeoutMs, maxBytes = DEFAULT_MAX_BYTES } = options;
+  const { cwd, timeoutMs, env, maxBytes = DEFAULT_MAX_BYTES } = options;
   const out = new BoundedBuffer(maxBytes);
   const err = new BoundedBuffer(maxBytes);
 
@@ -196,6 +198,7 @@ export function runCommand(
     try {
       const child = spawn(file, [...args], {
         cwd,
+        ...(env === undefined ? {} : { env: { ...process.env, ...env } }),
         detached: true,
         shell: false,
         windowsHide: true,

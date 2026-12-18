@@ -1,16 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  newIssues,
-  parseSonarDate,
-  passes,
-  qualityGate,
-  waitForAnalysis,
-  type GateResult,
-  type IssuesResult,
-  type SonarConfig,
-} from "./sonar.js";
+import { getMeasures, judge, waitForCeTask, type Measures, type SonarConfig } from "./sonar.js";
 
 const TOKEN = "squ_supersecret_token";
+const wait = { timeoutMs: 60_000, pollMs: 5000 };
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status });
@@ -40,209 +32,156 @@ function setup(...responses: Array<Response | Error>) {
   return { fetchFn, sleeps, config };
 }
 
-const branches = (date?: string) => json({ branches: [{ name: "nightshift/x", ...(date ? { analysisDate: date } : {}) }] });
-const wait = { projectKey: "sans-creator_orders-api", branch: "nightshift/x", since: new Date("2026-12-19T23:00:00Z"), timeoutMs: 60_000, pollMs: 5000 };
+const task = (status: string) => json({ task: { status } });
 
-describe("waitForAnalysis", () => {
-  it("returns only once the analysis is newer than since, after polling more than once", async () => {
-    const { fetchFn, config, sleeps } = setup(branches("2026-12-19T22:00:00+0000"), branches("2026-12-19T23:00:00+0000"), branches("2026-12-19T23:05:00+0000"));
-    expect(await waitForAnalysis(wait, config)).toEqual({ ok: true, analysisDate: "2026-12-19T23:05:00+0000" });
+describe("waitForCeTask", () => {
+  it("polls through PENDING and IN_PROGRESS until SUCCESS", async () => {
+    const { fetchFn, config, sleeps } = setup(task("PENDING"), task("IN_PROGRESS"), task("SUCCESS"));
+    expect(await waitForCeTask("abc", wait, config)).toEqual({ ok: true });
     expect(fetchFn).toHaveBeenCalledTimes(3);
     expect(sleeps).toEqual([5000, 5000]);
+    expect(String(fetchFn.mock.calls[0]?.[0])).toBe("https://sonarcloud.io/api/ce/task?id=abc");
   });
 
-  it("does not accept a stale analysis present at the first poll", async () => {
-    const stale = () => branches("2026-12-19T10:00:00+0000");
-    const { config } = setup(stale(), stale(), stale(), stale(), stale(), stale(), stale(), stale(), stale(), stale(), stale(), stale(), stale());
-    const result = await waitForAnalysis({ ...wait, timeoutMs: 20_000 }, config);
+  it.each(["FAILED", "CANCELED"])("reports %s as a failed scan", async (status) => {
+    const { config } = setup(task(status));
+    expect(await waitForCeTask("abc", wait, config)).toEqual({
+      ok: false,
+      reason: "task-failed",
+      message: `scan failed (CE task ${status})`,
+    });
+  });
+
+  it("survives a network error and 5xx mid-wait, then succeeds", async () => {
+    const down = Array.from({ length: 4 }, () => new TypeError("fetch failed"));
+    const { config } = setup(task("IN_PROGRESS"), ...down, json({}, 503), json({}, 503), json({}, 503), json({}, 503), task("SUCCESS"));
+    expect(await waitForCeTask("abc", wait, config)).toEqual({ ok: true });
+  });
+
+  it("times out with 'no result after Nm' and never turns network errors into a verdict", async () => {
+    const errors = Array.from({ length: 400 }, () => new TypeError("fetch failed"));
+    const { config } = setup(...errors);
+    const result = await waitForCeTask("abc", { timeoutMs: 30 * 60_000, pollMs: 5000 }, config);
     expect(result).toMatchObject({ ok: false, reason: "timeout" });
+    expect(result.ok ? "" : result.message).toMatch(/^no result after 30m \(last error: network error/);
   });
 
-  it("reports no-analysis when the branch never appears (404 or missing)", async () => {
-    const { config } = setup(json({}, 404), json({ branches: [] }), json({ branches: [] }));
-    expect(await waitForAnalysis({ ...wait, timeoutMs: 10_000 }, config)).toMatchObject({ ok: false, reason: "no-analysis" });
+  it("times out on a task that never finishes", async () => {
+    const { config } = setup(...Array.from({ length: 20 }, () => task("IN_PROGRESS")));
+    const result = await waitForCeTask("abc", { timeoutMs: 20_000, pollMs: 5000 }, config);
+    expect(result).toEqual({ ok: false, reason: "timeout", message: "no result after 0m" });
   });
 
-  it("treats a branch without analysisDate as absent", async () => {
-    const { config } = setup(branches(), branches());
-    expect(await waitForAnalysis({ ...wait, timeoutMs: 5000 }, config)).toMatchObject({ reason: "no-analysis" });
+  it("returns auth and malformed answers at once", async () => {
+    const auth = setup(json({}, 401));
+    expect(await waitForCeTask("abc", wait, auth.config)).toMatchObject({ ok: false, reason: "auth" });
+    expect(auth.fetchFn).toHaveBeenCalledTimes(1);
+    expect(await waitForCeTask("abc", wait, setup(json({ nope: 1 })).config)).toMatchObject({ reason: "http" });
+    expect(await waitForCeTask("abc", wait, setup(json({}, 404)).config)).toMatchObject({ reason: "http" });
+    expect(await waitForCeTask("abc", wait, setup(new Response("<html>", { status: 200 })).config)).toMatchObject({ reason: "http" });
   });
 
-  it("returns auth and http failures immediately", async () => {
-    expect(await waitForAnalysis(wait, setup(json({}, 401)).config)).toMatchObject({ ok: false, reason: "auth" });
-    expect(await waitForAnalysis(wait, setup(json({ nope: 1 })).config)).toMatchObject({ ok: false, reason: "http" });
+  it("never puts the token in a returned message", async () => {
+    const { config } = setup(...Array.from({ length: 50 }, () => new TypeError(`boom ${TOKEN}`)));
+    const result = await waitForCeTask("abc", { timeoutMs: 1000, pollMs: 100 }, config);
+    expect(JSON.stringify(result)).not.toContain(TOKEN);
+    const empty = setup(json({}, 401));
+    empty.config.token = "";
+    expect(await waitForCeTask("abc", wait, empty.config)).toMatchObject({ reason: "auth" });
   });
 
-  it("parses Sonar's +0000 offsets", () => {
-    expect(parseSonarDate("2026-12-19T23:00:00+0000")).toBe(Date.parse("2026-12-19T23:00:00Z"));
-  });
-});
-
-describe("qualityGate", () => {
-  const gate = (status: string, conditions: unknown[] = []) => json({ projectStatus: { status, conditions } });
-
-  it("parses OK", async () => {
-    const { config } = setup(gate("OK"));
-    expect(await qualityGate({ projectKey: "p", branch: "b" }, config)).toEqual({ ok: true, status: "OK", conditions: [] });
-  });
-
-  it("keeps every field of several failing conditions", async () => {
-    const conditions = [
-      { metricKey: "new_coverage", status: "ERROR", comparator: "LT", errorThreshold: "80", actualValue: "42.5" },
-      { metricKey: "new_duplicated_lines_density", status: "ERROR", comparator: "GT", errorThreshold: "3", actualValue: "9" },
-      { metricKey: "new_security_rating", status: "OK" },
-    ];
-    const { config } = setup(gate("ERROR", conditions));
-    const result = await qualityGate({ projectKey: "p", branch: "b" }, config);
-    expect(result).toMatchObject({ ok: true, status: "ERROR" });
-    expect(result.ok && result.conditions).toEqual([
-      { metric: "new_coverage", status: "ERROR", actual: "42.5", threshold: "80", comparator: "LT" },
-      { metric: "new_duplicated_lines_density", status: "ERROR", actual: "9", threshold: "3", comparator: "GT" },
-      { metric: "new_security_rating", status: "OK", actual: null, threshold: null, comparator: null },
-    ]);
-  });
-
-  it("parses NONE and treats WARN as ERROR", async () => {
-    expect(await qualityGate({ projectKey: "p", branch: "b" }, setup(gate("NONE")).config)).toMatchObject({ status: "NONE" });
-    expect(await qualityGate({ projectKey: "p", branch: "b" }, setup(gate("WARN")).config)).toMatchObject({ status: "ERROR" });
-  });
-
-  it("maps 404 to no-analysis and bad shapes to http", async () => {
-    expect(await qualityGate({ projectKey: "p", branch: "b" }, setup(json({}, 404)).config)).toMatchObject({ reason: "no-analysis" });
-    expect(await qualityGate({ projectKey: "p", branch: "b" }, setup(json({ x: 1 })).config)).toMatchObject({ reason: "http" });
-  });
-
-  it("sends project, branch, organization and basic auth with an empty password", async () => {
-    const { fetchFn, config } = setup(gate("OK"));
-    await qualityGate({ projectKey: "sans-creator_orders-api", branch: "nightshift/x" }, config);
-    const [url, init] = fetchFn.mock.calls[0] ?? [];
-    expect(String(url)).toContain("https://sonarcloud.io/api/qualitygates/project_status?");
-    expect(String(url)).toContain("projectKey=sans-creator_orders-api");
-    expect(String(url)).toContain("organization=sans-creator");
+  it("sends basic auth with an empty password", async () => {
+    const { fetchFn, config } = setup(task("SUCCESS"));
+    await waitForCeTask("abc", wait, config);
+    const init = fetchFn.mock.calls[0]?.[1];
     expect((init?.headers as Record<string, string>).Authorization).toBe(`Basic ${Buffer.from(`${TOKEN}:`).toString("base64")}`);
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 });
 
-describe("newIssues", () => {
-  it("separates vulnerabilities from other types and counts hotspots", async () => {
-    const issues = json({
-      total: 6,
-      facets: [
-        { property: "severities", values: [{ val: "MAJOR", count: 4 }, { val: "CRITICAL", count: 2 }] },
-        { property: "types", values: [{ val: "CODE_SMELL", count: 4 }, { val: "VULNERABILITY", count: 2 }] },
-      ],
-    });
-    const { config } = setup(issues, json({ paging: { total: 3 } }));
-    expect(await newIssues({ projectKey: "p", branch: "b" }, config)).toEqual({
-      ok: true,
-      total: 6,
-      bySeverity: { MAJOR: 4, CRITICAL: 2 },
-      byType: { CODE_SMELL: 4, VULNERABILITY: 2 },
-      vulnerabilities: 2,
-      securityHotspots: 3,
-    });
-  });
-
-  it("defaults to zero without facets and reports failures", async () => {
-    const empty = await newIssues({ projectKey: "p", branch: "b" }, setup(json({ total: 0 }), json({ paging: { total: 0 } })).config);
-    expect(empty).toMatchObject({ ok: true, vulnerabilities: 0, byType: {} });
-    expect(await newIssues({ projectKey: "p", branch: "b" }, setup(json({}, 403)).config)).toMatchObject({ reason: "auth" });
-    expect(await newIssues({ projectKey: "p", branch: "b" }, setup(json({ bad: 1 })).config)).toMatchObject({ reason: "http" });
-    expect(await newIssues({ projectKey: "p", branch: "b" }, setup(json({ total: 0 }), json({ bad: 1 })).config)).toMatchObject({ reason: "http" });
-    expect(await newIssues({ projectKey: "p", branch: "b" }, setup(json({ total: 0 }), json({}, 401)).config)).toMatchObject({ reason: "auth" });
-  });
-});
-
-describe("retry and token hygiene", () => {
-  it("does not retry 401", async () => {
-    const { fetchFn, config } = setup(json({}, 401));
-    expect(await qualityGate({ projectKey: "p", branch: "b" }, config)).toMatchObject({ ok: false, reason: "auth" });
-    expect(fetchFn).toHaveBeenCalledTimes(1);
-  });
-
-  it("retries 500 three times with exponential backoff, then returns http", async () => {
-    const { fetchFn, config, sleeps } = setup(json({}, 500), json({}, 502), json({}, 503), json({}, 500));
-    expect(await qualityGate({ projectKey: "p", branch: "b" }, config)).toMatchObject({ ok: false, reason: "http" });
-    expect(fetchFn).toHaveBeenCalledTimes(4);
-    expect(sleeps).toEqual([10, 20, 40]);
-  });
-
-  it("retries network errors and recovers", async () => {
-    const { fetchFn, config } = setup(new TypeError(`fetch failed ${TOKEN}`), json({ projectStatus: { status: "OK" } }));
-    expect(await qualityGate({ projectKey: "p", branch: "b" }, config)).toMatchObject({ ok: true });
-    expect(fetchFn).toHaveBeenCalledTimes(2);
-  });
-
-  it("does not retry other 4xx or non-JSON bodies", async () => {
-    const { fetchFn, config } = setup(json({}, 400));
-    expect(await qualityGate({ projectKey: "p", branch: "b" }, config)).toMatchObject({ reason: "http" });
-    expect(fetchFn).toHaveBeenCalledTimes(1);
-    const html = setup(new Response("<html>", { status: 200 }));
-    expect(await qualityGate({ projectKey: "p", branch: "b" }, html.config)).toMatchObject({ reason: "http" });
-  });
-
-  it("never puts the token in a returned message", async () => {
-    const results = [
-      await qualityGate({ projectKey: "p", branch: "b" }, setup(new TypeError(TOKEN), new TypeError(TOKEN), new TypeError(TOKEN), new TypeError(TOKEN)).config),
-      await qualityGate({ projectKey: "p", branch: "b" }, setup(json({}, 401)).config),
-      await qualityGate({ projectKey: "p", branch: "b" }, setup(json({}, 500), json({}, 500), json({}, 500), json({}, 500)).config),
-    ];
-    for (const result of results) {
-      expect(JSON.stringify(result)).not.toContain(TOKEN);
-    }
-    expect(JSON.stringify(results)).not.toContain(Buffer.from(`${TOKEN}:`).toString("base64"));
-  });
-
-  it("scrubs the token if it ever reaches a message, and tolerates an empty token", async () => {
-    const empty = setup(json({}, 500), json({}, 500), json({}, 500), json({}, 500));
-    empty.config.token = "";
-    expect(await qualityGate({ projectKey: "p", branch: "b" }, empty.config)).toMatchObject({ reason: "http" });
-  });
-});
-
-describe("passes", () => {
-  const okGate: GateResult = { ok: true, status: "OK", conditions: [] };
-  const clean: IssuesResult = { ok: true, total: 0, bySeverity: {}, byType: {}, vulnerabilities: 0, securityHotspots: 0 };
-
-  it("passes the clean case with no reasons", () => {
-    expect(passes({ gate: okGate, issues: clean })).toEqual({ pass: true, reasons: [] });
-  });
-
-  it("explains each failing gate condition", () => {
-    const gate: GateResult = {
-      ok: true,
-      status: "ERROR",
-      conditions: [
-        { metric: "new_coverage", status: "ERROR", actual: "42.5", threshold: "80", comparator: "LT" },
-        { metric: "new_bugs", status: "ERROR", actual: null, threshold: null, comparator: null },
-        { metric: "new_security_rating", status: "OK", actual: "1", threshold: "1", comparator: "GT" },
-      ],
+describe("getMeasures", () => {
+  it("parses the metrics as numbers and skips ones Sonar did not report", async () => {
+    const body = {
+      component: {
+        measures: [
+          { metric: "bugs", value: "0" },
+          { metric: "sqale_rating", value: "1.0" },
+          { metric: "coverage", value: "88.4" },
+          { metric: "code_smells" },
+        ],
+      },
     };
-    const verdict = passes({ gate, issues: clean });
+    const { fetchFn, config } = setup(json(body));
+    expect(await getMeasures("proj", config)).toEqual({ ok: true, measures: { bugs: 0, sqale_rating: 1, coverage: 88.4 } });
+    const url = String(fetchFn.mock.calls[0]?.[0]);
+    expect(url).toContain("/api/measures/component?component=proj");
+    expect(url).toContain("metricKeys=bugs%2Cvulnerabilities%2Csecurity_hotspots%2Ccode_smells%2Creliability_rating%2Csecurity_rating%2Csqale_rating%2Ccoverage");
+  });
+
+  it("reports http, auth and shape failures", async () => {
+    expect(await getMeasures("p", setup(json({}, 403)).config)).toMatchObject({ reason: "auth" });
+    expect(await getMeasures("p", setup(json({ x: 1 })).config)).toMatchObject({ reason: "http" });
+    const flaky = setup(json({}, 500), json({}, 500), json({}, 500), json({}, 500));
+    expect(await getMeasures("p", flaky.config)).toMatchObject({ reason: "http" });
+    expect(flaky.sleeps).toEqual([10, 20, 40]);
+  });
+});
+
+describe("judge", () => {
+  const base: Measures = {
+    bugs: 0,
+    vulnerabilities: 0,
+    security_hotspots: 0,
+    code_smells: 5,
+    reliability_rating: 1,
+    security_rating: 1,
+    sqale_rating: 1,
+    coverage: 88.4,
+  };
+
+  it("accepts identical measures and carries every diff", () => {
+    const verdict = judge(base, { ...base }, 1);
+    expect(verdict.pass).toBe(true);
+    expect(verdict.reasons).toEqual([]);
+    expect(verdict.diffs).toHaveLength(8);
+    expect(verdict.diffs.find((diff) => diff.metric === "coverage")).toEqual({
+      metric: "coverage",
+      baseline: 88.4,
+      candidate: 88.4,
+      regressed: false,
+    });
+  });
+
+  it.each([
+    ["bugs", { bugs: 1 }, "sonar: bugs 0 -> 1"],
+    ["vulnerabilities", { vulnerabilities: 2 }, "sonar: vulnerabilities 0 -> 2"],
+    ["hotspots", { security_hotspots: 3 }, "sonar: security_hotspots 0 -> 3"],
+    ["smells", { code_smells: 6 }, "sonar: code_smells 5 -> 6"],
+    ["reliability", { reliability_rating: 2 }, "sonar: reliability_rating 1 -> 2"],
+    ["security", { security_rating: 3 }, "sonar: security_rating 1 -> 3"],
+    ["maintainability", { sqale_rating: 2 }, "sonar: sqale_rating 1 -> 2"],
+  ])("rejects a regression in %s", (_name, over, reason) => {
+    const verdict = judge(base, { ...base, ...over }, 1);
     expect(verdict.pass).toBe(false);
-    expect(verdict.reasons).toEqual([
-      'Quality gate condition "new_coverage" failed: it is 42.5 but the limit is LT 80.',
-      'Quality gate condition "new_bugs" failed.',
-    ]);
+    expect(verdict.reasons).toEqual([reason]);
   });
 
-  it("explains a gate ERROR that carries no conditions", () => {
-    const verdict = passes({ gate: { ok: true, status: "ERROR", conditions: [] }, issues: clean });
-    expect(verdict.reasons[0]).toContain("no condition detail");
+  it("accepts improvements", () => {
+    expect(judge(base, { ...base, code_smells: 1, coverage: 95 }, 1).pass).toBe(true);
+    expect(judge({ ...base, sqale_rating: 2 }, base, 1).pass).toBe(true);
   });
 
-  it("rejects an OK gate with a new vulnerability", () => {
-    const verdict = passes({ gate: okGate, issues: { ...clean, vulnerabilities: 1 } });
-    expect(verdict).toEqual({ pass: false, reasons: ["The upgrade introduced 1 new security vulnerability in the code it changed."] });
-    expect(passes({ gate: okGate, issues: { ...clean, vulnerabilities: 3 } }).reasons[0]).toContain("3 new security vulnerabilities");
+  it("allows a coverage drop up to the tolerance and rejects just past it", () => {
+    expect(judge(base, { ...base, coverage: 87.4 }, 1).pass).toBe(true);
+    const past = judge(base, { ...base, coverage: 87.39 }, 1);
+    expect(past.pass).toBe(false);
+    expect(past.reasons).toEqual(["sonar: coverage 88.4 -> 87.39"]);
+    expect(judge(base, { ...base, coverage: 87.0 }, 2).pass).toBe(true);
   });
 
-  it("does not pass on NONE or on unreadable results", () => {
-    expect(passes({ gate: { ok: true, status: "NONE", conditions: [] }, issues: clean }).pass).toBe(false);
-    const failure = { ok: false, reason: "auth", message: "bad token" } as const;
-    const verdict = passes({ gate: failure, issues: failure });
-    expect(verdict.pass).toBe(false);
-    expect(verdict.reasons).toHaveLength(2);
+  it("rejects a metric the candidate lacks, and ignores one the baseline lacks", () => {
+    const noCoverage: Measures = { ...base, coverage: undefined };
+    expect(judge(base, noCoverage, 1).reasons).toEqual(["sonar: coverage 88.4 -> n/a"]);
+    expect(judge(noCoverage, base, 1).pass).toBe(true);
   });
 });

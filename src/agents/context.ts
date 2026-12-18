@@ -17,12 +17,8 @@ import {
 } from "../tools/git.js";
 import { openPullRequest } from "../tools/gh.js";
 import { addExact, install, outdated, readScripts, runScript } from "../tools/npm.js";
-import {
-  newIssues,
-  qualityGate,
-  waitForAnalysis,
-  type SonarConfig,
-} from "../tools/sonar.js";
+import { scanCandidate } from "../tools/scanner.js";
+import { getMeasures, waitForCeTask, type SonarConfig } from "../tools/sonar.js";
 import { resumeFix, startFix } from "../tools/tirion.js";
 
 export const GIT_LIMITS = { timeoutMs: 120_000 };
@@ -30,6 +26,8 @@ export const NETWORK_GIT_LIMITS = { timeoutMs: 180_000 };
 export const NPM_LIMITS = { timeoutMs: 120_000 };
 export const INSTALL_LIMITS = { timeoutMs: 15 * 60_000 };
 export const SCRIPT_LIMITS = { timeoutMs: 20 * 60_000 };
+export const COVERAGE_LIMITS = { timeoutMs: 20 * 60_000 };
+export const SCANNER_LIMITS = { timeoutMs: 20 * 60_000 };
 export const SONAR_WAIT_MS = 30 * 60_000;
 export const SONAR_POLL_MS = 15_000;
 export const BASE_BRANCH = "main";
@@ -51,9 +49,9 @@ export interface Tools {
   treeSnapshot: typeof treeSnapshot;
   startFix: typeof startFix;
   resumeFix: typeof resumeFix;
-  waitForAnalysis: typeof waitForAnalysis;
-  qualityGate: typeof qualityGate;
-  newIssues: typeof newIssues;
+  scanCandidate: typeof scanCandidate;
+  waitForCeTask: typeof waitForCeTask;
+  getMeasures: typeof getMeasures;
   openPullRequest: typeof openPullRequest;
 }
 
@@ -73,9 +71,9 @@ export const realTools: Tools = {
   treeSnapshot,
   startFix,
   resumeFix,
-  waitForAnalysis,
-  qualityGate,
-  newIssues,
+  scanCandidate,
+  waitForCeTask,
+  getMeasures,
   openPullRequest,
 };
 

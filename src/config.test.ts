@@ -9,6 +9,7 @@ const valid: Record<string, string> = {
   SONAR_REGION: "eu",
   SONAR_PROJECT_KEY: "sans-creator_nightshift",
   TARGET_SONAR_PROJECT_KEY: "owner_name",
+  STAGING_SONAR_PROJECT_KEY: "owner_name-staging",
   TIRION_TIMEOUT_SEC: "600",
   MAX_TIRION_CALLS_PER_RUN: "20",
   MAX_TIRION_ATTEMPTS_PER_PKG: "2",

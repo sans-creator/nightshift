@@ -51,6 +51,22 @@ describe("runCommand", () => {
     );
   });
 
+  it("merges extra env over the parent's, and passes none by default", async () => {
+    const child = fakeChild();
+    useChild(child);
+    const pending = runCommand("npx", ["x"], { ...options, env: { SONAR_TOKEN: "t" } });
+    child.emit("close", 0);
+    await pending;
+    const passed = vi.mocked(spawn).mock.calls[0]?.[2];
+    expect(passed?.env).toMatchObject({ SONAR_TOKEN: "t" });
+    const plain = fakeChild();
+    useChild(plain);
+    const next = runCommand("git", ["x"], options);
+    plain.emit("close", 0);
+    await next;
+    expect(vi.mocked(spawn).mock.calls[1]?.[2]).not.toHaveProperty("env");
+  });
+
   it("reports a non-zero exit as data", async () => {
     const child = fakeChild();
     useChild(child);

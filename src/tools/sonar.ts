@@ -3,6 +3,7 @@ import { z } from "zod";
 export const SONAR_HOST = "https://sonarcloud.io";
 export const SONAR_ORG = "sans-creator";
 export const MAX_RETRIES = 3;
+export const MAX_WAIT_BACKOFF_MS = 60_000;
 
 export interface SonarConfig {
   /** Never logged, returned or embedded in messages. */
@@ -16,7 +17,7 @@ export interface SonarConfig {
   now?: () => number;
 }
 
-export type FailureReason = "timeout" | "no-analysis" | "http" | "auth";
+export type FailureReason = "timeout" | "task-failed" | "http" | "auth";
 export interface SonarFailure {
   ok: false;
   reason: FailureReason;
@@ -27,7 +28,7 @@ export interface SonarFailure {
 
 type HttpResult =
   | { ok: true; data: unknown }
-  | (SonarFailure & { retryable: boolean; notFound: boolean });
+  | (SonarFailure & { retryable: boolean });
 
 const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -39,17 +40,14 @@ function scrub(text: string, token: string): string {
   return token === "" ? text : text.split(token).join("***");
 }
 
-function httpFailure(message: string, retryable: boolean, notFound = false): HttpResult {
-  return { ok: false, reason: "http", message, retryable, notFound };
+function httpFailure(message: string, retryable: boolean): HttpResult {
+  return { ok: false, reason: "http", message, retryable };
 }
 
 async function toResult(response: Response): Promise<HttpResult> {
   const { status } = response;
   if (status === 401 || status === 403) {
-    return { ok: false, reason: "auth", message: `SonarQube rejected the token (HTTP ${status})`, retryable: false, notFound: false };
-  }
-  if (status === 404) {
-    return httpFailure("SonarQube answered HTTP 404", false, true);
+    return { ok: false, reason: "auth", message: `SonarQube rejected the token (HTTP ${status})`, retryable: false };
   }
   if (!response.ok) {
     return httpFailure(`SonarQube answered HTTP ${status}`, status >= 500);
@@ -75,7 +73,7 @@ async function attempt(url: string, config: SonarConfig): Promise<HttpResult> {
 }
 
 function buildUrl(config: SonarConfig, path: string, params: Record<string, string>): string {
-  const query = new URLSearchParams({ organization: config.organization ?? SONAR_ORG, ...params });
+  const query = new URLSearchParams(params);
   return `${config.host ?? SONAR_HOST}${path}?${query.toString()}`;
 }
 
@@ -99,248 +97,164 @@ function parseFailure(what: string): SonarFailure {
   return { ok: false, reason: "http", message: `unexpected ${what} response shape from SonarQube` };
 }
 
-// ---------- analysis freshness ----------
+// ---------- compute-engine task ----------
 
-export interface WaitParams {
-  projectKey: string;
-  branch: string;
-  /** Only an analysis strictly newer than this counts. */
-  since: Date;
+export interface TaskWait {
   timeoutMs: number;
   pollMs: number;
 }
 
-export type WaitResult = { ok: true; analysisDate: string } | SonarFailure;
+export type TaskResult = { ok: true } | SonarFailure;
 
-const branchesSchema = z.object({
-  branches: z.array(z.looseObject({ name: z.string(), analysisDate: z.string().optional() })),
-});
+const taskSchema = z.object({ task: z.looseObject({ status: z.string() }) });
+const TERMINAL_FAILURES: ReadonlySet<string> = new Set(["FAILED", "CANCELED"]);
 
-/** Sonar prints `+0000`; normalise to `+00:00` so Date.parse is unambiguous. */
-export function parseSonarDate(text: string): number {
-  return Date.parse(text.replace(/([+-]\d\d)(\d\d)$/, "$1:$2"));
-}
+type TaskProbe =
+  | { kind: "done" }
+  | { kind: "pending" }
+  | { kind: "transient"; message: string }
+  | { kind: "final"; failure: SonarFailure };
 
-type Probe = { kind: "fresh"; analysisDate: string } | { kind: "stale" | "absent" } | { kind: "failed"; failure: SonarFailure };
-
-async function probeAnalysis(config: SonarConfig, params: WaitParams): Promise<Probe> {
-  const result = await getJson(config, "/api/project_branches/list", { project: params.projectKey });
+async function probeTask(taskId: string, config: SonarConfig): Promise<TaskProbe> {
+  const result = await getJson(config, "/api/ce/task", { id: taskId });
   if (!result.ok) {
-    return result.notFound ? { kind: "absent" } : { kind: "failed", failure: fail(result) };
+    return result.retryable ? { kind: "transient", message: result.message } : { kind: "final", failure: fail(result) };
   }
-  const parsed = branchesSchema.safeParse(result.data);
+  const parsed = taskSchema.safeParse(result.data);
   if (!parsed.success) {
-    return { kind: "failed", failure: parseFailure("project_branches") };
+    return { kind: "final", failure: parseFailure("compute engine task") };
   }
-  const date = parsed.data.branches.find((branch) => branch.name === params.branch)?.analysisDate;
-  if (date === undefined) {
-    return { kind: "absent" };
+  const { status } = parsed.data.task;
+  if (status === "SUCCESS") {
+    return { kind: "done" };
   }
-  return parseSonarDate(date) > params.since.getTime() ? { kind: "fresh", analysisDate: date } : { kind: "stale" };
+  if (TERMINAL_FAILURES.has(status)) {
+    return { kind: "final", failure: { ok: false, reason: "task-failed", message: `scan failed (CE task ${status})` } };
+  }
+  return { kind: "pending" };
 }
 
-function timedOut(sawAnalysis: boolean, params: WaitParams): SonarFailure {
-  return sawAnalysis
-    ? { ok: false, reason: "timeout", message: `no analysis of ${params.projectKey}/${params.branch} newer than ${params.since.toISOString()} appeared within ${params.timeoutMs} ms` }
-    : { ok: false, reason: "no-analysis", message: `${params.projectKey} has no analysis for branch ${params.branch}` };
+function timeoutFailure(wait: TaskWait, lastError: string | undefined): SonarFailure {
+  const minutes = Math.round(wait.timeoutMs / 60_000);
+  const detail = lastError === undefined ? "" : ` (last error: ${lastError})`;
+  return { ok: false, reason: "timeout", message: `no result after ${minutes}m${detail}` };
 }
 
-/** Polls until the branch's analysis date is newer than `since`; never accepts an older one. */
-export async function waitForAnalysis(params: WaitParams, config: SonarConfig): Promise<WaitResult> {
+/**
+ * Polls the CE task until SUCCESS, FAILED or CANCELED. Network errors and 5xx answers are
+ * retried with backoff until the deadline; on their own they are never a verdict.
+ */
+export async function waitForCeTask(taskId: string, wait: TaskWait, config: SonarConfig): Promise<TaskResult> {
   const now = config.now ?? Date.now;
   const sleep = config.sleep ?? defaultSleep;
-  const deadline = now() + params.timeoutMs;
-  let sawAnalysis = false;
+  const deadline = now() + wait.timeoutMs;
+  let lastError: string | undefined;
+  let transient = 0;
   for (;;) {
-    const probe = await probeAnalysis(config, params);
-    if (probe.kind === "failed") {
+    const probe = await probeTask(taskId, config);
+    if (probe.kind === "done") {
+      return { ok: true };
+    }
+    if (probe.kind === "final") {
       return probe.failure;
     }
-    if (probe.kind === "fresh") {
-      return { ok: true, analysisDate: probe.analysisDate };
+    transient = probe.kind === "transient" ? transient + 1 : 0;
+    lastError = probe.kind === "transient" ? probe.message : lastError;
+    const delay = transient === 0 ? wait.pollMs : Math.min((config.backoffMs ?? 500) * 2 ** transient, MAX_WAIT_BACKOFF_MS);
+    if (now() + delay >= deadline) {
+      return timeoutFailure(wait, lastError);
     }
-    sawAnalysis ||= probe.kind === "stale";
-    if (now() + params.pollMs >= deadline) {
-      return timedOut(sawAnalysis, params);
-    }
-    await sleep(params.pollMs);
+    await sleep(delay);
   }
 }
 
-// ---------- quality gate ----------
+// ---------- measures ----------
 
-export type GateStatus = "OK" | "ERROR" | "NONE";
+export const COUNT_METRICS = ["bugs", "vulnerabilities", "security_hotspots", "code_smells"] as const;
+export const RATING_METRICS = ["reliability_rating", "security_rating", "sqale_rating"] as const;
+export const COVERAGE_METRIC = "coverage";
+const ALL_METRICS = [...COUNT_METRICS, ...RATING_METRICS, COVERAGE_METRIC];
 
-export interface GateCondition {
-  metric: string;
-  status: string;
-  actual: string | null;
-  threshold: string | null;
-  comparator: string | null;
-}
+export type Measures = Partial<Record<string, number>>;
+export type MeasuresResult = { ok: true; measures: Measures } | SonarFailure;
 
-export type GateResult = { ok: true; status: GateStatus; conditions: GateCondition[] } | SonarFailure;
-
-const gateSchema = z.object({
-  projectStatus: z.object({
-    status: z.string(),
-    conditions: z
-      .array(
-        z.looseObject({
-          metricKey: z.string(),
-          status: z.string(),
-          actualValue: z.string().optional(),
-          errorThreshold: z.string().optional(),
-          comparator: z.string().optional(),
-        }),
-      )
-      .default([]),
+const measuresSchema = z.object({
+  component: z.object({
+    measures: z.array(z.looseObject({ metric: z.string(), value: z.string().optional() })),
   }),
 });
 
-/** Anything that is not clearly OK or NONE (including legacy WARN) is treated as ERROR. */
-function toGateStatus(status: string): GateStatus {
-  if (status === "OK" || status === "NONE") {
-    return status;
-  }
-  return "ERROR";
-}
-
-export async function qualityGate(
-  params: { projectKey: string; branch: string },
-  config: SonarConfig,
-): Promise<GateResult> {
-  const result = await getJson(config, "/api/qualitygates/project_status", {
-    projectKey: params.projectKey,
-    branch: params.branch,
-  });
-  if (!result.ok) {
-    return result.notFound ? { ok: false, reason: "no-analysis", message: `${params.projectKey} has no analysis for branch ${params.branch}` } : fail(result);
-  }
-  const parsed = gateSchema.safeParse(result.data);
-  if (!parsed.success) {
-    return parseFailure("quality gate");
-  }
-  const { status, conditions } = parsed.data.projectStatus;
-  return {
-    ok: true,
-    status: toGateStatus(status),
-    conditions: conditions.map((c) => ({
-      metric: c.metricKey,
-      status: c.status,
-      actual: c.actualValue ?? null,
-      threshold: c.errorThreshold ?? null,
-      comparator: c.comparator ?? null,
-    })),
-  };
-}
-
-// ---------- new issues ----------
-
-export interface NewIssues {
-  total: number;
-  bySeverity: Record<string, number>;
-  byType: Record<string, number>;
-  vulnerabilities: number;
-  securityHotspots: number;
-}
-
-export type IssuesResult = ({ ok: true } & NewIssues) | SonarFailure;
-
-const facetSchema = z.object({ property: z.string(), values: z.array(z.object({ val: z.string(), count: z.number() })) });
-const issuesSchema = z.looseObject({ total: z.number(), facets: z.array(facetSchema).default([]) });
-const hotspotsSchema = z.looseObject({ paging: z.object({ total: z.number() }) });
-
-function facetCounts(facets: z.infer<typeof facetSchema>[], property: string): Record<string, number> {
-  const found = facets.find((facet) => facet.property === property);
-  return Object.fromEntries((found?.values ?? []).map((value) => [value.val, value.count]));
-}
-
-async function fetchHotspots(params: { projectKey: string; branch: string }, config: SonarConfig): Promise<number | SonarFailure> {
-  const result = await getJson(config, "/api/hotspots/search", {
-    projectKey: params.projectKey,
-    branch: params.branch,
-    inNewCodePeriod: "true",
-    ps: "1",
+/** Reads the headline metrics of a project's main branch. A metric Sonar did not report is absent. */
+export async function getMeasures(projectKey: string, config: SonarConfig): Promise<MeasuresResult> {
+  const result = await getJson(config, "/api/measures/component", {
+    component: projectKey,
+    metricKeys: ALL_METRICS.join(","),
   });
   if (!result.ok) {
     return fail(result);
   }
-  const parsed = hotspotsSchema.safeParse(result.data);
-  return parsed.success ? parsed.data.paging.total : parseFailure("hotspots");
-}
-
-/** New issues on new code, with vulnerabilities and hotspots reported separately. */
-export async function newIssues(params: { projectKey: string; branch: string }, config: SonarConfig): Promise<IssuesResult> {
-  const result = await getJson(config, "/api/issues/search", {
-    componentKeys: params.projectKey,
-    branch: params.branch,
-    inNewCodePeriod: "true",
-    resolved: "false",
-    facets: "severities,types",
-    ps: "1",
-  });
-  if (!result.ok) {
-    return fail(result);
-  }
-  const parsed = issuesSchema.safeParse(result.data);
+  const parsed = measuresSchema.safeParse(result.data);
   if (!parsed.success) {
-    return parseFailure("issues");
+    return parseFailure("measures");
   }
-  const hotspots = await fetchHotspots(params, config);
-  if (typeof hotspots !== "number") {
-    return hotspots;
+  const measures: Measures = {};
+  for (const { metric, value } of parsed.data.component.measures) {
+    const number = value === undefined ? Number.NaN : Number(value);
+    if (Number.isFinite(number)) {
+      measures[metric] = number;
+    }
   }
-  const byType = facetCounts(parsed.data.facets, "types");
-  return {
-    ok: true,
-    total: parsed.data.total,
-    bySeverity: facetCounts(parsed.data.facets, "severities"),
-    byType,
-    vulnerabilities: byType["VULNERABILITY"] ?? 0,
-    securityHotspots: hotspots,
-  };
+  return { ok: true, measures };
 }
 
 // ---------- verdict ----------
 
+export const DEFAULT_COVERAGE_TOLERANCE_PCT = 1.0;
+
+export interface MetricDiff {
+  metric: string;
+  baseline: number | undefined;
+  candidate: number | undefined;
+  regressed: boolean;
+}
+
 export interface Verdict {
   pass: boolean;
+  diffs: MetricDiff[];
+  /** One specific, human-readable line per regression, e.g. "sonar: vulnerabilities 0 -> 2". */
   reasons: string[];
 }
 
-function describeCondition(condition: GateCondition): string {
-  const detail =
-    condition.actual === null || condition.threshold === null
-      ? ""
-      : `: it is ${condition.actual} but the limit is ${condition.comparator ?? "-"} ${condition.threshold}`;
-  return `Quality gate condition "${condition.metric}" failed${detail}.`;
+/** Rounds away floating point noise so a drop of exactly the tolerance is not "past" it. */
+function roundPct(value: number): number {
+  return Math.round(value * 1e6) / 1e6;
 }
 
-function gateReasons(gate: Extract<GateResult, { ok: true }>): string[] {
-  if (gate.status === "NONE") {
-    return ["SonarQube has no quality gate result for this branch, so it cannot be verified."];
+function isWorse(metric: string, baseline: number, candidate: number, tolerance: number): boolean {
+  if (metric === COVERAGE_METRIC) {
+    return roundPct(baseline - candidate) > tolerance;
   }
-  if (gate.status === "OK") {
-    return [];
-  }
-  const failing = gate.conditions.filter((condition) => condition.status === "ERROR");
-  return failing.length > 0 ? failing.map(describeCondition) : ["The quality gate failed (SonarQube gave no condition detail)."];
+  return candidate > baseline;
 }
 
-function issueReasons(issues: NewIssues): string[] {
-  if (issues.vulnerabilities === 0) {
-    return [];
+function diffOf(metric: string, baseline: Measures, candidate: Measures, tolerance: number): MetricDiff {
+  const before = baseline[metric];
+  const after = candidate[metric];
+  if (before === undefined) {
+    return { metric, baseline: before, candidate: after, regressed: false };
   }
-  const noun = issues.vulnerabilities === 1 ? "vulnerability" : "vulnerabilities";
-  return [`The upgrade introduced ${issues.vulnerabilities} new security ${noun} in the code it changed.`];
+  const regressed = after === undefined || isWorse(metric, before, after, tolerance);
+  return { metric, baseline: before, candidate: after, regressed };
 }
 
-/** Gatekeeper rule: the quality gate is OK AND there are no new vulnerabilities. */
-export function passes(input: { gate: GateResult; issues: IssuesResult }): Verdict {
-  const { gate, issues } = input;
-  const reasons: string[] = [];
-  reasons.push(...(gate.ok ? gateReasons(gate) : [`Could not read the quality gate: ${gate.message}`]));
-  reasons.push(...(issues.ok ? issueReasons(issues) : [`Could not read new issues: ${issues.message}`]));
-  return { pass: reasons.length === 0, reasons };
+function describe(diff: MetricDiff): string {
+  return `sonar: ${diff.metric} ${diff.baseline ?? "n/a"} -> ${diff.candidate ?? "n/a"}`;
+}
+
+/** Rejects when a count rises, a rating worsens (higher is worse) or coverage drops past the tolerance. */
+export function judge(baseline: Measures, candidate: Measures, tolerancePct: number): Verdict {
+  const metrics = [...COUNT_METRICS, ...RATING_METRICS, COVERAGE_METRIC];
+  const diffs = metrics.map((metric) => diffOf(metric, baseline, candidate, tolerancePct));
+  const regressions = diffs.filter((diff) => diff.regressed);
+  return { pass: regressions.length === 0, diffs, reasons: regressions.map(describe) };
 }
