@@ -67,6 +67,7 @@ interface ManagerCommands {
   install: string[];
   installLoose: string[];
   add: string[];
+  remove: string[];
   run: string[];
 }
 
@@ -76,6 +77,7 @@ const COMMANDS: Record<PackageManager, ManagerCommands> = {
     install: ["ci"],
     installLoose: ["install"],
     add: ["install", "--save-exact"],
+    remove: ["uninstall"],
     run: ["run"],
   },
   pnpm: {
@@ -83,6 +85,7 @@ const COMMANDS: Record<PackageManager, ManagerCommands> = {
     install: ["install", "--frozen-lockfile"],
     installLoose: ["install", "--no-frozen-lockfile"],
     add: ["add", "--save-exact"],
+    remove: ["remove"],
     run: ["run"],
   },
   // Targets yarn classic (v1) output and flags.
@@ -91,6 +94,7 @@ const COMMANDS: Record<PackageManager, ManagerCommands> = {
     install: ["install", "--frozen-lockfile"],
     installLoose: ["install"],
     add: ["add", "--exact"],
+    remove: ["remove"],
     run: ["run"],
   },
 };
@@ -316,6 +320,13 @@ export async function addExact(
     return invalid(`version "${version}" is not an exact semver version`);
   }
   return runManaged(cwd, limits, (commands) => [...commands.add, `${pkg}@${exact}`]);
+}
+
+export async function uninstall(cwd: string, pkg: string, limits: Limits): Promise<ManagedResult> {
+  if (!PACKAGE_NAME.test(pkg)) {
+    return invalid(`invalid package name "${pkg}"`);
+  }
+  return runManaged(cwd, limits, (commands) => [...commands.remove, pkg]);
 }
 
 export type ScriptsResult =

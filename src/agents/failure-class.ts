@@ -3,11 +3,12 @@ import type { ManagedResult } from "../tools/npm.js";
 export type FailureClass =
   | "install-failed"
   | "build-failed"
+  | "lint-failed"
   | "tests-failed"
   | "script-missing"
   | "environment";
 
-export type Phase = "install" | "build" | "test";
+export type Phase = "install" | "build" | "lint" | "test";
 
 export type FailedResult = Exclude<ManagedResult, { ok: true }>;
 
@@ -16,6 +17,7 @@ export const NO_TEST_SCRIPT_REASON = "no test script — cannot verify the upgra
 const PHASE_CLASS: Record<Phase, FailureClass> = {
   install: "install-failed",
   build: "build-failed",
+  lint: "lint-failed",
   test: "tests-failed",
 };
 
@@ -27,7 +29,7 @@ const NETWORK =
 
 /** Only code problems are worth a Tirion call. */
 export function isCodeFailure(failure: FailureClass): boolean {
-  return failure === "build-failed" || failure === "tests-failed";
+  return failure === "build-failed" || failure === "lint-failed" || failure === "tests-failed";
 }
 
 function classifyOutput(phase: Phase, text: string): FailureClass {
@@ -66,6 +68,8 @@ export function describeFailure(failure: FailureClass, item: Subject, detail: st
       return `Installing ${item.pkg}@${item.to} failed: ${detail}`;
     case "build-failed":
       return `${change} breaks the build. ${detail}`.trim();
+    case "lint-failed":
+      return `${change} breaks the lint. ${detail}`.trim();
     case "tests-failed":
       return `${change} breaks the tests. ${detail}`.trim();
     case "script-missing":

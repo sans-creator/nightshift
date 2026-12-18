@@ -64,7 +64,8 @@ export function buildFixPrompt(context: PromptContext): string {
     lines.push(`Changelog hint: ${changelogHint}`, "");
   }
   lines.push(
-    "Fix the source code, not the tests. Only change a test if it asserts behaviour that this upgrade legitimately changed.",
+    "Fix the source code, not the tests.",
+    "Do not modify, delete or skip tests; if a test is genuinely obsolete, stop and explain instead of changing it.",
     "Keep the change minimal.",
     "Do not upgrade, add or remove any other dependency.",
   );

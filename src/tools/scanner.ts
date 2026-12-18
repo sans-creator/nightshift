@@ -69,6 +69,29 @@ async function readOptional(path: string): Promise<string | undefined> {
   }
 }
 
+export interface ScanDirs {
+  sources: string[];
+  tests: string[];
+}
+
+function dirList(value: string | undefined, fallback: string[]): string[] {
+  if (value === undefined) {
+    return fallback;
+  }
+  const dirs = value.split(",").map((dir) => dir.trim().replace(/^\.\//, "").replace(/\/+$/, ""));
+  return dirs.filter((dir) => dir !== "");
+}
+
+/** Source and test directories from the target's sonar-project.properties; src and test by default. */
+export async function readScanDirs(repoPath: string): Promise<ScanDirs> {
+  const text = await readOptional(join(repoPath, "sonar-project.properties"));
+  const props = text === undefined ? new Map<string, string>() : parseProperties(text);
+  return {
+    sources: dirList(props.get("sonar.sources"), [DEFAULT_SOURCES]),
+    tests: dirList(props.get("sonar.tests"), [DEFAULT_TESTS]),
+  };
+}
+
 /** sonar.sources / sonar.tests from the target's own sonar-project.properties, else defaults. */
 export async function sourceArgs(repoPath: string): Promise<string[]> {
   const text = await readOptional(join(repoPath, "sonar-project.properties"));

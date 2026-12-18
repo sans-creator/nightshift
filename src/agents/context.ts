@@ -14,11 +14,13 @@ import {
   push,
   resetHard,
   treeSnapshot,
+  changedFiles,
 } from "../tools/git.js";
 import { findOpenPullRequest, openPullRequest } from "../tools/gh.js";
-import { addExact, install, outdated, readScripts, runScript } from "../tools/npm.js";
+import { addExact, install, outdated, readScripts, runScript, uninstall } from "../tools/npm.js";
+import { packageInUse } from "../tools/usage.js";
 import { ensureLocalExcludes } from "../tools/exclude.js";
-import { scanCandidate } from "../tools/scanner.js";
+import { readScanDirs, scanCandidate } from "../tools/scanner.js";
 import { getMeasures, waitForCeTask, type SonarConfig } from "../tools/sonar.js";
 import { resumeFix, startFix } from "../tools/tirion.js";
 
@@ -48,6 +50,10 @@ export interface Tools {
   runScript: typeof runScript;
   readScripts: typeof readScripts;
   treeSnapshot: typeof treeSnapshot;
+  changedFiles: typeof changedFiles;
+  uninstall: typeof uninstall;
+  packageInUse: typeof packageInUse;
+  readScanDirs: typeof readScanDirs;
   startFix: typeof startFix;
   resumeFix: typeof resumeFix;
   ensureLocalExcludes: typeof ensureLocalExcludes;
@@ -72,6 +78,10 @@ export const realTools: Tools = {
   runScript,
   readScripts,
   treeSnapshot,
+  changedFiles,
+  uninstall,
+  packageInUse,
+  readScanDirs,
   startFix,
   resumeFix,
   ensureLocalExcludes,
@@ -91,7 +101,7 @@ export interface RunContext {
   sonar: SonarConfig;
   now: () => Date;
   holder: { state: RunState };
-  flags: { tirionDisabled: boolean; ready: boolean; tirionSummary?: string | undefined };
+  flags: { tirionDisabled: boolean; ready: boolean; tirionSummary?: string | undefined; prTitle?: string | undefined; prNote?: string | undefined };
 }
 
 /** Applies a pure transition and persists it; an invalid transition is a bug, so it throws. */

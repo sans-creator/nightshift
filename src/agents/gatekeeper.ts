@@ -78,8 +78,8 @@ async function openPr(ctx: RunContext, item: Item, diffs: MetricDiff[]): Promise
     {
       repoSlug: ctx.config.TARGET_REPO_SLUG,
       branch,
-      title: `chore(deps): bump ${item.pkg} from ${item.from} to ${item.to}`,
-      body: pullRequestBody(item, diffs, ctx.flags.tirionSummary),
+      title: ctx.flags.prTitle ?? `chore(deps): bump ${item.pkg} from ${item.from} to ${item.to}`,
+      body: pullRequestBody(item, diffs, ctx.flags.tirionSummary, ctx.flags.prNote),
     },
     NETWORK_GIT_LIMITS,
   );

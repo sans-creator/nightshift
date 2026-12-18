@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { runCommand, type RunFailure, type RunResult } from "./exec.js";
-import { findTaskId, lastLines, scanCandidate, sourceArgs, type ScanOptions } from "./scanner.js";
+import { readScanDirs, findTaskId, lastLines, scanCandidate, sourceArgs, type ScanOptions } from "./scanner.js";
 
 vi.mock("./exec.js", () => ({ runCommand: vi.fn() }));
 vi.mock("node:fs/promises", () => ({ readFile: vi.fn(), mkdtemp: vi.fn(), rm: vi.fn() }));
@@ -59,6 +59,14 @@ describe("sourceArgs", () => {
   it("omits tests the file does not define and defaults sources", async () => {
     files({ "sonar-project.properties": "sonar.projectKey=x" });
     expect(await sourceArgs("/r")).toEqual(["-Dsonar.sources=src"]);
+  });
+});
+
+describe("readScanDirs", () => {
+  it("defaults to src and test, and reads lists from the properties file", async () => {
+    expect(await readScanDirs("/r")).toEqual({ sources: ["src"], tests: ["test"] });
+    files({ "sonar-project.properties": "sonar.sources=./lib/, app\nsonar.tests=spec" });
+    expect(await readScanDirs("/r")).toEqual({ sources: ["lib", "app"], tests: ["spec"] });
   });
 });
 

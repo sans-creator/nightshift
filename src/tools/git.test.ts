@@ -11,6 +11,7 @@ import {
   push,
   resetHard,
   treeSnapshot,
+  changedFiles,
 } from "./git.js";
 
 vi.mock("./exec.js", () => ({ runCommand: vi.fn() }));
@@ -47,6 +48,18 @@ function calledArgs(): string[][] {
 
 beforeEach(() => {
   vi.resetAllMocks();
+});
+
+describe("changedFiles", () => {
+  it("lists modified, deleted, renamed and untracked paths", async () => {
+    run.mockResolvedValue(ok(' M a.ts\n D test/x.js\nR  old.js -> new.js\n?? "u v.js"\n'));
+    expect(await changedFiles("/r", limits)).toMatchObject({ ok: true, files: ["a.ts", "test/x.js", "old.js", "new.js", "u v.js"] });
+  });
+
+  it("returns the failure", async () => {
+    run.mockResolvedValue(fail());
+    expect(await changedFiles("/r", limits)).toMatchObject({ ok: false });
+  });
 });
 
 describe("treeSnapshot", () => {

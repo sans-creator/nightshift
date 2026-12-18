@@ -69,6 +69,9 @@ describe("runGatekeeper", () => {
     expect(h.tools.resetHard).toHaveBeenCalledWith("/target", "main", expect.anything());
     expect(h.tools.deleteBranch).toHaveBeenCalledWith("/target", "nightshift/axios-1.7.9", expect.anything());
     expect(h.tools.deleteRemoteBranch).not.toHaveBeenCalled();
+    const order = (m: { mock: { invocationCallOrder: number[] } }) => m.mock.invocationCallOrder.at(-1) ?? 0;
+    expect(h.tools.install).toHaveBeenCalledTimes(1);
+    expect(order(h.tools.install)).toBeGreaterThan(order(h.tools.resetHard));
   });
 
   it("includes Tirion's session and a one-line summary in the PR body", async () => {

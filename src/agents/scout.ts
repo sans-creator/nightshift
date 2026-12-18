@@ -1,4 +1,4 @@
-import { saveState, withQueue, type QueueItem } from "../state/state.js";
+import { saveState, skipItem, withQueue, type QueueItem, type RunState } from "../state/state.js";
 import type { Bump, OutdatedPackage } from "../tools/npm.js";
 import { NPM_LIMITS, type RunContext } from "./context.js";
 import { report } from "./reporter.js";
@@ -26,11 +26,27 @@ export async function runScout(ctx: RunContext, maxItems = ctx.config.MAX_ITEMS_
   if (!result.ok) {
     throw new Error(`scout: could not list outdated packages (${result.reason})`);
   }
-  const queue = buildQueue(result.packages, maxItems);
-  ctx.holder.state = withQueue(ctx.holder.state, queue);
+  const queue = buildQueue(result.packages, Number.MAX_SAFE_INTEGER);
+  ctx.holder.state = skipBeyondCap(withQueue(ctx.holder.state, queue), maxItems, ctx.now());
   await saveState(ctx.holder.state, ctx.dataDir);
   await report(ctx, "scout", "queue_built", {
-    count: queue.length,
-    message: `${result.packages.length} outdated, ${result.unclassified.length} unclassified, ${queue.length} queued`,
+    count: Math.min(queue.length, maxItems),
+    message: `${result.packages.length} outdated, ${result.unclassified.length} unclassified, ${Math.min(queue.length, maxItems)} queued, ${Math.max(queue.length - maxItems, 0)} over the cap`,
   });
+  for (const entry of result.unclassified) {
+    await report(ctx, "scout", "package_unclassified", {
+      pkg: entry.name,
+      message: `${entry.reason} (current ${entry.current ?? "unknown"}, latest ${entry.latest ?? "unknown"})`,
+    });
+  }
+}
+
+/** Nothing is dropped silently: packages past MAX_ITEMS_PER_RUN stay in the state as skips with the reason. */
+function skipBeyondCap(state: RunState, maxItems: number, now: Date): RunState {
+  let next = state;
+  for (const item of state.items.slice(maxItems)) {
+    const skipped = skipItem(next, item.pkg, `Not queued tonight: over MAX_ITEMS_PER_RUN (${maxItems}).`, now);
+    next = skipped.ok ? skipped.state : next;
+  }
+  return next;
 }

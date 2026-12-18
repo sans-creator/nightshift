@@ -1,4 +1,4 @@
-import { BASE_BRANCH, GIT_LIMITS, NETWORK_GIT_LIMITS, type RunContext } from "./context.js";
+import { BASE_BRANCH, GIT_LIMITS, INSTALL_LIMITS, NETWORK_GIT_LIMITS, type RunContext } from "./context.js";
 
 /**
  * Discards a package's work: resets the dirty worktree, returns to main, deletes the local
@@ -30,7 +30,7 @@ async function runSteps(label: string, steps: Step[]): Promise<void> {
 }
 
 /**
- * Leaves the target checked out on main with a clean tree. A finished PR branch already lives on
+ * Leaves the target checked out on main with a clean tree and `npm ci` dependencies. A finished PR branch already lives on
  * origin, so its local copy is deleted. Throws on failure so the durable run retries.
  */
 export async function returnToMain(ctx: RunContext, branch?: string): Promise<void> {
@@ -41,6 +41,8 @@ export async function returnToMain(ctx: RunContext, branch?: string): Promise<vo
     () => tools.checkout(repo, BASE_BRANCH, GIT_LIMITS),
     () => tools.resetHard(repo, BASE_BRANCH, GIT_LIMITS),
     ...(branch === undefined ? [] : [() => tools.deleteBranch(repo, branch, GIT_LIMITS)]),
+    // node_modules must match main's lockfile again, not the candidate's.
+    () => tools.install(repo, INSTALL_LIMITS),
   ];
   await runSteps("returning the target to main", steps);
 }

@@ -21,11 +21,12 @@ export function durationOf(result: ManagedResult): number {
 
 const STEPS = [
   { script: "build", phase: "build" },
+  { script: "lint", phase: "lint" },
   { script: "test", phase: "test" },
 ] as const;
 
 /**
- * Runs the target's build and test scripts, skipping any it does not define.
+ * Runs the target's build, lint and test scripts, in that order,, skipping any it does not define.
  * The first failure is classified and returned.
  */
 export async function runChecks(ctx: RunContext, scripts: readonly string[]): Promise<Check> {

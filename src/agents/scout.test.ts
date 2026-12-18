@@ -42,7 +42,12 @@ describe("runScout", () => {
     h = await makeHarness([]);
     h.ctx.config = { ...h.ctx.config, MAX_ITEMS_PER_RUN: 2 };
     await runScout(h.ctx);
-    expect(h.ctx.holder.state.items.map((item) => item.pkg)).toEqual(["lodash", "chalk"]);
+    expect(h.ctx.holder.state.items.map((item) => [item.pkg, item.status])).toEqual([
+      ["lodash", "pending"],
+      ["chalk", "pending"],
+      ["zod", "skipped"],
+    ]);
+    expect(h.ctx.holder.state.items[2]?.reason).toBe("Not queued tonight: over MAX_ITEMS_PER_RUN (2).");
   });
 
   it("keeps an existing queue and does not rescan (idempotent on resume)", async () => {
@@ -56,5 +61,31 @@ describe("runScout", () => {
     h = await makeHarness([]);
     h.tools.outdated.mockResolvedValue({ ok: false, reason: "timeout", exitCode: null, stdout: "", stderr: "", durationMs: 1, truncated: false });
     await expect(runScout(h.ctx)).rejects.toThrow(/timeout/);
+  });
+});
+
+describe("no silent drops", () => {
+  it("outdated = queued + skipped over the cap + unclassified, each one recorded", async () => {
+    h = await makeHarness([]);
+    h.ctx.config = { ...h.ctx.config, MAX_ITEMS_PER_RUN: 2 };
+    h.tools.outdated.mockResolvedValue({
+      ok: true,
+      durationMs: 1,
+      packages: [
+        { name: "a", current: "1.0.0", wanted: "1.0.1", latest: "1.0.1", bump: "patch" },
+        { name: "b", current: "1.0.0", wanted: "1.0.2", latest: "1.0.2", bump: "patch" },
+        { name: "c", current: "1.0.0", wanted: "1.1.0", latest: "1.1.0", bump: "minor" },
+      ],
+      unclassified: [{ name: "weird", current: "x", latest: "2", reason: "invalid-semver" }],
+    });
+    await runScout(h.ctx);
+    const items = h.ctx.holder.state.items;
+    const events = h.events();
+    const unclassified = events.filter((e) => e.type === "package_unclassified");
+    expect(items).toHaveLength(3);
+    expect(items.filter((i) => i.status === "pending")).toHaveLength(2);
+    expect(items.filter((i) => i.status === "skipped")).toHaveLength(1);
+    expect(unclassified).toMatchObject([{ pkg: "weird", message: "invalid-semver (current x, latest 2)" }]);
+    expect(items.length + unclassified.length).toBe(3 + 1);
   });
 });

@@ -62,7 +62,7 @@ describe("Omega journal resume of the crew", () => {
     expect(runUpgrader).toHaveBeenCalledTimes(1);
     expect(tools.outdated).toHaveBeenCalledTimes(1);
     expect(result.tasks.map((task) => task.output)).toEqual(["scouted", "upgraded", "gated", "reported"]);
-    expect((await readState(dir))?.items).toMatchObject([{ pkg: "lodash", status: "done" }]);
+    expect((await readState(dir))?.items.map((i) => [i.pkg, i.status])).toEqual([["lodash", "done"], ["chalk", "skipped"], ["zod", "skipped"]]);
   });
 
   it("without releasing the in-doubt step, Omega refuses to re-run upgrader", async () => {

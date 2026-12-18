@@ -17,7 +17,29 @@ export function oneLineSummary(text: string): string {
   return line.length > SUMMARY_MAX_CHARS ? `${line.slice(0, SUMMARY_MAX_CHARS - 1)}…` : line;
 }
 
-export function pullRequestBody(item: Item, diffs: readonly MetricDiff[], tirionSummary?: string): string {
+const REPLACEMENT = /\bwith\s+(?:the\s+|a\s+|an\s+)?(?:node(?:\.js)?(?:'s)?\s+)?(?:built-?in\s+|native\s+)?[`'"]?((?:node:)?[A-Za-z@][\w@/.:-]*\w)/i;
+
+/** What Tirion says it used instead of the package, if its summary names one. */
+export function replacementFrom(summary: string | undefined): string | undefined {
+  return summary === undefined ? undefined : REPLACEMENT.exec(summary)?.[1];
+}
+
+/** Title and plain-language note for a PR whose package the code no longer imports. */
+export function unusedDependency(pkg: string, summary: string | undefined): { title: string; note: string } {
+  const replacement = replacementFrom(summary);
+  if (replacement === undefined) {
+    return {
+      title: `chore(deps): remove unused ${pkg}`,
+      note: `After Tirion's repair nothing in the sources imports \`${pkg}\` any more, so this PR removes it instead of bumping it.`,
+    };
+  }
+  return {
+    title: `chore(deps): replace ${pkg} with ${replacement}`,
+    note: `Tirion replaced \`${pkg}\` with \`${replacement}\`; nothing imports \`${pkg}\` any more, so this PR removes it instead of bumping it.`,
+  };
+}
+
+export function pullRequestBody(item: Item, diffs: readonly MetricDiff[], tirionSummary?: string, note?: string): string {
   const lines = [
     `Automated upgrade of \`${item.pkg}\` from ${item.from} to ${item.to} (${item.bump}).`,
     "",
@@ -25,6 +47,9 @@ export function pullRequestBody(item: Item, diffs: readonly MetricDiff[], tirion
     "",
     diffTable(diffs),
   ];
+  if (note !== undefined) {
+    lines.push("", note);
+  }
   if (item.tirionSessionId) {
     lines.push("", `Tirion repaired breakage (session \`${item.tirionSessionId}\`).`);
     const summary = tirionSummary === undefined ? "" : oneLineSummary(tirionSummary);

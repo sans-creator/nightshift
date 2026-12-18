@@ -57,3 +57,16 @@ describe("pullRequestBody", () => {
     expect(pullRequestBody(repaired, diffs)).not.toContain("What it changed");
   });
 });
+
+describe("unusedDependency", () => {
+  it("names the replacement from Tirion's summary", async () => {
+    const { unusedDependency, replacementFrom } = await import("./pr-body.js");
+    expect(unusedDependency("uuid", "Replaced uuid with crypto.randomUUID").title).toBe("chore(deps): replace uuid with crypto.randomUUID");
+    expect(unusedDependency("chalk", "Replaced chalk with Node's built-in util.styleText.").title).toBe("chore(deps): replace chalk with util.styleText");
+    expect(replacementFrom(undefined)).toBeUndefined();
+    const none = unusedDependency("x", "nothing useful");
+    expect(none.title).toBe("chore(deps): remove unused x");
+    expect(none.note).toContain("nothing in the sources imports `x`");
+    expect(pullRequestBody(item, diffs, undefined, none.note)).toContain(none.note);
+  });
+});

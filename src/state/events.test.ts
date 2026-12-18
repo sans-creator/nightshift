@@ -40,6 +40,7 @@ const allTypes: NightEvent[] = [
   at(ts, { type: "resumed", message: "Resuming from item 7/23", index: 7, total: 23 }),
   at(ts, { type: "job_finished" }),
   at(ts, { type: "heartbeat" }),
+  at(ts, { type: "package_unclassified", pkg: "x", message: "invalid-semver (current 1, latest 2)" }),
   at(ts, { type: "tirion_unavailable", reason: "rate limited" }),
   at(ts, { type: "tirion_session_resumed", ...axios, sessionId: "s1" }),
 ];

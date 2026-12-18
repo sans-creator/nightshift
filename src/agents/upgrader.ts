@@ -26,6 +26,8 @@ import {
   describeFailure,
   isCodeFailure,
 } from "./failure-class.js";
+import { unusedDependency } from "./pr-body.js";
+import { testsTouched } from "./test-guard.js";
 import { durationOf, outputOf, runChecks, type Check, type FailedCheck } from "./verify.js";
 
 function remainingCalls(ctx: RunContext): number {
@@ -104,12 +106,31 @@ async function reportTests(ctx: RunContext, item: Item, check: Check, attempt: n
   });
 }
 
-type Repair = { fixed: true } | { fixed: false; reason: string };
+type Repair = { fixed: true; byTirion: boolean } | { fixed: false; reason: string };
+
+const STILL_FAILING: Partial<Record<FailedCheck["failure"], string>> = {
+  "build-failed": "The build",
+  "lint-failed": "The lint",
+  "tests-failed": "The tests",
+};
 
 type Outcome =
   | { kind: "retry"; reason: string }
   | { kind: "stop"; reason: string }
   | { kind: "checked"; check: Check };
+
+/** Files with uncommitted changes; empty when git cannot say. */
+async function changedNow(ctx: RunContext): Promise<string[]> {
+  const result = await ctx.tools.changedFiles(ctx.config.TARGET_REPO_PATH, GIT_LIMITS);
+  return result.ok ? result.files : [];
+}
+
+/** The reason to reject the candidate when Tirion touched the tests, else undefined. */
+async function touchedTests(ctx: RunContext, before: string[]): Promise<string | undefined> {
+  const dirs = await ctx.tools.readScanDirs(ctx.config.TARGET_REPO_PATH);
+  const files = testsTouched(before, await changedNow(ctx), dirs.tests);
+  return files.length === 0 ? undefined : `Tirion modified tests: ${files.join(", ")}`;
+}
 
 /** The target's working tree as it is now; undefined when git cannot say. */
 async function snapshot(ctx: RunContext): Promise<string | undefined> {
@@ -132,6 +153,7 @@ async function oneRepair(
 ): Promise<Outcome> {
   const fresh = findItem(ctx, item.pkg) ?? item;
   const before = await snapshot(ctx);
+  const filesBefore = await changedNow(ctx);
   const result = await callTirion(ctx, fresh, output, attempt);
   if (result.ok) {
     ctx.flags.tirionSummary = result.finalText;
@@ -142,6 +164,10 @@ async function oneRepair(
   const after = await snapshot(ctx);
   if (before !== undefined && before === after) {
     return { kind: "stop", reason: noChangeReason(result.finalText) };
+  }
+  const tampered = await touchedTests(ctx, filesBefore);
+  if (tampered !== undefined) {
+    return { kind: "stop", reason: tampered };
   }
   const check = await runChecks(ctx, scripts);
   await reportTests(ctx, item, check, attempt);
@@ -178,13 +204,13 @@ async function repairWithTirion(
       continue;
     }
     if (outcome.check.ok) {
-      return { fixed: true };
+      return { fixed: true, byTirion: true };
     }
     failed = outcome.check;
     if (!isCodeFailure(failed.failure)) {
       return unfixed(item, failed.failure, failed.output.slice(-500));
     }
-    const what = failed.failure === "build-failed" ? "The build" : "The tests";
+    const what = STILL_FAILING[failed.failure] ?? "The check";
     detail = `${what} still failed after ${attempt} Tirion attempt(s).`;
   }
   return unfixed(item, failed.failure, detail);
@@ -253,10 +279,37 @@ async function definedScripts(ctx: RunContext, item: Item): Promise<string[] | u
   return read.scripts;
 }
 
+/**
+ * After a Tirion repair: when the sources no longer import the package, remove it, re-verify and
+ * retitle the PR. Returns a reason to give the item up, else undefined.
+ */
+async function pruneUnused(ctx: RunContext, item: Item, scripts: readonly string[]): Promise<string | undefined> {
+  const repo = ctx.config.TARGET_REPO_PATH;
+  const dirs = await ctx.tools.readScanDirs(repo);
+  if (await ctx.tools.packageInUse(repo, item.pkg, [...dirs.sources, ...dirs.tests])) {
+    return undefined;
+  }
+  const removed = await ctx.tools.uninstall(repo, item.pkg, INSTALL_LIMITS);
+  if (!removed.ok) {
+    return `Could not remove the unused ${item.pkg}: ${outputOf(removed).slice(-300)}`;
+  }
+  const check = await runChecks(ctx, scripts);
+  await reportTests(ctx, item, check, 1);
+  if (!check.ok) {
+    return describeFailure(check.failure, item, `After removing the unused ${item.pkg}. ${check.output.slice(-300)}`);
+  }
+  const replacement = unusedDependency(item.pkg, ctx.flags.tirionSummary);
+  ctx.flags.prTitle = replacement.title;
+  ctx.flags.prNote = replacement.note;
+  return undefined;
+}
+
 /** Bumps one package on its own branch, gets the tests green (with Tirion if needed), commits. */
 export async function runUpgrader(ctx: RunContext): Promise<void> {
   ctx.flags.ready = false;
   ctx.flags.tirionSummary = undefined;
+  ctx.flags.prTitle = undefined;
+  ctx.flags.prNote = undefined;
   const queued = activeItem(ctx);
   if (!queued) {
     return;
@@ -276,13 +329,17 @@ export async function runUpgrader(ctx: RunContext): Promise<void> {
   }
   const check = await runChecks(ctx, scripts);
   await reportTests(ctx, item, check, 1);
-  const repair: Repair = check.ok ? { fixed: true } : await repairWithTirion(ctx, item, check, scripts);
+  const repair: Repair = check.ok ? { fixed: true, byTirion: false } : await repairWithTirion(ctx, item, check, scripts);
   if (!repair.fixed) {
     return giveUp(ctx, item, "skip", repair.reason);
   }
+  const pruned = repair.byTirion ? await pruneUnused(ctx, item, scripts) : undefined;
+  if (pruned !== undefined) {
+    return giveUp(ctx, item, "skip", pruned);
+  }
   const committed = await ctx.tools.commitAll(
     ctx.config.TARGET_REPO_PATH,
-    `chore(deps): bump ${item.pkg} from ${item.from} to ${item.to}`,
+    ctx.flags.prTitle ?? `chore(deps): bump ${item.pkg} from ${item.from} to ${item.to}`,
     GIT_LIMITS,
   );
   if (!committed.ok) {

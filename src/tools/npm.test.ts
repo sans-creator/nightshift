@@ -9,6 +9,7 @@ import {
   outdated,
   readScripts,
   runScript,
+  uninstall,
 } from "./npm.js";
 
 vi.mock("./exec.js", () => ({ runCommand: vi.fn() }));
@@ -275,6 +276,16 @@ describe("readScripts", () => {
     expect(await readScripts("/r")).toMatchObject({ ok: false, reason: "manifest-unreadable" });
     vi.mocked(readFile).mockRejectedValueOnce("plain");
     expect(await readScripts("/r")).toMatchObject({ ok: false, message: "plain" });
+  });
+});
+
+describe("uninstall", () => {
+  it("uses each manager's remove command and rejects bad names", async () => {
+    lockfiles("package-lock.json");
+    run.mockResolvedValue(ok());
+    await uninstall("/r", "uuid", limits);
+    expect(run).toHaveBeenCalledWith("npm", ["uninstall", "uuid"], { cwd: "/r", ...limits });
+    expect(await uninstall("/r", "--force", limits)).toMatchObject({ reason: "invalid-argument" });
   });
 });
 

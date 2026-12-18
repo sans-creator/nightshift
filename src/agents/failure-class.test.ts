@@ -63,6 +63,14 @@ describe("classifyFailure", () => {
   });
 });
 
+describe("lint", () => {
+  it("is classified, sent to Tirion and described honestly", () => {
+    expect(classifyFailure("lint", exit("1 problem"))).toBe("lint-failed");
+    expect(isCodeFailure("lint-failed")).toBe(true);
+    expect(describeFailure("lint-failed", { pkg: "eslint", from: "8", to: "10" }, "")).toBe("eslint 8 -> 10 breaks the lint.");
+  });
+});
+
 describe("isCodeFailure", () => {
   it("is true only for build and test failures", () => {
     expect(isCodeFailure("build-failed")).toBe(true);

@@ -57,6 +57,22 @@ export async function isClean(cwd: string, limits: Limits): Promise<CleanResult>
   return result.ok ? { ...result, clean: result.stdout.trim() === "" } : result;
 }
 
+export type ChangedResult = (RunOk & { files: string[] }) | RunFailure;
+
+function porcelainPaths(stdout: string): string[] {
+  const unquote = (path: string): string => path.replace(/^"(.*)"$/, "$1");
+  return stdout
+    .split("\n")
+    .filter((line) => line.length > 3)
+    .flatMap((line) => line.slice(3).split(" -> ").map(unquote));
+}
+
+/** Every path with uncommitted changes (modified, deleted, renamed or untracked). */
+export async function changedFiles(cwd: string, limits: Limits): Promise<ChangedResult> {
+  const status = await git(cwd, ["status", "--porcelain", "--untracked-files=all"], limits);
+  return status.ok ? { ...status, files: porcelainPaths(status.stdout) } : status;
+}
+
 export type SnapshotResult = (RunOk & { snapshot: string }) | RunFailure;
 
 /** A fingerprint of the working tree (status plus diff against HEAD), to detect whether files changed. */

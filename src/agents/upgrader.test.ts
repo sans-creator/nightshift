@@ -36,7 +36,7 @@ describe("runUpgrader", () => {
     expect(h.tools.createBranch).toHaveBeenCalledWith("/target", "nightshift/axios-1.7.9", "main", expect.anything());
     expect(h.tools.addExact).toHaveBeenCalledWith("/target", "axios", "1.7.9", expect.anything());
     expect(h.tools.install).toHaveBeenCalledWith("/target", expect.anything(), { frozen: false });
-    expect(h.tools.runScript.mock.calls.map((call) => call[1])).toEqual(["build", "test"]);
+    expect(h.tools.runScript.mock.calls.map((call) => call[1])).toEqual(["build", "lint", "test"]);
     expect(h.tools.commitAll).toHaveBeenCalled();
     expect(h.tools.startFix).not.toHaveBeenCalled();
     expect(h.ctx.flags.ready).toBe(true);
@@ -65,7 +65,7 @@ describe("runUpgrader", () => {
     h = await makeHarness();
     h.tools.readScripts.mockResolvedValue({ ok: true, scripts: ["start", "test", "lint"] });
     await runUpgrader(h.ctx);
-    expect(h.tools.runScript.mock.calls.map((call) => call[1])).toEqual(["test"]);
+    expect(h.tools.runScript.mock.calls.map((call) => call[1])).toEqual(["lint", "test"]);
     expect(h.tools.startFix).not.toHaveBeenCalled();
     expect(h.ctx.flags.ready).toBe(true);
     expect(item().status).toBe("in_progress");
@@ -276,6 +276,79 @@ describe("runUpgrader", () => {
     await runUpgrader(h.ctx);
     expect(h.tools.checkout).toHaveBeenCalledWith("/target", "main", expect.anything());
     expect(h.tools.resetHard).toHaveBeenLastCalledWith("/target", "main", expect.anything());
+  });
+
+  it("runs lint, and a lint failure goes to Tirion and is re-verified", async () => {
+    h = await makeHarness();
+    let lints = 0;
+    h.tools.runScript.mockImplementation(async (_r, script) => {
+      if (script === "lint") lints += 1;
+      return script === "lint" && lints === 1 ? { ...failed, stdout: "eslintrc ignored" } : ok;
+    });
+    await runUpgrader(h.ctx);
+    expect(h.tools.startFix).toHaveBeenCalledTimes(1);
+    expect(lints).toBe(2);
+    expect(h.ctx.flags.ready).toBe(true);
+  });
+
+  it("rolls back with an honest lint reason when Tirion cannot fix lint", async () => {
+    h = await makeHarness();
+    h.tools.runScript.mockImplementation(async (_r, script) => (script === "lint" ? failed : ok));
+    await runUpgrader(h.ctx);
+    expect(item().reason).toBe("axios 0.27.2 -> 1.7.9 breaks the lint. The lint still failed after 2 Tirion attempt(s).");
+    expect(h.tools.deleteBranch).toHaveBeenCalled();
+  });
+
+  it("rejects the candidate when Tirion modified tests", async () => {
+    h = await makeHarness();
+    failTestsOnce();
+    h.tools.changedFiles
+      .mockResolvedValueOnce({ ...ok, files: [] })
+      .mockResolvedValue({ ...ok, files: ["src/a.js", "test/ids.test.js", "lib/x.spec.js"] });
+    h.tools.treeSnapshot.mockResolvedValueOnce({ ...ok, snapshot: "a" }).mockResolvedValue({ ...ok, snapshot: "b" });
+    await runUpgrader(h.ctx);
+    expect(item().status).toBe("skipped");
+    expect(item().reason).toBe("Tirion modified tests: test/ids.test.js, lib/x.spec.js");
+    expect(h.ctx.flags.ready).toBe(false);
+  });
+
+  it("removes a package the repaired code no longer imports and retitles the PR", async () => {
+    h = await makeHarness();
+    failTestsOnce();
+    h.tools.packageInUse.mockResolvedValue(false);
+    h.tools.startFix.mockResolvedValue({ ...tirionOk(), finalText: "Replaced axios with node:https." });
+    await runUpgrader(h.ctx);
+    expect(h.tools.uninstall).toHaveBeenCalledWith("/target", "axios", expect.anything());
+    expect(h.ctx.flags.prTitle).toBe("chore(deps): replace axios with node:https");
+    expect(h.tools.commitAll).toHaveBeenCalledWith("/target", "chore(deps): replace axios with node:https", expect.anything());
+    expect(h.ctx.flags.ready).toBe(true);
+  });
+
+  it("uses 'remove unused' when Tirion names no replacement, and gives up if removal breaks verification", async () => {
+    h = await makeHarness();
+    failTestsOnce();
+    h.tools.packageInUse.mockResolvedValue(false);
+    h.tools.startFix.mockResolvedValue({ ...tirionOk(), finalText: "Dropped it." });
+    await runUpgrader(h.ctx);
+    expect(h.ctx.flags.prTitle).toBe("chore(deps): remove unused axios");
+    h.cleanup();
+    h = await makeHarness();
+    h.tools.packageInUse.mockResolvedValue(false);
+    let tests = 0;
+    h.tools.runScript.mockImplementation(async (_r, s) => {
+      if (s === "test") tests += 1;
+      return s === "test" && tests !== 2 ? failed : ok;
+    });
+    h.tools.startFix.mockResolvedValue({ ...tirionOk(), finalText: "x" });
+    await runUpgrader(h.ctx);
+    expect(item().reason).toContain("After removing the unused axios");
+    h.cleanup();
+    h = await makeHarness();
+    failTestsOnce();
+    h.tools.packageInUse.mockResolvedValue(false);
+    h.tools.uninstall.mockResolvedValue(failed);
+    await runUpgrader(h.ctx);
+    expect(item().reason).toContain("Could not remove the unused axios");
   });
 
   it("does nothing when no item is left", async () => {
