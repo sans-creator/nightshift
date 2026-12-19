@@ -12,6 +12,8 @@ import {
   readScripts,
   runScript,
   uninstall,
+  addExactGroup,
+  viewDeprecation,
   verifyLockfile,
 } from "./npm.js";
 
@@ -340,5 +342,26 @@ describe("readPinned / pinnedVersion", () => {
     expect(pinnedVersion("^2.8.5")).toBe("2.8.5");
     expect(pinnedVersion("latest")).toBeUndefined();
     expect(pinnedVersion(undefined)).toBeUndefined();
+  });
+});
+
+describe("addExactGroup and viewDeprecation", () => {
+  it("installs several exact versions in one command, refusing bad specs", async () => {
+    run.mockResolvedValue(ok());
+    await addExactGroup("/r", [{ pkg: "a", version: "1.0.0" }, { pkg: "@s/b", version: "2.0.0" }], limits, "npm");
+    expect(run).toHaveBeenCalledWith("npm", ["install", "--save-exact", "a@1.0.0", "@s/b@2.0.0"], { cwd: "/r", ...limits });
+    expect(await addExactGroup("/r", [{ pkg: "a", version: "^1" }], limits, "npm")).toMatchObject({ reason: "invalid-argument" });
+    expect(await addExactGroup("/r", [{ pkg: "--x", version: "1.0.0" }], limits, "npm")).toMatchObject({ reason: "invalid-argument" });
+  });
+
+  it("reads the deprecation message of one version", async () => {
+    run.mockResolvedValue(ok('"Please use x"\n'));
+    expect(await viewDeprecation("/r", "faker", "6.6.6", limits)).toEqual({ ok: true, deprecated: "Please use x" });
+    expect(run).toHaveBeenCalledWith("npm", ["view", "faker@6.6.6", "deprecated", "--json"], { cwd: "/r", ...limits });
+    run.mockResolvedValue(ok(""));
+    expect(await viewDeprecation("/r", "faker", "6.6.6", limits)).toEqual({ ok: true, deprecated: undefined });
+    run.mockResolvedValue(fail());
+    expect(await viewDeprecation("/r", "faker", "6.6.6", limits)).toMatchObject({ ok: false });
+    expect(await viewDeprecation("/r", "--x", "6.6.6", limits)).toMatchObject({ reason: "invalid-argument" });
   });
 });

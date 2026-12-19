@@ -162,6 +162,8 @@ function replacedByOf(events: readonly NightEvent[]): ItemSummary["replacedBy"] 
 }
 
 const NEEDS_YOU: ReadonlyArray<{ pattern: RegExp; decision: string }> = [
+  { pattern: /^Deprecated release: /, decision: "This release is deprecated or the package has been replaced. Decide whether to migrate to the suggested replacement by hand." },
+  { pattern: /Peer dependency conflict/, decision: "These packages cannot be upgraded one at a time or together because of conflicting peer dependencies. Upgrade the packages they depend on first, or pin them." },
   { pattern: /^Needs you since /, decision: "Tirion already examined this upgrade on an earlier night and found nothing to change; nothing has changed since. Decide whether to upgrade by hand or skip this version." },
   { pattern: /^Tirion examined .* made no changes/, decision: "Tirion found nothing to change. Read its explanation and decide whether to upgrade by hand or skip this version." },
   { pattern: /Tirion modified tests/, decision: "Tirion tried to change tests, which is refused. Decide whether those tests are really obsolete." },

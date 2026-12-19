@@ -331,6 +331,40 @@ export async function addExact(
   return runManaged(cwd, limits, (commands) => [...commands.add, `${pkg}@${exact}`], manager);
 }
 
+export interface GroupSpec {
+  pkg: string;
+  version: string;
+}
+
+/** Several upgrades in one install, for packages whose peer dependencies must move together. */
+export async function addExactGroup(cwd: string, specs: readonly GroupSpec[], limits: Limits, manager?: PackageManager): Promise<ManagedResult> {
+  const args: string[] = [];
+  for (const { pkg, version } of specs) {
+    const exact = semver.valid(version);
+    if (!PACKAGE_NAME.test(pkg) || !exact) {
+      return invalid(`cannot install ${pkg}@${version}`);
+    }
+    args.push(`${pkg}@${exact}`);
+  }
+  return runManaged(cwd, limits, (commands) => [...commands.add, ...args], manager);
+}
+
+export type DeprecationResult = { ok: true; deprecated: string | undefined } | RunFailure | ArgumentFailure;
+
+/** The deprecation message of one published version (`npm view pkg@version deprecated`), if any. */
+export async function viewDeprecation(cwd: string, pkg: string, version: string, limits: Limits): Promise<DeprecationResult> {
+  const exact = semver.valid(version);
+  if (!PACKAGE_NAME.test(pkg) || !exact) {
+    return invalid(`cannot look up ${pkg}@${version}`);
+  }
+  const result = await runCommand("npm", ["view", `${pkg}@${exact}`, "deprecated", "--json"], { cwd, ...limits });
+  if (!result.ok) {
+    return result;
+  }
+  const parsed = safeJson(result.stdout.trim());
+  return { ok: true, deprecated: typeof parsed === "string" && parsed !== "" ? parsed : undefined };
+}
+
 export async function uninstall(cwd: string, pkg: string, limits: Limits, manager?: PackageManager): Promise<ManagedResult> {
   if (!PACKAGE_NAME.test(pkg)) {
     return invalid(`invalid package name "${pkg}"`);

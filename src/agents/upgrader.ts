@@ -28,6 +28,10 @@ import {
   isCodeFailure,
 } from "./failure-class.js";
 import { findDiagnosis, recordDiagnosis } from "../state/diagnoses.js";
+import { deprecationProblem } from "./deprecation.js";
+import { groupFailed, groupMembers } from "./group.js";
+import { conflictExcerpt, conflictingPackages, isPeerConflict } from "../tools/peer.js";
+import type { ManagedResult } from "../tools/npm.js";
 import { commitProblem } from "./integrity.js";
 import { ensureManager, managerOf } from "./manager.js";
 import { reviewUpgrade } from "./review.js";
@@ -247,24 +251,60 @@ async function giveUp(ctx: RunContext, item: Item, kind: "skip" | "fail", reason
   await rollback(ctx, branchFor(item));
   const change = kind === "skip" ? skipItem : failItem;
   await transition(ctx, (state) => change(state, item.pkg, reason, ctx.now()));
+  await groupFailed(ctx, item, reason);
 }
 
-async function prepareBranch(ctx: RunContext, item: Item): Promise<string | undefined> {
+interface Problem {
+  kind: "fail" | "skip";
+  reason: string;
+}
+
+type Recovered = Problem | Extract<ManagedResult, { ok: true }>;
+
+/** One retry of a peer-dependency conflict as a single group install; anything else is a plain install failure. */
+async function recoverInstall(ctx: RunContext, item: Item, failed: Exclude<ManagedResult, { ok: true }>): Promise<Recovered> {
+  const text = outputOf(failed);
+  if (!isPeerConflict(text)) {
+    return { kind: "fail", reason: describeFailure(classifyFailure("install", failed), item, text.slice(-500)) };
+  }
+  const repo = ctx.config.TARGET_REPO_PATH;
+  const members = await groupMembers(ctx, item, conflictingPackages(text), (member) => openPrReason(ctx, member));
+  const all = [item, ...members];
+  ctx.flags.group = members.map((member) => member.pkg);
+  const manager = managerOf(ctx);
+  const added = await ctx.tools.addExactGroup(repo, all.map((entry) => ({ pkg: entry.pkg, version: entry.to })), INSTALL_LIMITS, manager);
+  const done = added.ok ? await ctx.tools.install(repo, INSTALL_LIMITS, { frozen: false, manager }) : added;
+  if (!done.ok) {
+    const names = all.map((entry) => `${entry.pkg}@${entry.to}`).join(", ");
+    return { kind: "skip", reason: `Peer dependency conflict: ${names} cannot be installed together. ${conflictExcerpt(outputOf(done))}` };
+  }
+  if (members.length > 0) {
+    ctx.flags.prTitle = `chore(deps): bump ${all.map((entry) => entry.pkg).join(", ")} together`;
+    ctx.flags.prNote = `These packages have peer dependencies on each other and were upgraded together: ${all.map((entry) => `\`${entry.pkg}\` ${entry.from} -> ${entry.to}`).join(", ")}.`;
+  }
+  return done;
+}
+
+async function prepareBranch(ctx: RunContext, item: Item): Promise<Problem | undefined> {
   const repo = ctx.config.TARGET_REPO_PATH;
   const { tools } = ctx;
   await ensureManager(ctx);
   const cleaned = await tools.cleanUntracked(repo, GIT_LIMITS);
   if (!cleaned.ok) {
-    return `Could not clear leftover files before branching: ${outputOf(cleaned).slice(-300)}`;
+    return { kind: "fail", reason: `Could not clear leftover files before branching: ${outputOf(cleaned).slice(-300)}` };
   }
   const branch = await tools.createBranch(repo, branchFor(item), ctx.baseBranch, GIT_LIMITS);
   if (!branch.ok) {
-    return `Could not create the upgrade branch ${branchFor(item)}.`;
+    return { kind: "fail", reason: `Could not create the upgrade branch ${branchFor(item)}.` };
   }
   const added = await tools.addExact(repo, item.pkg, item.to, INSTALL_LIMITS, managerOf(ctx));
-  const installed = added.ok ? await tools.install(repo, INSTALL_LIMITS, { frozen: false, manager: managerOf(ctx) }) : added;
+  let installed = added.ok ? await tools.install(repo, INSTALL_LIMITS, { frozen: false, manager: managerOf(ctx) }) : added;
   if (!installed.ok) {
-    return describeFailure(classifyFailure("install", installed), item, outputOf(installed).slice(-500));
+    const recovered = await recoverInstall(ctx, item, installed);
+    if ("kind" in recovered) {
+      return recovered;
+    }
+    installed = recovered;
   }
   await report(ctx, "upgrader", "installed", { ...itemFields(item), durationMs: durationOf(installed) });
   return undefined;
@@ -343,7 +383,7 @@ async function definedScripts(ctx: RunContext, item: Item): Promise<string[] | u
 export async function pruneUnused(ctx: RunContext, item: Item, scripts: readonly string[]): Promise<string | undefined> {
   const repo = ctx.config.TARGET_REPO_PATH;
   const dirs = await ctx.tools.readScanDirs(repo);
-  if (await ctx.tools.packageInUse(repo, item.pkg, [...dirs.sources, ...dirs.tests])) {
+  if (await ctx.tools.packageInUse(repo, item.pkg, [...dirs.sources, ...dirs.tests], await changedNow(ctx))) {
     return undefined;
   }
   const removed = await ctx.tools.uninstall(repo, item.pkg, INSTALL_LIMITS, managerOf(ctx));
@@ -368,6 +408,7 @@ export async function runUpgrader(ctx: RunContext): Promise<void> {
   ctx.flags.fingerprint = undefined;
   ctx.flags.repaired = undefined;
   ctx.flags.review = undefined;
+  ctx.flags.group = undefined;
   ctx.flags.prTitle = undefined;
   ctx.flags.prNote = undefined;
   const queued = activeItem(ctx);
@@ -383,9 +424,13 @@ export async function runUpgrader(ctx: RunContext): Promise<void> {
   if (diagnosed !== undefined) {
     return transition(ctx, (state) => skipItem(state, item.pkg, diagnosed, ctx.now()));
   }
+  const deprecated = await deprecationProblem(ctx, item);
+  if (deprecated !== undefined) {
+    return transition(ctx, (state) => skipItem(state, item.pkg, deprecated, ctx.now()));
+  }
   const problem = await prepareBranch(ctx, item);
   if (problem) {
-    return giveUp(ctx, item, "fail", problem);
+    return giveUp(ctx, item, problem.kind, problem.reason);
   }
   const scripts = await definedScripts(ctx, item);
   if (!scripts) {

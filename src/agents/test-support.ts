@@ -109,6 +109,8 @@ export function makeTools(): MockTools {
     push: git(),
     commitAll: git(),
     addExact: git(),
+    addExactGroup: git(),
+    viewDeprecation: vi.fn().mockResolvedValue({ ok: true, deprecated: undefined }),
     install: git(),
     runScript: git(),
     readScripts: vi.fn().mockResolvedValue({ ok: true, scripts: ["start", "test", "lint", "build"] }),

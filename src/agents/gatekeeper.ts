@@ -9,6 +9,7 @@ import {
   type SonarFailure,
 } from "../tools/sonar.js";
 import { feedbackBlocked, feedbackRound } from "./feedback.js";
+import { groupDone } from "./group.js";
 import { pullRequestBody } from "./pr-body.js";
 import {
   COVERAGE_LIMITS,
@@ -174,6 +175,7 @@ async function openPr(ctx: RunContext, item: Item, diffs: MetricDiff[], fixed: s
   await report(ctx, "gatekeeper", "pr_opened", { ...itemFields(item), prUrl: pr.url, title });
   await transition(ctx, (state) => finishItem(state, item.pkg, { branch, prUrl: pr.url }, ctx.now()));
   ctx.flags.ready = false;
+  await groupDone(ctx, item, pr.url);
   await returnToMain(ctx, branch);
 }
 

@@ -561,6 +561,62 @@ describe("runUpgrader", () => {
     expect(item().reason).toBe("Could not commit the upgrade of axios: nothing to commit, working tree clean");
   });
 
+  const CONFLICT = {
+    ...failed,
+    stdout: "",
+    stderr: 'npm error code ERESOLVE\nnpm error While resolving: axios@1.7.9\nnpm error   dev lodash@"^4" from the root project\nnpm error   dev chalk@"^5" from the root project',
+  };
+  const setup = async (): Promise<void> => {
+    h = await makeHarness(["axios", "lodash", "chalk"].map((pkg) => ({ ...AXIOS, pkg })));
+    h.tools.addExact.mockResolvedValueOnce(CONFLICT);
+  };
+
+  it("skips a deprecated release without touching the branch", async () => {
+    h = await makeHarness();
+    h.tools.viewDeprecation.mockResolvedValue({ ok: true, deprecated: "Please use @faker-js/faker instead." });
+    await runUpgrader(h.ctx);
+    expect(item().status).toBe("skipped");
+    expect(item().reason).toContain("Deprecated release: axios@1.7.9 is deprecated");
+    expect(h.tools.createBranch).not.toHaveBeenCalled();
+  });
+
+  it("retries a peer conflict once as one group install and one PR title", async () => {
+    await setup();
+    await runUpgrader(h.ctx);
+    expect(h.tools.addExactGroup).toHaveBeenCalledTimes(1);
+    expect(h.tools.addExactGroup.mock.calls[0]?.[1].map((s) => s.pkg)).toEqual(["axios", "lodash", "chalk"]);
+    expect(h.ctx.flags.prTitle).toBe("chore(deps): bump axios, lodash, chalk together");
+    expect(h.ctx.flags.ready).toBe(true);
+    expect(h.tools.commitAll).toHaveBeenCalledWith("/target", "chore(deps): bump axios, lodash, chalk together", expect.anything());
+  });
+
+  it("reports a group that still conflicts as needs-you for every member, with the conflict", async () => {
+    await setup();
+    h.tools.addExactGroup.mockResolvedValue(CONFLICT);
+    await runUpgrader(h.ctx);
+    const items = h.ctx.holder.state.items;
+    expect(items.map((i) => i.status)).toEqual(["skipped", "skipped", "skipped"]);
+    expect(items[0]?.reason).toContain("Peer dependency conflict:");
+    expect(items[0]?.reason).toContain('dev lodash@"^4" from the root project');
+    expect(items[1]?.reason).toContain("Group upgrade with axios did not go through: Peer dependency conflict");
+    expect(h.ctx.flags.ready).toBe(false);
+  });
+
+  it("leaves a member with its own open PR out of the group", async () => {
+    await setup();
+    h.tools.findOpenPullRequest.mockImplementation(async (_c, input) => ({ ok: true as const, url: input.branch.includes("lodash") ? "https://x/pull/9" : undefined }));
+    await runUpgrader(h.ctx);
+    expect(h.tools.addExactGroup.mock.calls[0]?.[1].map((s) => s.pkg)).toEqual(["axios", "chalk"]);
+  });
+
+  it("does not group for a plain install failure", async () => {
+    h = await makeHarness();
+    h.tools.addExact.mockResolvedValueOnce({ ...failed, stderr: "npm error code E404" });
+    await runUpgrader(h.ctx);
+    expect(h.tools.addExactGroup).not.toHaveBeenCalled();
+    expect(item().status).toBe("failed");
+  });
+
   it("does nothing when no item is left", async () => {
     h = await makeHarness([]);
     await runUpgrader(h.ctx);

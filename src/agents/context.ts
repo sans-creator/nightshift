@@ -21,7 +21,7 @@ import {
 } from "../tools/git.js";
 import { findOpenPullRequest, openPullRequest } from "../tools/gh.js";
 import { readLocked } from "../tools/lockfile.js";
-import { addExact, install, outdated, readPinned, readScripts, runScript, uninstall, verifyLockfile } from "../tools/npm.js";
+import { addExact, addExactGroup, viewDeprecation, install, outdated, readPinned, readScripts, runScript, uninstall, verifyLockfile } from "../tools/npm.js";
 import { packageInUse } from "../tools/usage.js";
 import { fingerprintTarget } from "./fingerprint.js";
 import { ensureLocalExcludes } from "../tools/exclude.js";
@@ -51,6 +51,8 @@ export interface Tools {
   push: typeof push;
   commitAll: typeof commitAll;
   addExact: typeof addExact;
+  addExactGroup: typeof addExactGroup;
+  viewDeprecation: typeof viewDeprecation;
   install: typeof install;
   runScript: typeof runScript;
   readScripts: typeof readScripts;
@@ -88,6 +90,8 @@ export const realTools: Tools = {
   push,
   commitAll,
   addExact,
+  addExactGroup,
+  viewDeprecation,
   install,
   runScript,
   readScripts,
@@ -137,6 +141,8 @@ export interface RunContext {
     review?: { outcome: "changed" | "no-change" | "skipped"; note: string } | undefined;
     /** The patrol cycle being run, for its step. */
     patrolCycle?: number | undefined;
+    /** Packages upgraded together with the current item (peer-dependency group). */
+    group?: string[] | undefined;
     /** Fingerprint of the target (tests + lock entry) taken on main before this item's branch. */
     fingerprint?: string | undefined;
   };

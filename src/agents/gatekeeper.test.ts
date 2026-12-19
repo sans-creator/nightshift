@@ -92,6 +92,14 @@ describe("runGatekeeper", () => {
     expect(h.tools.resetHard).toHaveBeenLastCalledWith("/target", "master", expect.anything());
   });
 
+  it("marks group members as upgraded in the leader's PR", async () => {
+    await ready();
+    h.ctx.holder.state = { ...h.ctx.holder.state, items: [...h.ctx.holder.state.items, { ...h.ctx.holder.state.items[0]!, pkg: "lodash", status: "pending" as const }] };
+    h.ctx.flags.group = ["lodash"];
+    await runGatekeeper(h.ctx);
+    expect(h.ctx.holder.state.items[1]).toMatchObject({ status: "skipped", reason: "Upgraded together with axios in https://github.com/o/r/pull/1" });
+  });
+
   it("includes Tirion's session and a one-line summary in the PR body", async () => {
     await ready();
     h.ctx.holder.state = {

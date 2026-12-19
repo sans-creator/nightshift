@@ -152,6 +152,8 @@ describe("needsYou", () => {
     ["PR already open: https://x/pull/3", false],
     ["Not queued tonight: over MAX_ITEMS_PER_RUN (2).", false],
     [undefined, false],
+    ["Deprecated release: faker@6.6.6 is deprecated: x", true],
+    ["Group upgrade with eslint did not go through: Peer dependency conflict: a", true],
     ["Needs you since 2026-12-18: Tirion examined the failure and made no changes: x", true],
   ])("skipped %s -> %s", (reason, expected) => {
     expect(needsYou("skipped", reason)).toBe(expected);
