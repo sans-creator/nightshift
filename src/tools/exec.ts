@@ -83,10 +83,15 @@ class BoundedBuffer {
 const liveChildren = new Set<number>();
 const listeners = new Set<(pids: number[]) => void>();
 
+/** A failing observer (say, a lock write on a full disk) must never break a run or its bookkeeping. */
 function notifyChildren(): void {
   const pids = liveChildPids();
   for (const listener of listeners) {
-    listener(pids);
+    try {
+      listener(pids);
+    } catch {
+      // the observer is responsible for its own errors
+    }
   }
 }
 

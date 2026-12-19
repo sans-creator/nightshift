@@ -208,6 +208,22 @@ describe("runCommand", () => {
     stop();
   });
 
+  it("keeps running and timing a child when a children-changed observer throws", async () => {
+    const kill = vi.spyOn(process, "kill").mockReturnValue(true);
+    const stop = onChildrenChanged(() => {
+      throw new Error("ENOSPC: lock write failed");
+    });
+    const child = fakeChild();
+    useChild(child);
+    const pending = runCommand("npm", ["test"], options);
+    child.stdout.emit("data", Buffer.from("still captured"));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await pending).toMatchObject({ ok: false, reason: "timeout", stdout: "still captured" });
+    expect(kill).toHaveBeenCalledWith(-4242, "SIGKILL");
+    expect(liveChildPids()).toEqual([]);
+    stop();
+  });
+
   it("releases a child that errors", async () => {
     const child = fakeChild();
     useChild(child);
