@@ -2,6 +2,12 @@ import { spawn } from "node:child_process";
 
 export const DEFAULT_MAX_BYTES = 1_000_000;
 
+/**
+ * Nightshift's own secrets. Children (install scripts of a freshly upgraded package, the target's
+ * tests, Tirion) never inherit them; a caller that needs one passes it in `env` explicitly.
+ */
+export const PRIVATE_ENV_NAMES: readonly string[] = ["SONAR_TOKEN", "OMEGA_STORE_KEY"];
+
 export interface Limits {
   /** Hard wall-clock timeout; the whole process tree is killed when it elapses. */
   timeoutMs: number;
@@ -11,7 +17,7 @@ export interface Limits {
 
 export interface RunOptions extends Limits {
   cwd: string;
-  /** Extra environment variables, merged over the parent's (e.g. a token kept off argv). */
+  /** Extra environment variables, merged over the parent's minus PRIVATE_ENV_NAMES (e.g. a token kept off argv). */
   env?: Readonly<Record<string, string>>;
   /** Called with the child pid right after it spawns. */
   onSpawn?: (pid: number) => void;
@@ -163,6 +169,15 @@ function notifySpawn(options: RunOptions, pid: number): void {
     // a faulty observer must not break the run
   }
 }
+
+function childEnv(extra: Readonly<Record<string, string>> | undefined): NodeJS.ProcessEnv {
+  const inherited: NodeJS.ProcessEnv = { ...process.env };
+  for (const name of PRIVATE_ENV_NAMES) {
+    delete inherited[name];
+  }
+  return { ...inherited, ...extra };
+}
+
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -207,7 +222,7 @@ export function runCommand(
     try {
       const child = spawn(file, [...args], {
         cwd,
-        ...(env === undefined ? {} : { env: { ...process.env, ...env } }),
+        env: childEnv(env),
         detached: true,
         shell: false,
         windowsHide: true,

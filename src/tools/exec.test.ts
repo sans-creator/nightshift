@@ -51,20 +51,33 @@ describe("runCommand", () => {
     );
   });
 
-  it("merges extra env over the parent's, and passes none by default", async () => {
+  it("merges extra env over the parent's, and passes an explicitly given secret", async () => {
+    vi.stubEnv("NIGHTSHIFT_PLAIN", "kept");
     const child = fakeChild();
     useChild(child);
     const pending = runCommand("npx", ["x"], { ...options, env: { SONAR_TOKEN: "t" } });
     child.emit("close", 0);
     await pending;
     const passed = vi.mocked(spawn).mock.calls[0]?.[2];
-    expect(passed?.env).toMatchObject({ SONAR_TOKEN: "t" });
-    const plain = fakeChild();
-    useChild(plain);
-    const next = runCommand("git", ["x"], options);
-    plain.emit("close", 0);
-    await next;
-    expect(vi.mocked(spawn).mock.calls[1]?.[2]).not.toHaveProperty("env");
+    expect(passed?.env).toMatchObject({ SONAR_TOKEN: "t", NIGHTSHIFT_PLAIN: "kept" });
+    vi.unstubAllEnvs();
+  });
+
+  it("never lets a child inherit nightshift's own secrets", async () => {
+    vi.stubEnv("SONAR_TOKEN", "squ_parent");
+    vi.stubEnv("OMEGA_STORE_KEY", "store-key");
+    vi.stubEnv("NIGHTSHIFT_PLAIN", "kept");
+    const child = fakeChild();
+    useChild(child);
+    const pending = runCommand("npm", ["install"], options);
+    child.emit("close", 0);
+    await pending;
+    const env = vi.mocked(spawn).mock.calls[0]?.[2]?.env ?? {};
+    expect(env).not.toHaveProperty("SONAR_TOKEN");
+    expect(env).not.toHaveProperty("OMEGA_STORE_KEY");
+    expect(env).toMatchObject({ NIGHTSHIFT_PLAIN: "kept" });
+    expect(process.env["SONAR_TOKEN"]).toBe("squ_parent");
+    vi.unstubAllEnvs();
   });
 
   it("tells onSpawn the child pid, and survives a throwing observer", async () => {
