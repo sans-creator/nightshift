@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { scrubSecret, sleep as realSleep } from "./util.js";
 
 export const SONAR_HOST = "https://sonarcloud.io";
 export const SONAR_ORG = "sans-creator";
@@ -30,14 +31,8 @@ type HttpResult =
   | { ok: true; data: unknown }
   | (SonarFailure & { retryable: boolean });
 
-const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-
 function authHeader(token: string): string {
   return `Basic ${Buffer.from(`${token}:`).toString("base64")}`;
-}
-
-function scrub(text: string, token: string): string {
-  return token === "" ? text : text.split(token).join("***");
 }
 
 function httpFailure(message: string, retryable: boolean): HttpResult {
@@ -80,13 +75,13 @@ function buildUrl(config: SonarConfig, path: string, params: Record<string, stri
 /** GET with retry on 5xx/network errors only; 401/403 and other 4xx return at once. */
 async function getJson(config: SonarConfig, path: string, params: Record<string, string>): Promise<HttpResult> {
   const url = buildUrl(config, path, params);
-  const sleep = config.sleep ?? defaultSleep;
+  const sleep = config.sleep ?? realSleep;
   let result = await attempt(url, config);
   for (let retry = 0; retry < MAX_RETRIES && !result.ok && result.retryable; retry++) {
     await sleep((config.backoffMs ?? 500) * 2 ** retry);
     result = await attempt(url, config);
   }
-  return result.ok ? result : { ...result, message: scrub(result.message, config.token) };
+  return result.ok ? result : { ...result, message: scrubSecret(result.message, config.token) };
 }
 
 function fail(result: HttpResult & { ok: false }): SonarFailure {
@@ -146,7 +141,7 @@ function timeoutFailure(wait: TaskWait, lastError: string | undefined): SonarFai
  */
 export async function waitForCeTask(taskId: string, wait: TaskWait, config: SonarConfig): Promise<TaskResult> {
   const now = config.now ?? Date.now;
-  const sleep = config.sleep ?? defaultSleep;
+  const sleep = config.sleep ?? realSleep;
   const deadline = now() + wait.timeoutMs;
   let lastError: string | undefined;
   let transient = 0;
@@ -324,17 +319,20 @@ export async function getHotspots(projectKey: string, config: SonarConfig): Prom
   return { ok: true, findings };
 }
 
-const identity = (finding: Finding): string => `${finding.rule}\u0000${finding.file}\u0000${finding.message}`;
+/** What makes two findings the same issue across scans: rule, file and message, never the line. */
+export const findingIdentity = (finding: Finding): string => `${finding.rule}\u0000${finding.file}\u0000${finding.message}`;
 
 /** Candidate findings the baseline lacks. Matches on rule + file + message, never on line numbers. */
 export function newFindings(candidate: readonly Finding[], baseline: readonly Finding[]): Finding[] {
   const known = new Map<string, number>();
   for (const finding of baseline) {
-    known.set(identity(finding), (known.get(identity(finding)) ?? 0) + 1);
+    const id = findingIdentity(finding);
+    known.set(id, (known.get(id) ?? 0) + 1);
   }
   return candidate.filter((finding) => {
-    const left = known.get(identity(finding)) ?? 0;
-    known.set(identity(finding), left - 1);
+    const id = findingIdentity(finding);
+    const left = known.get(id) ?? 0;
+    known.set(id, left - 1);
     return left <= 0;
   });
 }

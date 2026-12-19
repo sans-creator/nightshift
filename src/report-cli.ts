@@ -1,5 +1,6 @@
 import { pathToFileURL } from "node:url";
 import { generateSummary } from "./agents/summary-file.js";
+import { errorMessage } from "./tools/util.js";
 
 /** `pnpm report -- --data <dir> [--heartbeat <sec>]`: rebuilds summary.json from a data dir. */
 export function parseArgs(argv: readonly string[]): { data: string; heartbeat?: number; repo?: string } {
@@ -23,7 +24,7 @@ export async function run(argv: readonly string[], log: (message: string) => voi
     log(`wrote ${await generateSummary(data, heartbeat, repo)}`);
     return 0;
   } catch (error) {
-    log(error instanceof Error ? error.message : String(error));
+    log(errorMessage(error));
     return 1;
   }
 }

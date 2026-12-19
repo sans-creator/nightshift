@@ -9,6 +9,7 @@ import {
   type RunFailure,
   type RunResult,
 } from "./exec.js";
+import { errorMessage, parseJsonOrUndefined } from "./util.js";
 
 export type PackageManager = "pnpm" | "yarn" | "npm";
 export type Bump = "patch" | "minor" | "major";
@@ -173,20 +174,12 @@ const yarnLineSchema = z.object({
   data: z.object({ body: z.array(z.array(z.string())) }),
 });
 
-function safeJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}
-
 /** npm and pnpm: an object keyed by package name. */
 function rowsFromMap(stdout: string): RawRow[] | undefined {
   if (stdout.trim() === "") {
     return [];
   }
-  const parsed = mapSchema.safeParse(safeJson(stdout));
+  const parsed = mapSchema.safeParse(parseJsonOrUndefined(stdout));
   if (!parsed.success) {
     return undefined;
   }
@@ -205,7 +198,7 @@ function rowFromCells(cells: string[]): RawRow | undefined {
 function rowsFromYarn(stdout: string): RawRow[] {
   const rows: RawRow[] = [];
   for (const line of stdout.split("\n")) {
-    const parsed = yarnLineSchema.safeParse(safeJson(line));
+    const parsed = yarnLineSchema.safeParse(parseJsonOrUndefined(line));
     if (!parsed.success || parsed.data.type !== "table") {
       continue;
     }
@@ -361,7 +354,7 @@ export async function viewDeprecation(cwd: string, pkg: string, version: string,
   if (!result.ok) {
     return result;
   }
-  const parsed = safeJson(result.stdout.trim());
+  const parsed = parseJsonOrUndefined(result.stdout.trim());
   return { ok: true, deprecated: typeof parsed === "string" && parsed !== "" ? parsed : undefined };
 }
 
@@ -388,7 +381,7 @@ export async function readPinned(cwd: string): Promise<PinnedResult> {
     const parsed = depsSchema.parse(JSON.parse(await readFile(join(cwd, "package.json"), "utf8")));
     return { ok: true, versions: { ...parsed.optionalDependencies, ...parsed.devDependencies, ...parsed.dependencies } };
   } catch (error) {
-    return { ok: false, reason: "manifest-unreadable", message: error instanceof Error ? error.message : String(error) };
+    return { ok: false, reason: "manifest-unreadable", message: errorMessage(error) };
   }
 }
 
@@ -410,8 +403,7 @@ export async function readScripts(cwd: string): Promise<ScriptsResult> {
     const parsed = manifestSchema.parse(JSON.parse(text));
     return { ok: true, scripts: Object.keys(parsed.scripts ?? {}) };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return { ok: false, reason: "manifest-unreadable", message };
+    return { ok: false, reason: "manifest-unreadable", message: errorMessage(error) };
   }
 }
 

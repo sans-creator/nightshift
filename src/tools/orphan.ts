@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { sleep } from "./util.js";
 
 export const TERM_WAIT_MS = 10_000;
 const POLL_MS = 200;
@@ -48,7 +49,7 @@ export const realProbe: ProcessProbe = {
       // already gone
     }
   },
-  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  sleep,
 };
 
 export type OrphanOutcome =

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { runCommand, type Limits, type RunFailure } from "./exec.js";
+import { parseJsonOrUndefined } from "./util.js";
 
 export interface PullRequestInput {
   /** owner/name of the repository the PR is opened against. */
@@ -20,14 +21,6 @@ export interface ListFailure {
 
 export type OpenPrLookup = { ok: true; url: string | undefined } | RunFailure | ListFailure;
 
-function safeJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}
-
 /** The URL of an OPEN PR from `branch`, if any. A gh failure is a failure, never "no PR". */
 export async function findOpenPullRequest(
   cwd: string,
@@ -42,7 +35,7 @@ export async function findOpenPullRequest(
   if (!result.ok) {
     return result;
   }
-  const parsed = z.array(z.object({ url: z.string() })).safeParse(safeJson(result.stdout));
+  const parsed = z.array(z.object({ url: z.string() })).safeParse(parseJsonOrUndefined(result.stdout));
   if (!parsed.success) {
     return { ok: false, reason: "parse-failed", message: "could not parse `gh pr list` output" };
   }

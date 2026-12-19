@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { runCommand, type RunResult } from "./exec.js";
+import { parseJsonOrUndefined, sleep as realSleep } from "./util.js";
 
 export const MAX_SESSION_ID_LENGTH = 128;
 export const MAX_PROVIDER_RETRIES = 2;
@@ -235,20 +236,12 @@ const resultSchema = z.looseObject({
 
 type ResultJson = z.infer<typeof resultSchema>;
 
-function tryParse(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}
-
 /** The CLI prints human lines first: try each line that starts an object. */
 export function extractJson(stdout: string): unknown {
   const end = stdout.lastIndexOf("}") + 1;
   const starts = [...stdout.matchAll(/^\{/gm)].map((match) => match.index);
   for (const start of starts) {
-    const parsed = tryParse(stdout.slice(start, end));
+    const parsed = parseJsonOrUndefined(stdout.slice(start, end));
     if (parsed !== undefined) {
       return parsed;
     }
@@ -441,8 +434,6 @@ export function budgetExhausted(sessionId: string): TirionResult {
 
 // ---------- execution ----------
 
-const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-
 function spawnOnce(options: FixOptions, sessionId: string, resume: boolean): Promise<RunResult> {
   return runCommand(options.executable ?? "tirion", buildArgv(options, sessionId, resume), {
     cwd: options.repoPath,
@@ -467,7 +458,7 @@ async function execute(options: FixOptions, resumeFirst: boolean): Promise<Tirio
   if (options.callsRemaining <= 0) {
     return budgetExhausted(sessionId);
   }
-  const sleep = options.sleep ?? defaultSleep;
+  const sleep = options.sleep ?? realSleep;
   const started = Date.now();
   let cost = { usd: 0, covered: 0 };
   let used = 0;

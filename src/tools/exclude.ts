@@ -1,5 +1,6 @@
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { errorMessage } from "./util.js";
 
 export const LOCAL_EXCLUDES = [".scannerwork/", "coverage/"] as const;
 
@@ -30,6 +31,6 @@ export async function ensureLocalExcludes(repoPath: string): Promise<ExcludeResu
     }
     return { ok: true, added };
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : String(error) };
+    return { ok: false, message: errorMessage(error) };
   }
 }

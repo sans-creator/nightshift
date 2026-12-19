@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runCommand, type Limits, type RunFailure, type RunResult } from "./exec.js";
 import { SONAR_HOST } from "./sonar.js";
+import { scrubSecret } from "./util.js";
 
 export const LCOV_REPORT = "coverage/lcov.info";
 export const OUTPUT_TAIL_LINES = 20;
@@ -32,10 +33,6 @@ export function lastLines(text: string, count: number = OUTPUT_TAIL_LINES): stri
   return text.trim().split("\n").slice(-count).join("\n");
 }
 
-function scrub(text: string, token: string): string {
-  return token === "" ? text : text.split(token).join("***");
-}
-
 function how(run: RunFailure): string {
   if (run.reason === "timeout") {
     return "timed out";
@@ -44,7 +41,7 @@ function how(run: RunFailure): string {
 }
 
 function failure(reason: ScanFailureReason, label: string, run: RunFailure, token: string): ScanResult {
-  const output = scrub(lastLines(`${run.stdout}\n${run.stderr}`), token);
+  const output = scrubSecret(lastLines(`${run.stdout}\n${run.stderr}`), token);
   return { ok: false, reason, message: `${label} ${how(run)}. Last ${OUTPUT_TAIL_LINES} lines:\n${output}` };
 }
 

@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type { PackageManager } from "./npm.js";
+import { errorMessage } from "./util.js";
 
 export const LOCKFILE_OF: Readonly<Record<PackageManager, string>> = {
   pnpm: "pnpm-lock.yaml",
@@ -114,7 +115,7 @@ export async function readLocked(cwd: string, manager: PackageManager, specs: Re
     if (manager === "npm") return { ok: true, versions: parseNpmLock(text) };
     return { ok: true, versions: manager === "pnpm" ? parsePnpmLock(text) : parseYarnLock(text, specs) };
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : String(error) };
+    return { ok: false, message: errorMessage(error) };
   }
 }
 

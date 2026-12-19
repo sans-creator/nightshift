@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { findDiagnosis, recordDiagnosis } from "../state/diagnoses.js";
 import { addJanitorUse } from "../state/state.js";
 import { isLockfile } from "../tools/lockfile.js";
-import { describeFinding, issueUrl, newFindings, type Finding, type MetricDiff, type OpenIssue } from "../tools/sonar.js";
+import { describeFinding, findingIdentity as identity, issueUrl, newFindings, type MetricDiff, type OpenIssue } from "../tools/sonar.js";
 import {
   buildJanitorFeedbackPrompt,
   buildJanitorPrompt,
@@ -82,8 +82,6 @@ export function forbiddenAddition(added: string): string | undefined {
   const lower = added.toLowerCase();
   return FORBIDDEN_MARKERS.find((marker) => lower.includes(marker));
 }
-
-const identity = (finding: Finding): string => `${finding.rule}\0${finding.file}\0${finding.message}`;
 
 type Step = "fixed" | "failed" | "skipped" | "stop";
 

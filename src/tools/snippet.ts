@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
+import { errorMessage } from "./util.js";
 
 export type SnippetResult = { ok: true; text: string; hash: string } | { ok: false; message: string };
 
@@ -22,6 +23,6 @@ export async function readSnippet(repo: string, file: string, from: number, to: 
       .join("\n");
     return { ok: true, text, hash: createHash("sha256").update(raw).digest("hex") };
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : String(error) };
+    return { ok: false, message: errorMessage(error) };
   }
 }

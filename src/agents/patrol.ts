@@ -4,6 +4,7 @@ import { NPM_LIMITS, sessionScope, transition, type RunContext } from "./context
 import { sonarJanitorJob } from "./janitor.js";
 import { report } from "./reporter.js";
 import { buildQueue, withPinnedVersions } from "./scout.js";
+import { sleep as realSleep } from "../tools/util.js";
 
 export const WAIT_CHUNK_MS = 10_000;
 const HOUR_MS = 3_600_000;
@@ -58,11 +59,9 @@ export function nightEnd(ctx: RunContext): number {
   return Date.parse(ctx.holder.state.startedAt) + ctx.config.NIGHT_WINDOW_HOURS * HOUR_MS;
 }
 
-const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-
 /** Sleeps in short chunks (heartbeats and signals stay responsive) until the target time. */
 export async function waitUntil(ctx: RunContext, targetMs: number): Promise<void> {
-  const sleep = ctx.sleep ?? defaultSleep;
+  const sleep = ctx.sleep ?? realSleep;
   for (;;) {
     const left = targetMs - ctx.now().getTime();
     if (left <= 0) {

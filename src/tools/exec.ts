@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { errorMessage } from "./util.js";
 
 export const DEFAULT_MAX_BYTES = 1_000_000;
 
@@ -183,9 +184,6 @@ function childEnv(extra: Readonly<Record<string, string>> | undefined): NodeJS.P
   return { ...inherited, ...extra };
 }
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 /**
  * Runs `file` with `args` (no shell, no interpolation). Never rejects: every
