@@ -62,6 +62,8 @@ describe("sonarJanitorJob", () => {
     expect(options?.prompt).toContain("src/a.js:10-12 NoSQL injection");
     expect(options?.prompt).toContain("12: bad();");
     expect(options?.prompt).toContain("no NOSONAR, no eslint-disable");
+    expect(options?.prompt).toContain("Do not build queries from input.");
+    expect(h.tools.getRule).toHaveBeenCalledTimes(1);
     expect(options?.prompt).not.toContain("tok");
     expect(h.tools.createBranch.mock.calls[0]?.[1]).toMatch(/^nightshift\/sonar\/jssecurity-S5147-/);
     expect(h.tools.runScript).toHaveBeenCalled();

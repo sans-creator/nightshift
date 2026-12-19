@@ -91,6 +91,8 @@ interface Job {
   hash: string;
   fingerprint: string;
   ruleName: string;
+  /** The rule's description for the prompt; empty when SonarQube could not say. */
+  ruleDescription: string;
   title: string;
   snippet: string;
   scripts: string[];
@@ -368,6 +370,7 @@ async function prepare(ctx: RunContext, group: IssueGroup, baseline: OpenIssue[]
   const keys = group.issues.map((issue) => issue.key).sort((a, b) => a.localeCompare(b, "en")).join(",");
   const job: Job = {
     group, branch, hash: hash.slice(0, 8), fingerprint: shortHash(`${keys}\0${hash}`), ruleName,
+    ruleDescription: rule.ok ? rule.rule.description : "",
     title: `fix(sonar): ${ruleName} in ${group.file}`, snippet: read.ok ? read.text : "", scripts: [], baseline,
     note: "", sessionId: undefined, costUsd: 0, durationMs: 0,
   };
@@ -402,12 +405,11 @@ async function fixGroup(ctx: RunContext, group: IssueGroup, baseline: OpenIssue[
   if (restored !== undefined) {
     return giveUp(ctx, job, restored, false);
   }
-  const rule = await ctx.tools.getRule(group.rule, ctx.sonar);
   const flows = await flowLines(ctx, group.issues);
   const prompt = buildJanitorPrompt({
     ruleKey: group.rule,
     ruleName: job.ruleName,
-    description: rule.ok ? rule.rule.description : "",
+    description: job.ruleDescription,
     file: group.file,
     issues: group.issues.map((issue) => ({ line: issue.line, endLine: issue.endLine, message: issue.message })),
     snippet: job.snippet,
