@@ -178,6 +178,39 @@ export async function transition(
   ctx.holder.state = result.state;
 }
 
+export interface SerialTransitions {
+  /** Queues a transition behind the ones already added; returns at once. */
+  add(change: (state: RunState) => Transition): void;
+  /** Waits for every queued transition; rethrows the first failure. */
+  settle(): Promise<void>;
+}
+
+/**
+ * Transitions fired from a synchronous callback (e.g. a child's spawn), applied one at a time in
+ * order: none reads a state an earlier one is still saving, and a failure is never an unhandled
+ * rejection while the caller is busy elsewhere.
+ */
+export function serialTransitions(ctx: RunContext): SerialTransitions {
+  let chain: Promise<void> = Promise.resolve();
+  const errors: Error[] = [];
+  return {
+    add(change) {
+      chain = chain
+        .then(() => transition(ctx, change))
+        .catch((error: unknown) => {
+          errors.push(error instanceof Error ? error : new Error(String(error)));
+        });
+    },
+    async settle() {
+      await chain;
+      const [first] = errors;
+      if (first !== undefined) {
+        throw first;
+      }
+    },
+  };
+}
+
 /** Scope for Tirion session ids: the run plus its random instance, so reruns never share sessions. */
 export function sessionScope(ctx: Pick<RunContext, "runId" | "holder">): string {
   const { instanceId } = ctx.holder.state;

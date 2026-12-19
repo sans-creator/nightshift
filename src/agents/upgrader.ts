@@ -15,6 +15,7 @@ import {
   branchFor,
   findItem,
   itemFields,
+  serialTransitions,
   sessionScope,
   transition,
   type RunContext,
@@ -100,13 +101,13 @@ export async function callTirion(
   if (!review) {
     await report(ctx, "upgrader", type, { ...itemFields(item), attempt, sessionId });
   }
-  const pending: Promise<void>[] = [];
+  const children = serialTransitions(ctx);
   const options: FixOptions = {
     ...fixOptions(ctx, item, output, prompt),
     onSpawn: (pid) => {
       const startTime = readStartTime(pid);
       if (startTime !== undefined) {
-        pending.push(transition(ctx, (state) => recordTirionChild(state, item.pkg, { pid, startTime })));
+        children.add((state) => recordTirionChild(state, item.pkg, { pid, startTime }));
       }
     },
   };
@@ -115,7 +116,7 @@ export async function callTirion(
     // This run created the session earlier: resume it, without spending an attempt.
     result = await ctx.tools.resumeFix(options);
   }
-  await Promise.all(pending);
+  await children.settle();
   await transition(ctx, (state) => clearTirionChild(state, item.pkg));
   if (!review || !result.ok) {
     await reportTirion(ctx, item, result, attempt);
