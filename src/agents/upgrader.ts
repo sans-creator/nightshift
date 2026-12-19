@@ -402,8 +402,8 @@ export async function pruneUnused(ctx: RunContext, item: Item, scripts: readonly
   return undefined;
 }
 
-/** Bumps one package on its own branch, gets the tests green (with Tirion if needed), commits. */
-export async function runUpgrader(ctx: RunContext): Promise<void> {
+/** Clears what the previous item left in the per-item flags. */
+function resetItemFlags(ctx: RunContext): void {
   ctx.flags.ready = false;
   ctx.flags.tirionSummary = undefined;
   ctx.flags.fingerprint = undefined;
@@ -412,23 +412,39 @@ export async function runUpgrader(ctx: RunContext): Promise<void> {
   ctx.flags.group = undefined;
   ctx.flags.prTitle = undefined;
   ctx.flags.prNote = undefined;
+}
+
+/** Why the item is skipped before anything is installed: an open PR, a deprecation or a known diagnosis. */
+async function preflightSkip(ctx: RunContext, item: Item): Promise<string | undefined> {
+  // The deprecation (and the replacement it names) comes first: a remembered diagnosis must not hide it.
+  return (await openPrReason(ctx, item)) ?? (await deprecationProblem(ctx, item)) ?? (await knownDiagnosis(ctx, item));
+}
+
+/** The integrity checks, then the commit; the reason to fail the item, else undefined. */
+async function commitUpgrade(ctx: RunContext, item: Item): Promise<string | undefined> {
+  const unsafe = await commitProblem(ctx, item);
+  if (unsafe !== undefined) {
+    return unsafe;
+  }
+  const committed = await ctx.tools.commitAll(
+    ctx.config.TARGET_REPO_PATH,
+    ctx.flags.prTitle ?? `chore(deps): bump ${item.pkg} from ${item.from} to ${item.to}`,
+    GIT_LIMITS,
+  );
+  return committed.ok ? undefined : `Could not commit the upgrade of ${item.pkg}: ${outputOf(committed).slice(-500)}`;
+}
+
+/** Bumps one package on its own branch, gets the tests green (with Tirion if needed), commits. */
+export async function runUpgrader(ctx: RunContext): Promise<void> {
+  resetItemFlags(ctx);
   const queued = activeItem(ctx);
   if (!queued) {
     return;
   }
   const item = await begin(ctx, queued);
-  const open = await openPrReason(ctx, item);
-  if (open !== undefined) {
-    return transition(ctx, (state) => skipItem(state, item.pkg, open, ctx.now()));
-  }
-  const deprecated = await deprecationProblem(ctx, item);
-  if (deprecated !== undefined) {
-    return transition(ctx, (state) => skipItem(state, item.pkg, deprecated, ctx.now()));
-  }
-  // The deprecation (and the replacement it names) comes first: a remembered diagnosis must not hide it.
-  const diagnosed = await knownDiagnosis(ctx, item);
-  if (diagnosed !== undefined) {
-    return transition(ctx, (state) => skipItem(state, item.pkg, diagnosed, ctx.now()));
+  const skip = await preflightSkip(ctx, item);
+  if (skip !== undefined) {
+    return transition(ctx, (state) => skipItem(state, item.pkg, skip, ctx.now()));
   }
   const problem = await prepareBranch(ctx, item);
   if (problem) {
@@ -452,17 +468,9 @@ export async function runUpgrader(ctx: RunContext): Promise<void> {
   if (pruned !== undefined) {
     return giveUp(ctx, item, "skip", pruned);
   }
-  const unsafe = await commitProblem(ctx, item);
-  if (unsafe !== undefined) {
-    return giveUp(ctx, item, "fail", unsafe);
-  }
-  const committed = await ctx.tools.commitAll(
-    ctx.config.TARGET_REPO_PATH,
-    ctx.flags.prTitle ?? `chore(deps): bump ${item.pkg} from ${item.from} to ${item.to}`,
-    GIT_LIMITS,
-  );
-  if (!committed.ok) {
-    return giveUp(ctx, item, "fail", `Could not commit the upgrade of ${item.pkg}: ${outputOf(committed).slice(-500)}`);
+  const failure = await commitUpgrade(ctx, item);
+  if (failure !== undefined) {
+    return giveUp(ctx, item, "fail", failure);
   }
   ctx.flags.ready = true;
 }
