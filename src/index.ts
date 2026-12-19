@@ -148,15 +148,27 @@ export function startHeartbeat(night: NightProcess): () => void {
   return () => clearInterval(timer);
 }
 
-/** Resolves once the night wrote job_finished, so the process can stop its worker and exit. */
-export function untilFinished(night: NightProcess, pollMs = 250): Promise<void> {
+/**
+ * Resolves once the night wrote job_finished, so the process can stop its worker and exit; also
+ * resolves, without leaving its timer behind, when `signal` aborts (the worker ended first).
+ */
+export function untilFinished(night: NightProcess, pollMs = 250, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
+    const stop = (): void => {
+      clearInterval(timer);
+      signal?.removeEventListener("abort", stop);
+      resolve();
+    };
     const timer = setInterval(() => {
       if (night.ctx.holder.state.status === "finished") {
-        clearInterval(timer);
-        resolve();
+        stop();
       }
     }, pollMs);
+    if (signal?.aborted) {
+      stop();
+    } else {
+      signal?.addEventListener("abort", stop);
+    }
   });
 }
 
@@ -182,6 +194,7 @@ export async function main(options: MainOptions = {}): Promise<number> {
     ...(options.exit ? { exit: options.exit } : {}),
   });
   let stopHeartbeat = (): void => {};
+  const waiting = new AbortController();
   try {
     const night = await buildNight({
       config,
@@ -197,9 +210,10 @@ export async function main(options: MainOptions = {}): Promise<number> {
     }
     stopHeartbeat = startHeartbeat(night);
     await submitOnce(night);
-    await Promise.race([night.worker.run(), untilFinished(night)]);
+    await Promise.race([night.worker.run(), untilFinished(night, undefined, waiting.signal)]);
     return 0;
   } finally {
+    waiting.abort();
     stopHeartbeat();
     uninstall();
     lock.release();

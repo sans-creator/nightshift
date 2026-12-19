@@ -321,6 +321,23 @@ describe("recovery events and exit after the night", () => {
     night.ctx.holder.state = { ...night.ctx.holder.state, status: "finished" };
     await expect(waiting).resolves.toBeUndefined();
   });
+
+  it("untilFinished stops polling when aborted, before or while it waits", async () => {
+    const night = await buildNight(options());
+    vi.useFakeTimers();
+    try {
+      const controller = new AbortController();
+      const waiting = untilFinished(night, 10, controller.signal);
+      expect(vi.getTimerCount()).toBe(1);
+      controller.abort();
+      await expect(waiting).resolves.toBeUndefined();
+      expect(vi.getTimerCount()).toBe(0);
+      await expect(untilFinished(night, 10, controller.signal)).resolves.toBeUndefined();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("base branch", () => {
