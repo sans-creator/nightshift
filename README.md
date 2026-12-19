@@ -86,7 +86,56 @@ writes `data/summary.json`, which the static site in [`web/`](web) renders.
 - This repo's own CI waits on the quality gate (`sonar.qualitygate.wait=true` in
   [`sonar-project.properties`](sonar-project.properties)).
 
-## Evidence from real runs
+## Results
+
+Real runs against [sans-creator/node-express-boilerplate](https://github.com/sans-creator/node-express-boilerplate),
+a fork of a public Express starter. Every number comes from the archived `events.jsonl` and `summary.json`
+of the run. The live [Morning Report](https://sans-creator.github.io/nightshift/) is built from the
+overnight run below, and the fork's [pull requests](https://github.com/sans-creator/node-express-boilerplate/pulls?q=is%3Apr)
+are the artifacts.
+
+### Overnight run (6h15m, unattended)
+
+- 17:07 to 23:22 UTC on 18 Dec, 6h15m. The longest gap between two events was 5 minutes (75 heartbeats, 10 patrol cycles).
+- 39 outdated packages checked. 29 PRs opened, each after a staging Sonar scan.
+- Tirion was asked to review 23 passing upgrades: 21 needed no change and 2 got a source change. 12 Tirion fix
+  calls repaired failing upgrades. 8 PRs contain Tirion changes. 36 Tirion calls, about $2.48 of Tirion-reported cost.
+- 8 items are marked needs-you, and 2 were skipped because a PR was already open:
+  - 3 failed to install with a peer-dependency conflict against `eslint-config-airbnb-base`: eslint, eslint-plugin-jest and eslint-plugin-prettier.
+  - faker: the run reported "Could not commit". A later verify run showed `faker@6.6.6` is an empty release; Tirion made no changes.
+  - validator: "Could not commit", with no cause in the event (the run did not log git's stderr yet).
+  - eslint-plugin-security: the Tirion fix passed lint, then pruning removed the plugin as unused and lint failed.
+  - mongoose: Tirion returned `exit_classification=incomplete`, which was then unclassified.
+  - nodemailer: Tirion edited `jest.setup.js`, but it was reported as "made no changes".
+
+### Bugs this run exposed, and the fixes
+
+These were found in real runs, not designed in advance:
+
+- PR #23 (jest 26 -> 30) committed a new `yarn.lock` instead of updating `package-lock.json`, and its CI failed on `npm ci`.
+  Fixed in [`11446a8`](https://github.com/sans-creator/nightshift/commit/11446a8): the package manager is decided once from the base branch,
+  and a lockfile integrity check runs before every commit.
+- Pruning removed `eslint-plugin-security` that ESLint config still used. Fixed in
+  [`2b107ee`](https://github.com/sans-creator/nightshift/commit/2b107ee): config references and shorthand names now count as use, and peer-conflicting
+  upgrades retry as one group. The same commit stops deprecated releases such as `faker`.
+- Also fixed after this run: the `incomplete` classification, change detection that missed untracked files, and git's stderr in commit failures.
+
+### Sonar janitor
+
+A patrol job that fixes real Sonar issues on the fork's base branch, each fix proven by a staging scan.
+
+- Run 14: 2 fixes opened, [#37](https://github.com/sans-creator/node-express-boilerplate/pull/37) (S4684 mass assignment) and
+  [#38](https://github.com/sans-creator/node-express-boilerplate/pull/38) (S5122 CORS). Sonar kept reporting all 3 `jssecurity:S5147`
+  NoSQL-injection issues after 2 Tirion attempts each, so none of those 3 reached GitHub.
+- Run 15, with Sonar's data flows (source to sink) in the prompt: all 3 NoSQL-injection fixes passed the staging scan,
+  [#39](https://github.com/sans-creator/node-express-boilerplate/pull/39),
+  [#40](https://github.com/sans-creator/node-express-boilerplate/pull/40) and
+  [#41](https://github.com/sans-creator/node-express-boilerplate/pull/41), plus S5332 cleartext SMTP in
+  [#42](https://github.com/sans-creator/node-express-boilerplate/pull/42). 4 fixes in run 15, and 6 janitor PRs in total with #37 and #38.
+- Fixes that change runtime behaviour (the CORS allowlist, TLS-only SMTP) get a `needs-human` label at the top of the PR.
+- The 5th issue stopped cleanly: Tirion reported a quota limit (`rate-limited`), the janitor stopped for the night, no crash.
+
+## Earlier runs on the fixture target
 
 Target: [sans-creator/orders-api](https://github.com/sans-creator/orders-api). Event logs are archived
 locally; [`PROGRESS.md`](PROGRESS.md) has the notes.
@@ -143,16 +192,15 @@ pnpm build:web                      # static Morning Report into web/out
 
 ## Honest limits
 
-- The target is a purpose-built fixture with known breakages, not a random production repo.
+- Two targets so far: a purpose-built fixture (orders-api) and one fork of a public starter. Neither is a random production repo.
 - The staging-project scan is a workaround for the Free plan. It scans one candidate at a time and
   adds minutes per package.
-- The Sonar to Tirion feedback loop is unit-tested but has not fired in a real run. No archived
-  event log contains `sonar_feedback_started`.
+- In the upgrade path, the Sonar to Tirion feedback loop is unit-tested but no archived upgrade run contains `sonar_feedback_started`. The janitor has its own feedback retry, which ran in runs 14 and 15.
 - Costs are Tirion-reported estimates, not a bill.
 - The `orphan_killed` event was added after run 7, so the archived run 7 shows the kill only in its log.
 
 ## How it was built
 
 Tirion wrote the code, following [`SPEC.md`](SPEC.md) and the prompts in
-[`TIRION_PROMPTS.md`](TIRION_PROMPTS.md). Claude Code was used as a planning and review assistant:
-writing prompts, reviewing diffs, and running the real tests against the target.
+[`TIRION_PROMPTS.md`](TIRION_PROMPTS.md). Claude Code was used as a coach (planning, prompt writing, reviewing diffs) and for
+infrastructure and setup work such as running the real tests and runs. It wrote no code in this repository.

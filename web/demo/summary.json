@@ -1,21 +1,22 @@
 {
   "night": {
     "runId": "night-2026-12-18",
-    "targetRepo": "sans-creator/orders-api",
-    "startedAt": "2026-12-18T10:34:46.254Z",
-    "finishedAt": "2026-12-18T11:10:36.439Z",
-    "durationMs": 2150185,
+    "targetRepo": "sans-creator/node-express-boilerplate",
+    "instanceId": "7eade0be",
+    "startedAt": "2026-12-18T17:07:36.913Z",
+    "finishedAt": "2026-12-18T23:22:56.540Z",
+    "durationMs": 22519627,
     "status": "finished"
   },
   "hero": {
-    "packagesChecked": 14,
-    "prsOpened": 3,
-    "fixedByTirion": 3,
-    "rolledBack": 1,
-    "skipped": 10,
-    "needsYou": 1,
-    "tirionCalls": 7,
-    "costUsd": 0.47081
+    "packagesChecked": 39,
+    "prsOpened": 29,
+    "fixedByTirion": 8,
+    "rolledBack": 5,
+    "skipped": 2,
+    "needsYou": 8,
+    "tirionCalls": 36,
+    "costUsd": 2.4778420000000003
   },
   "items": [
     {
@@ -24,638 +25,4852 @@
       "to": "2.8.6",
       "bump": "patch",
       "status": "skipped",
-      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/1",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/1",
       "needsYou": false,
+      "fixedByTirion": false,
       "rolledBack": false
     },
     {
-      "pkg": "dayjs",
-      "from": "1.11.7",
-      "to": "1.11.23",
+      "pkg": "passport-jwt",
+      "from": "4.0.0",
+      "to": "4.0.1",
       "bump": "patch",
       "status": "skipped",
-      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/2",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/2",
       "needsYou": false,
+      "fixedByTirion": false,
       "rolledBack": false
     },
     {
-      "pkg": "lodash",
-      "from": "4.17.20",
-      "to": "4.18.1",
-      "bump": "minor",
-      "status": "skipped",
-      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/3",
-      "needsYou": false,
-      "rolledBack": false
-    },
-    {
-      "pkg": "morgan",
-      "from": "1.10.0",
-      "to": "1.12.1",
-      "bump": "minor",
-      "status": "skipped",
-      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/4",
-      "needsYou": false,
-      "rolledBack": false
-    },
-    {
-      "pkg": "axios",
-      "from": "0.27.2",
-      "to": "1.22.0",
-      "bump": "major",
-      "status": "skipped",
-      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/5",
-      "needsYou": false,
-      "rolledBack": false
-    },
-    {
-      "pkg": "chalk",
-      "from": "4.1.2",
-      "to": "6.0.1",
-      "bump": "major",
+      "pkg": "xss-clean",
+      "from": "0.1.1",
+      "to": "0.1.4",
+      "bump": "patch",
       "status": "pr_opened",
-      "prUrl": "https://github.com/sans-creator/orders-api/pull/14",
-      "branch": "nightshift/chalk-6.0.1",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/3",
+      "branch": "nightshift/xss-clean-0.1.4",
       "needsYou": false,
-      "firstFailure": "SyntaxError: Cannot use import statement outside a module",
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "No change needed. I made no edits and did not run the tests. xss-clean 0.1.4 ships no CHANGELOG or HISTORY file. Its README only says the package is deprecated and describes the same API as before. The installed source is a single middleware, `xss()`, which runs `clean` on `req.body`, `req.query` a\u2026"
+      },
       "rolledBack": false,
       "tirion": {
-        "sessionId": "ns-night-2026-12-18-chalk-4.1.2-6.0.1",
-        "attempts": 2,
-        "durationMs": 79565,
-        "costUsd": 0.138533,
-        "summary": "All 7 suites (20 tests) pass and lint is clean. I didn't touch any tests. The earlier `src/logger.js` edit was no longer in the file, so the same failure came back. I re-applied it. chalk 6 is ESM-only, so Jest can't `require()` it, and the old `new chalk.Instance()` API is gone. `src/logger.js` no…",
+        "sessionId": "ns-night-2026-12-18-7eade0be-xss-clean-0.1.1-0.1.4",
+        "attempts": 1,
+        "durationMs": 14381,
+        "costUsd": 0.045788,
+        "summary": "No change needed. I made no edits and did not run the tests. xss-clean 0.1.4 ships no CHANGELOG or HISTORY file. Its README only says the package is deprecated and describes the same API as before. The installed source is a single middleware, `xss()`, which runs `clean` on `req.body`, `req.query` a\u2026",
         "testsTouched": []
       },
       "sonar": {
         "verdict": "accepted",
-        "diffs": [],
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
         "feedbackIssues": []
       }
     },
     {
-      "pkg": "commander",
-      "from": "9.5.0",
-      "to": "15.1.0",
-      "bump": "major",
-      "status": "skipped",
-      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/7",
-      "needsYou": false,
-      "rolledBack": false
-    },
-    {
-      "pkg": "dotenv",
-      "from": "16.0.3",
-      "to": "18.0.10",
-      "bump": "major",
-      "status": "skipped",
-      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/8",
-      "needsYou": false,
-      "rolledBack": false
-    },
-    {
-      "pkg": "eslint",
-      "from": "8.30.0",
-      "to": "10.17.0",
-      "bump": "major",
+      "pkg": "compression",
+      "from": "1.7.4",
+      "to": "1.8.2",
+      "bump": "minor",
       "status": "pr_opened",
-      "prUrl": "https://github.com/sans-creator/orders-api/pull/15",
-      "branch": "nightshift/eslint-10.17.0",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/4",
+      "branch": "nightshift/compression-1.8.2",
       "needsYou": false,
-      "firstFailure": "Oops! Something went wrong! :(",
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "No change made. The repo only calls `app.use(compression())` in `src/app.js`, with default options, and nothing in `src/` or `tests/` depends on compression's behaviour. `node_modules/compression` ships no changelog or HISTORY file, only the README and `index.js`, so I based this on those two. The \u2026"
+      },
       "rolledBack": false,
       "tirion": {
-        "sessionId": "ns-night-2026-12-18-eslint-8.30.0-10.17.0",
+        "sessionId": "ns-night-2026-12-18-7eade0be-compression-1.7.4-1.8.2",
         "attempts": 1,
-        "durationMs": 1534259,
-        "costUsd": 0.052803,
-        "summary": "I added `eslint.config.js`, because ESLint 10 only reads the flat config format. `npm run lint` and `npm test` both pass (7 suites, 20 tests). I left the tests and dependencies alone. I kept the old `.eslintrc.json` in place. ESLint 10 ignores it, so you can delete it if you like. The config doesn'…",
+        "durationMs": 15562,
+        "costUsd": 0.046825,
+        "summary": "No change made. The repo only calls `app.use(compression())` in `src/app.js`, with default options, and nothing in `src/` or `tests/` depends on compression's behaviour. `node_modules/compression` ships no changelog or HISTORY file, only the README and `index.js`, so I based this on those two. The \u2026",
         "testsTouched": []
       },
       "sonar": {
         "verdict": "accepted",
-        "diffs": [],
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
         "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "eslint-plugin-import",
+      "from": "2.18.2",
+      "to": "2.32.0",
+      "bump": "minor",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/5",
+      "branch": "nightshift/eslint-plugin-import-2.32.0",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "I changed nothing. The upgrade from eslint-plugin-import 2.18.2 to 2.32.0 needs no source change here. `npm run lint` (`eslint .`) passes cleanly on 2.32.0. The repo only uses the plugin indirectly. `.eslintrc.json` extends `airbnb-base`, which pulls in the `import/*` rules, and the config doesn't \u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-eslint-plugin-import-2.18.2-2.32.0",
+        "attempts": 1,
+        "durationMs": 18702,
+        "costUsd": 0.048547,
+        "summary": "I changed nothing. The upgrade from eslint-plugin-import 2.18.2 to 2.32.0 needs no source change here. `npm run lint` (`eslint .`) passes cleanly on 2.32.0. The repo only uses the plugin indirectly. `.eslintrc.json` extends `airbnb-base`, which pulls in the `import/*` rules, and the config doesn't \u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "express-mongo-sanitize",
+      "from": "2.0.0",
+      "to": "2.2.0",
+      "bump": "minor",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/6",
+      "branch": "nightshift/express-mongo-sanitize-2.2.0",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "No change is needed, so I made none. The repo only calls `app.use(mongoSanitize())` in `src/app.js`, with no options. `package.json` already pins `2.2.0`. The package ships no changelog, only a README. I read the installed 2.2.0 `index.js` instead of release notes. I did not diff it against 2.0.0 o\u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-express-mongo-sanitize-2.0.0-2.2.0",
+        "attempts": 1,
+        "durationMs": 9156,
+        "costUsd": 0.043103,
+        "summary": "No change is needed, so I made none. The repo only calls `app.use(mongoSanitize())` in `src/app.js`, with no options. `package.json` already pins `2.2.0`. The package ships no changelog, only a README. I read the installed 2.2.0 `index.js` instead of release notes. I did not diff it against 2.0.0 o\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "moment",
+      "from": "2.24.0",
+      "to": "2.31.0",
+      "bump": "minor",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/7",
+      "branch": "nightshift/moment-2.31.0",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "I made no changes. Moving from moment 2.24.0 to 2.31.0 doesn't affect anything this repo uses, so no source change is needed. I didn't run the test suite. The conclusion rests on reading the code and `node_modules/moment/CHANGELOG.md`. The only source use of moment is in `src/services/token.service\u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-moment-2.24.0-2.31.0",
+        "attempts": 1,
+        "durationMs": 14671,
+        "costUsd": 0.064459,
+        "summary": "I made no changes. Moving from moment 2.24.0 to 2.31.0 doesn't affect anything this repo uses, so no source change is needed. I didn't run the test suite. The conclusion rests on reading the code and `node_modules/moment/CHANGELOG.md`. The only source use of moment is in `src/services/token.service\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "morgan",
+      "from": "1.9.1",
+      "to": "1.12.1",
+      "bump": "minor",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/8",
+      "branch": "nightshift/morgan-1.12.1",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "No change needed. The repo's use of morgan is unaffected by 1.9.1 \u2192 1.12.1, and I changed no files. I ran no tests. The installed `node_modules/morgan` has no changelog or HISTORY file, only the README and `index.js`, so I read `index.js` directly. The repo uses morgan only in `src/config/morgan.js\u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-morgan-1.9.1-1.12.1",
+        "attempts": 1,
+        "durationMs": 14223,
+        "costUsd": 0.048254,
+        "summary": "No change needed. The repo's use of morgan is unaffected by 1.9.1 \u2192 1.12.1, and I changed no files. I ran no tests. The installed `node_modules/morgan` has no changelog or HISTORY file, only the README and `index.js`, so I read `index.js` directly. The repo uses morgan only in `src/config/morgan.js\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "node-mocks-http",
+      "from": "1.8.0",
+      "to": "1.18.1",
+      "bump": "minor",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/9",
+      "branch": "nightshift/node-mocks-http-1.18.1",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "I changed nothing. `node-mocks-http` is only a devDependency, and only two test files use it: `tests/integration/auth.test.js` and `tests/unit/middlewares/error.test.js`. Nothing under `src/` imports it, so the upgrade can't affect runtime code. The tests call just `createRequest()` (with `headers`\u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-node-mocks-http-1.8.0-1.18.1",
+        "attempts": 1,
+        "durationMs": 14033,
+        "costUsd": 0.052867,
+        "summary": "I changed nothing. `node-mocks-http` is only a devDependency, and only two test files use it: `tests/integration/auth.test.js` and `tests/unit/middlewares/error.test.js`. Nothing under `src/` imports it, so the upgrade can't affect runtime code. The tests call just `createRequest()` (with `headers`\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "passport",
+      "from": "0.4.0",
+      "to": "0.7.0",
+      "bump": "minor",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/10",
+      "branch": "nightshift/passport-0.7.0",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "No change is needed, so I changed nothing. I did not run the test suite. The repo uses passport in only two places: `passport.initialize()` and `passport.use('jwt', jwtStrategy)` in `src/app.js`, and `passport.authenticate('jwt', { session: false }, callback)` in `src/middlewares/auth.js`. The `pac\u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-passport-0.4.0-0.7.0",
+        "attempts": 1,
+        "durationMs": 11597,
+        "costUsd": 0.048693,
+        "summary": "No change is needed, so I changed nothing. I did not run the test suite. The repo uses passport in only two places: `passport.initialize()` and `passport.use('jwt', jwtStrategy)` in `src/app.js`, and `passport.authenticate('jwt', { session: false }, callback)` in `src/middlewares/auth.js`. The `pac\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "swagger-jsdoc",
+      "from": "6.0.8",
+      "to": "6.3.0",
+      "bump": "minor",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/11",
+      "branch": "nightshift/swagger-jsdoc-6.3.0",
+      "needsYou": false,
+      "fixedByTirion": true,
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-swagger-jsdoc-6.0.8-6.3.0",
+        "attempts": 1,
+        "durationMs": 32048,
+        "costUsd": 0.077045,
+        "summary": "The tests pass again: all 7 suites and 113 tests, and ESLint is clean on the changed file. **Cause:** swagger-jsdoc 6.3.0 pulls in a newer `glob` that imports `node:url`. The repo's Jest 26 can't resolve `node:`-prefixed modules. `docs.route.js` required swagger-jsdoc as soon as the app loaded, so \u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 81.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "validator",
+      "from": "13.0.0",
+      "to": "13.15.35",
+      "bump": "minor",
+      "status": "failed",
+      "reason": "Could not commit the upgrade of validator.",
+      "needsYou": true,
+      "fixedByTirion": true,
+      "review": {
+        "outcome": "changed",
+        "note": "I changed nothing. The upgrade doesn't affect anything this repo relies on. - **How validator is used:** the only use is `validator.isEmail(value)` with default options, in the email validator in `src/models/user.model.js`. `package.json` pins `validator` to 13.15.35. - **Release notes:** `node_mod\u2026"
+      },
+      "decision": "Nightshift could not finish this package. Read the reason and retry by hand.",
+      "rolledBack": true,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-validator-13.0.0-13.15.35",
+        "attempts": 1,
+        "durationMs": 39141,
+        "costUsd": 0.065155,
+        "summary": "I changed nothing. The upgrade doesn't affect anything this repo relies on. - **How validator is used:** the only use is `validator.isEmail(value)` with default options, in the email validator in `src/models/user.model.js`. `package.json` pins `validator` to 13.15.35. - **Release notes:** `node_mod\u2026",
+        "testsTouched": []
+      }
+    },
+    {
+      "pkg": "winston",
+      "from": "3.2.1",
+      "to": "3.19.0",
+      "bump": "minor",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/12",
+      "branch": "nightshift/winston-3.19.0",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "I changed nothing. The 3.2.1 \u2192 3.19.0 upgrade doesn't alter any behaviour this repo relies on. `node_modules/winston` ships no changelog, only the README, `lib`, `dist` and `index.d.ts`. I read `lib/winston/logger.js` directly instead. The repo uses winston only in `src/config/logger.js`. It builds\u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-winston-3.2.1-3.19.0",
+        "attempts": 1,
+        "durationMs": 20286,
+        "costUsd": 0.061723,
+        "summary": "I changed nothing. The 3.2.1 \u2192 3.19.0 upgrade doesn't alter any behaviour this repo relies on. `node_modules/winston` ships no changelog, only the README, `lib`, `dist` and `index.d.ts`. I read `lib/winston/logger.js` directly instead. The repo uses winston only in `src/config/logger.js`. It builds\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "bcryptjs",
+      "from": "2.4.3",
+      "to": "3.0.3",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/13",
+      "branch": "nightshift/bcryptjs-3.0.3",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "No change needed, and I changed nothing. The repo uses bcryptjs in only three ways, all in `src/models/user.model.js`: - `bcrypt.hash(password, 8)` runs in the pre-save hook. - `bcrypt.compare(password, user.password)` runs in `isPasswordMatch`. - The test fixtures also use `genSaltSync` and `hashS\u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-bcryptjs-2.4.3-3.0.3",
+        "attempts": 1,
+        "durationMs": 22138,
+        "costUsd": 0.051195,
+        "summary": "No change needed, and I changed nothing. The repo uses bcryptjs in only three ways, all in `src/models/user.model.js`: - `bcrypt.hash(password, 8)` runs in the pre-save hook. - `bcrypt.compare(password, user.password)` runs in `isPasswordMatch`. - The test fixtures also use `genSaltSync` and `hashS\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "cross-env",
+      "from": "7.0.0",
+      "to": "10.1.0",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/14",
+      "branch": "nightshift/cross-env-10.1.0",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "I changed nothing, because the upgrade doesn't affect how this repo uses cross-env. The only use is the `dev` script in `package.json`: `cross-env NODE_ENV=development nodemon src/index.js`. That is plain CLI use, with a single env assignment followed by a command. cross-env 10 is ESM-only and requ\u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-cross-env-7.0.0-10.1.0",
+        "attempts": 1,
+        "durationMs": 14163,
+        "costUsd": 0.045857,
+        "summary": "I changed nothing, because the upgrade doesn't affect how this repo uses cross-env. The only use is the `dev` script in `package.json`: `cross-env NODE_ENV=development nodemon src/index.js`. That is plain CLI use, with a single env assignment followed by a command. cross-env 10 is ESM-only and requ\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "dotenv",
+      "from": "10.0.0",
+      "to": "18.0.10",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/15",
+      "branch": "nightshift/dotenv-18.0.10",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "The earlier failures came from running the test suites in parallel, not from dotenv. `npx jest --runInBand` passes all 113 tests in 7 suites. `user.test.js` also passes when run alone. The integration suites share one Mongo database and clear it between tests. Running them in parallel made them int\u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-dotenv-10.0.0-18.0.10",
+        "attempts": 1,
+        "durationMs": 52578,
+        "costUsd": 0.084145,
+        "summary": "The earlier failures came from running the test suites in parallel, not from dotenv. `npx jest --runInBand` passes all 113 tests in 7 suites. `user.test.js` also passes when run alone. The integration suites share one Mongo database and clear it between tests. Running them in parallel made them int\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "eslint",
+      "from": "7.0.0",
+      "to": "10.17.0",
+      "bump": "major",
+      "status": "failed",
+      "reason": "Installing eslint@10.17.0 failed: dev eslint-config-airbnb-base@\"^14.0.0\" from the root project\nnpm error\nnpm error Fix the upstream dependency conflict, or retry\nnpm error this command with --force or --legacy-peer-deps\nnpm error to accept an incorrect (and potentially broken) dependency resolution.\nnpm error\nnpm error\nnpm error For a full report see:\nnpm error <npm-logs>/2026-12-18T17_31_39_532Z-eresolve-report.txt\nnpm error A complete log of this run can be found in: <npm-logs>/2026-12-18T17_31_39_532Z-debug-0.log",
+      "needsYou": true,
+      "fixedByTirion": false,
+      "decision": "Nightshift could not finish this package. Read the reason and retry by hand.",
+      "rolledBack": false
+    },
+    {
+      "pkg": "eslint-config-airbnb-base",
+      "from": "14.0.0",
+      "to": "15.0.0",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/16",
+      "branch": "nightshift/eslint-config-airbnb-base-15.0.0",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "No change is needed. I made no edits and did not touch the tests. The repo uses `eslint-config-airbnb-base` only through `\"extends\": [\"airbnb-base\", ...]` in `.eslintrc.json`. The 14.0.0 \u2192 15.0.0 changelog lists these changes: - **Breaking:** it drops ESLint below 7, adds ESLint 8 and adds `exports\u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-eslint-config-airbnb-base-14.0.0-15.0.0",
+        "attempts": 1,
+        "durationMs": 12020,
+        "costUsd": 0.04426,
+        "summary": "No change is needed. I made no edits and did not touch the tests. The repo uses `eslint-config-airbnb-base` only through `\"extends\": [\"airbnb-base\", ...]` in `.eslintrc.json`. The 14.0.0 \u2192 15.0.0 changelog lists these changes: - **Breaking:** it drops ESLint below 7, adds ESLint 8 and adds `exports\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "eslint-config-prettier",
+      "from": "8.1.0",
+      "to": "10.2.0",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/17",
+      "branch": "nightshift/eslint-config-prettier-10.2.0",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "No change is needed. I changed no files. This repo only uses eslint-config-prettier indirectly. `.eslintrc.json` extends `plugin:prettier/recommended`, which pulls it in. The config has no direct `prettier` extend and no per-rule overrides of the rules the package turns off. The 10.x changelog (10.\u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-eslint-config-prettier-8.1.0-10.2.0",
+        "attempts": 1,
+        "durationMs": 17437,
+        "costUsd": 0.056909,
+        "summary": "No change is needed. I changed no files. This repo only uses eslint-config-prettier indirectly. `.eslintrc.json` extends `plugin:prettier/recommended`, which pulls it in. The config has no direct `prettier` extend and no per-rule overrides of the rules the package turns off. The 10.x changelog (10.\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "eslint-plugin-jest",
+      "from": "24.0.1",
+      "to": "29.18.2",
+      "bump": "major",
+      "status": "failed",
+      "reason": "Installing eslint-plugin-jest@29.18.2 failed: rror   dev eslint-plugin-jest@\"29.18.2\" from the root project\nnpm error\nnpm error Fix the upstream dependency conflict, or retry\nnpm error this command with --force or --legacy-peer-deps\nnpm error to accept an incorrect (and potentially broken) dependency resolution.\nnpm error\nnpm error\nnpm error For a full report see:\nnpm error <npm-logs>/2026-12-18T17_34_42_475Z-eresolve-report.txt\nnpm error A complete log of this run can be found in: <npm-logs>/2026-12-18T17_34_42_475Z-debug-0.log",
+      "needsYou": true,
+      "fixedByTirion": false,
+      "decision": "Nightshift could not finish this package. Read the reason and retry by hand.",
+      "rolledBack": false
+    },
+    {
+      "pkg": "eslint-plugin-prettier",
+      "from": "3.1.1",
+      "to": "5.5.7",
+      "bump": "major",
+      "status": "failed",
+      "reason": "Installing eslint-plugin-prettier@5.5.7 failed: or   dev eslint-plugin-prettier@\"5.5.7\" from the root project\nnpm error\nnpm error Fix the upstream dependency conflict, or retry\nnpm error this command with --force or --legacy-peer-deps\nnpm error to accept an incorrect (and potentially broken) dependency resolution.\nnpm error\nnpm error\nnpm error For a full report see:\nnpm error <npm-logs>/2026-12-18T17_34_46_569Z-eresolve-report.txt\nnpm error A complete log of this run can be found in: <npm-logs>/2026-12-18T17_34_46_569Z-debug-0.log",
+      "needsYou": true,
+      "fixedByTirion": false,
+      "decision": "Nightshift could not finish this package. Read the reason and retry by hand.",
+      "rolledBack": false
+    },
+    {
+      "pkg": "eslint-plugin-security",
+      "from": "1.4.0",
+      "to": "4.2.1",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "eslint-plugin-security 1.4.0 -> 4.2.1 breaks the lint. After removing the unused eslint-plugin-security. einstalling by running the following:\n\n    npm install eslint-plugin-security@latest --save-dev\n\nThe plugin \"eslint-plugin-security\" was referenced from the config file in \".eslintrc.json\".\n\nIf you still can't figure out the problem, please stop by https://eslint.org/chat/help to chat with the team.",
+      "needsYou": true,
+      "fixedByTirion": true,
+      "decision": "Tirion could not repair the break. Fix it by hand or hold this version back.",
+      "rolledBack": true,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-eslint-plugin-security-1.4.0-4.2.1",
+        "attempts": 1,
+        "durationMs": 14189,
+        "costUsd": 0.04836,
+        "summary": "`npm run lint` now passes. I changed `.eslintrc.json` to extend `plugin:security/recommended-legacy` instead of `plugin:security/recommended`. In v4, `recommended` is a flat-config object with a top-level `name` property. ESLint 7's eslintrc loader rejects that property, which caused the error. The\u2026",
+        "testsTouched": []
       }
     },
     {
       "pkg": "express",
-      "from": "4.18.2",
+      "from": "4.17.1",
       "to": "5.3.0",
       "bump": "major",
-      "status": "skipped",
-      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/10",
-      "needsYou": false,
-      "rolledBack": false
-    },
-    {
-      "pkg": "glob",
-      "from": "8.1.0",
-      "to": "15.0.8",
-      "bump": "major",
-      "status": "skipped",
-      "reason": "Tirion examined the failure and made no changes: I haven't changed anything this time. The two failing tests can't be fixed from `src/`, and your instructions say to stop and explain in that case.\n\n- **Mock:** `test/fixtures.test.js` mocks `glob` as `jest.fn((...args) => actual(...args))`. That needs the `glob` module itself to be callable. In glob 15 the module is a plain object whose exports include `glob`, `globSync` and `Glob`, so `actual(...)` throws `actual is not a function` whatever `src/fixtures.js` does. The mock replaces the whole module, so the test is also bound to `require('glob')` returning a function.\n- **Callback test:** \"uses glob callback API\" asserts that the last argument to `glob` is a callback. glob 15 removed callback support and returns a promise, so this test is obsolete. It is asserting behaviour the upgrade legitimately changed.\n\nThe source change would be small:\n\n- **Import:** use `const { glob } = require('glob')`.\n- **`loadFixtures`:** make it `async` and `await glob('*.json', { cwd: dir, absolute: true",
-      "needsYou": true,
-      "decision": "Tirion found nothing to change. Read its explanation and decide whether to upgrade by hand or skip this version.",
-      "firstFailure": "TypeError: actual is not a function",
-      "rolledBack": true,
-      "tirion": {
-        "sessionId": "ns-night-2026-12-18-glob-8.1.0-15.0.8",
-        "attempts": 2,
-        "durationMs": 122149,
-        "costUsd": 0.107726,
-        "summary": "I haven't changed anything this time. The two failing tests can't be fixed from `src/`, and your instructions say to stop and explain in that case. - **Mock:** `test/fixtures.test.js` mocks `glob` as `jest.fn((...args) => actual(...args))`. That needs the `glob` module itself to be callable. In glo…",
-        "testsTouched": []
-      }
-    },
-    {
-      "pkg": "jest",
-      "from": "29.3.1",
-      "to": "30.5.2",
-      "bump": "major",
-      "status": "skipped",
-      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/11",
-      "needsYou": false,
-      "rolledBack": false
-    },
-    {
-      "pkg": "supertest",
-      "from": "6.3.3",
-      "to": "7.3.2",
-      "bump": "major",
-      "status": "skipped",
-      "reason": "PR already open: https://github.com/sans-creator/orders-api/pull/12",
-      "needsYou": false,
-      "rolledBack": false
-    },
-    {
-      "pkg": "uuid",
-      "from": "8.3.2",
-      "to": "14.0.3",
-      "bump": "major",
       "status": "pr_opened",
-      "prUrl": "https://github.com/sans-creator/orders-api/pull/16",
-      "branch": "nightshift/uuid-14.0.3",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/18",
+      "branch": "nightshift/express-5.3.0",
       "needsYou": false,
-      "firstFailure": "SyntaxError: Unexpected token 'export'",
+      "fixedByTirion": true,
       "rolledBack": false,
       "tirion": {
-        "sessionId": "ns-night-2026-12-18-uuid-8.3.2-14.0.3",
-        "attempts": 2,
-        "durationMs": 150079,
-        "costUsd": 0.171748,
-        "summary": "All 7 suites (20 tests) pass and lint is clean. I didn't modify any tests, and `src/` is unchanged. **Cause:** uuid 14 is ESM-only, and Jest's CommonJS runtime can't parse it. `test/ids.test.js` also `require`s `uuid` directly, so the fix couldn't be in `src/`. **Change:** - **`jest-uuid-shim.js` (…",
+        "sessionId": "ns-night-2026-12-18-7eade0be-express-4.17.1-5.3.0",
+        "attempts": 1,
+        "durationMs": 98473,
+        "costUsd": 0.184625,
+        "summary": "All 7 suites (113 tests) now pass with Express 5.3.0, and eslint is clean on the files I touched. I didn't change any tests or dependencies. `package.json` and `package-lock.json` show as modified, but those are the express bump you made. - **`node:` imports (`jest.config.js`, new `jest-node-shims/\u2026",
         "testsTouched": []
       },
       "sonar": {
         "verdict": "accepted",
-        "diffs": [],
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 81.9,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "express-rate-limit",
+      "from": "5.0.0",
+      "to": "8.7.6",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/19",
+      "branch": "nightshift/express-rate-limit-8.7.6",
+      "needsYou": false,
+      "fixedByTirion": true,
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-express-rate-limit-5.0.0-8.7.6",
+        "attempts": 1,
+        "durationMs": 37796,
+        "costUsd": 0.087577,
+        "summary": "All 7 suites now pass (113 tests), and the deprecation warning is gone. I didn't touch any tests or other dependencies. **Cause:** the repo's Jest is 26.6.3, which can't resolve the `node:` prefix (`require(\"node:util\")`) that express-rate-limit 8 uses. **Changes:** - **`jest.config.js`:** I added \u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "faker",
+      "from": "5.1.0",
+      "to": "6.6.6",
+      "bump": "major",
+      "status": "failed",
+      "reason": "Could not commit the upgrade of faker.",
+      "needsYou": true,
+      "fixedByTirion": true,
+      "decision": "Nightshift could not finish this package. Read the reason and retry by hand.",
+      "firstFailure": "> create-nodejs-express-app@1.7.0 lint",
+      "rolledBack": true,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-faker-5.1.0-6.6.6",
+        "attempts": 1,
+        "durationMs": 44855,
+        "costUsd": 0.092843,
+        "summary": "I restored `faker` to `^5.1.0` in `package.json` and `package-lock.json`, with the lockfile entry back at 5.5.3. The 5.5.3 install is in `node_modules` too. `npm run lint` now exits 0, and the 25 unit tests pass. I didn't run the integration tests (`auth.test.js`, `user.test.js`). They likely need \u2026",
+        "testsTouched": []
+      }
+    },
+    {
+      "pkg": "helmet",
+      "from": "4.1.0",
+      "to": "9.0.0",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/20",
+      "branch": "nightshift/helmet-9.0.0",
+      "needsYou": false,
+      "fixedByTirion": true,
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-helmet-4.1.0-9.0.0",
+        "attempts": 1,
+        "durationMs": 23286,
+        "costUsd": 0.067217,
+        "summary": "The tests pass again: all 7 suites and 113 tests, including the 3 integration suites that failed before. **Cause:** helmet 9 requires `node:util/types`. Jest 26 can't resolve the `node:` prefix or the `util/types` subpath. **Fix:** I changed the Jest config only. No tests or dependencies were touch\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "http-status",
+      "from": "1.4.0",
+      "to": "2.1.0",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/21",
+      "branch": "nightshift/http-status-2.1.0",
+      "needsYou": false,
+      "fixedByTirion": true,
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-http-status-1.4.0-2.1.0",
+        "attempts": 1,
+        "durationMs": 33963,
+        "costUsd": 0.103152,
+        "summary": "The tests pass again: all 113 across 7 suites, with no test files touched. The cause is that http-status 2.x is ESM-first. Jest 26 loads the ESM `dist/index.js` and chokes on its `import` statement. Node's own `require` picks the CommonJS build, but that build puts the status map under `.default`, \u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "husky",
+      "from": "7.0.4",
+      "to": "9.1.7",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/22",
+      "branch": "nightshift/husky-9.1.7",
+      "needsYou": false,
+      "fixedByTirion": true,
+      "review": {
+        "outcome": "changed",
+        "note": "I made three small changes for husky 9.1.7. They're untested: I didn't run `npm run prepare` or make a trial commit. **What husky 9 changes:** - `husky install` still works but prints a deprecation notice. - Hook files that source `_/husky.sh` print a \"DEPRECATED \u2026 WILL FAIL in v10.0.0\" warning, be\u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-husky-7.0.4-9.1.7",
+        "attempts": 1,
+        "durationMs": 21829,
+        "costUsd": 0.063284,
+        "summary": "I made three small changes for husky 9.1.7. They're untested: I didn't run `npm run prepare` or make a trial commit. **What husky 9 changes:** - `husky install` still works but prints a deprecation notice. - Hook files that source `_/husky.sh` print a \"DEPRECATED \u2026 WILL FAIL in v10.0.0\" warning, be\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "jest",
+      "from": "26.0.1",
+      "to": "30.5.2",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/23",
+      "branch": "nightshift/jest-30.5.2",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "No source change was needed, and I didn't modify any tests. - **Test run:** `yarn test` passes on Jest 30.5.2 under Node 22 (113 of 113 tests, 7 of 7 suites). - **Matcher aliases:** Jest 30 removed aliases such as `toBeCalled`, `toThrowError` and `lastCalledWith`. A grep of `tests/` found no use of\u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-jest-26.0.1-30.5.2",
+        "attempts": 1,
+        "durationMs": 21055,
+        "costUsd": 0.052139,
+        "summary": "No source change was needed, and I didn't modify any tests. - **Test run:** `yarn test` passes on Jest 30.5.2 under Node 22 (113 of 113 tests, 7 of 7 suites). - **Matcher aliases:** Jest 30 removed aliases such as `toBeCalled`, `toThrowError` and `lastCalledWith`. A grep of `tests/` found no use of\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "joi",
+      "from": "17.3.0",
+      "to": "18.3.2",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/24",
+      "branch": "nightshift/joi-18.3.2",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "I changed nothing. The joi 17.3.0 \u2192 18.3.2 upgrade needs no source change. The repo uses only basic joi features: - **Schemas:** `Joi.object().keys()`, `string`, `number().integer()`, `.valid()`, `.required()`, `.default()`, `.email()` and `.custom()`. - **Validation:** `Joi.compile(...).prefs({err\u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-joi-17.3.0-18.3.2",
+        "attempts": 1,
+        "durationMs": 37081,
+        "costUsd": 0.074941,
+        "summary": "I changed nothing. The joi 17.3.0 \u2192 18.3.2 upgrade needs no source change. The repo uses only basic joi features: - **Schemas:** `Joi.object().keys()`, `string`, `number().integer()`, `.valid()`, `.required()`, `.default()`, `.email()` and `.custom()`. - **Validation:** `Joi.compile(...).prefs({err\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "jsonwebtoken",
+      "from": "8.5.1",
+      "to": "9.0.3",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/25",
+      "branch": "nightshift/jsonwebtoken-9.0.3",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "I made no changes. The jsonwebtoken 8.5.1 \u2192 9.0.3 upgrade doesn't affect how this repo uses the library. I didn't run the test suite. `node_modules/jsonwebtoken` has no CHANGELOG or HISTORY file, so I checked the 9.x breaking changes against the installed `sign.js` instead. The v9 changes are: - It\u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-jsonwebtoken-8.5.1-9.0.3",
+        "attempts": 1,
+        "durationMs": 21515,
+        "costUsd": 0.071847,
+        "summary": "I made no changes. The jsonwebtoken 8.5.1 \u2192 9.0.3 upgrade doesn't affect how this repo uses the library. I didn't run the test suite. `node_modules/jsonwebtoken` has no CHANGELOG or HISTORY file, so I checked the 9.x breaking changes against the installed `sign.js` instead. The v9 changes are: - It\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "lint-staged",
+      "from": "11.0.0",
+      "to": "17.7.0",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/26",
+      "branch": "nightshift/lint-staged-17.7.0",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "No change needed. I made no edits and didn't touch the tests. **How the repo uses lint-staged:** `.lintstagedrc.json` has one rule, `{\"*.js\": \"eslint\"}`. The husky pre-commit hook runs `npx lint-staged`. Nothing imports lint-staged through its API, and no CLI flags are in use. **Why the upgrade is \u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-lint-staged-11.0.0-17.7.0",
+        "attempts": 1,
+        "durationMs": 18520,
+        "costUsd": 0.050335,
+        "summary": "No change needed. I made no edits and didn't touch the tests. **How the repo uses lint-staged:** `.lintstagedrc.json` has one rule, `{\"*.js\": \"eslint\"}`. The husky pre-commit hook runs `npx lint-staged`. Nothing imports lint-staged through its API, and no CLI flags are in use. **Why the upgrade is \u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "mongoose",
+      "from": "5.7.7",
+      "to": "9.13.6",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "mongoose 5.7.7 -> 9.13.6 breaks the tests. Tirion could not fix it (unknown): unrecognised Tirion failure (exit_classification=incomplete, exit_code=1)",
+      "needsYou": true,
+      "fixedByTirion": true,
+      "decision": "Tirion could not repair the break. Fix it by hand or hold this version back.",
+      "firstFailure": "MongooseError: Caught error after test environment was torn down",
+      "rolledBack": true,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-mongoose-5.7.7-9.13.6",
+        "attempts": 2,
+        "durationMs": 16996,
+        "costUsd": 0.092011,
+        "summary": "I fixed the connection-options failure, but the `ObjectId` failure is still there and I didn't touch it. I haven't re-run the tests. **Fixed:** in `src/config/config.js` I set `mongoose.options` to `{}`. The old `useCreateIndex`, `useNewUrlParser` and `useUnifiedTopology` flags are rejected by the \u2026",
+        "testsTouched": []
+      }
+    },
+    {
+      "pkg": "nodemailer",
+      "from": "6.3.1",
+      "to": "10.6.7",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "Tirion examined the failure and made no changes: I fixed both lint errors in `jest.setup.js`, and `npm run lint` now passes. I didn't run the test suite.\n\n- **`global-require`:** I moved `require('crypto')` to the top of the file as `const { webcrypto } = require('crypto');`.\n- **`new-cap`:** I renamed the proxy's `apply` parameter from `target` to `Target`.\n\nNo tests or dependencies were changed.",
+      "needsYou": true,
+      "fixedByTirion": true,
+      "decision": "Tirion found nothing to change. Read its explanation and decide whether to upgrade by hand or skip this version.",
+      "firstFailure": "> create-nodejs-express-app@1.7.0 lint",
+      "rolledBack": true,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-nodemailer-6.3.1-10.6.7",
+        "attempts": 1,
+        "durationMs": 12846,
+        "costUsd": 0.047124,
+        "summary": "I fixed both lint errors in `jest.setup.js`, and `npm run lint` now passes. I didn't run the test suite. - **`global-require`:** I moved `require('crypto')` to the top of the file as `const { webcrypto } = require('crypto');`. - **`new-cap`:** I renamed the proxy's `apply` parameter from `target` t\u2026",
+        "testsTouched": []
+      }
+    },
+    {
+      "pkg": "nodemon",
+      "from": "2.0.0",
+      "to": "3.1.14",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/27",
+      "branch": "nightshift/nodemon-3.1.14",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "I changed nothing. The nodemon upgrade from 2.0.0 to 3.1.14 needs no source change. The repo uses nodemon in one place: the `dev` script in `package.json` runs `cross-env NODE_ENV=development nodemon src/index.js`. It is pinned at `3.1.14` in devDependencies. I found no `nodemon.json`, no `nodemonC\u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-nodemon-2.0.0-3.1.14",
+        "attempts": 1,
+        "durationMs": 11640,
+        "costUsd": 0.044678,
+        "summary": "I changed nothing. The nodemon upgrade from 2.0.0 to 3.1.14 needs no source change. The repo uses nodemon in one place: the `dev` script in `package.json` runs `cross-env NODE_ENV=development nodemon src/index.js`. It is pinned at `3.1.14` in devDependencies. I found no `nodemon.json`, no `nodemonC\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "pm2",
+      "from": "5.1.0",
+      "to": "7.1.4",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/28",
+      "branch": "nightshift/pm2-7.1.4",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "No change needed, so I changed nothing. The repo uses pm2 in one place. `npm start` runs `pm2 start ecosystem.config.json --no-daemon`, and there is no programmatic use of the pm2 API. The config defines one fork-mode app with `instances: 1`, `autorestart`, `watch: false` and `time: true`. It sets \u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-pm2-5.1.0-7.1.4",
+        "attempts": 1,
+        "durationMs": 16479,
+        "costUsd": 0.066817,
+        "summary": "No change needed, so I changed nothing. The repo uses pm2 in one place. `npm start` runs `pm2 start ecosystem.config.json --no-daemon`, and there is no programmatic use of the pm2 API. The config defines one fork-mode app with `instances: 1`, `autorestart`, `watch: false` and `time: true`. It sets \u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "prettier",
+      "from": "2.0.5",
+      "to": "3.10.3",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/29",
+      "branch": "nightshift/prettier-3.10.3",
+      "needsYou": false,
+      "fixedByTirion": true,
+      "firstFailure": "ESLint: 7.30.0",
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-prettier-2.0.5-3.10.3",
+        "attempts": 1,
+        "durationMs": 18447,
+        "costUsd": 0.068776,
+        "summary": "`npm run lint` now passes. I didn't run `npm test`. **Cause:** `eslint-plugin-prettier@3.4.0` calls `prettier.resolveConfig.sync`, which Prettier 3 removed. I can't upgrade the plugin under your constraints. **Fix:** in `.eslintrc.json` I stopped loading the plugin. - I replaced `plugin:prettier/re\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "supertest",
+      "from": "6.0.1",
+      "to": "7.3.2",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/30",
+      "branch": "nightshift/supertest-7.3.2",
+      "needsYou": false,
+      "fixedByTirion": true,
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-supertest-6.0.1-7.3.2",
+        "attempts": 2,
+        "durationMs": 75496,
+        "costUsd": 0.324079,
+        "summary": "Lint and tests both pass now. Lint is clean, and all 7 suites (113 tests) pass. The lint error came from `jest.node-prefix-transformer.js` requiring `babel-jest`, which isn't a direct dependency. I rewrote the transformer so it no longer imports it. It now only strips the `node:` prefix from `requi\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
+        "feedbackIssues": []
+      }
+    },
+    {
+      "pkg": "swagger-ui-express",
+      "from": "4.1.6",
+      "to": "5.0.1",
+      "bump": "major",
+      "status": "pr_opened",
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/31",
+      "branch": "nightshift/swagger-ui-express-5.0.1",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "review": {
+        "outcome": "no-change",
+        "note": "I changed nothing. The 4.1.6 \u2192 5.0.1 upgrade doesn't affect how this repo uses the package. `node_modules/swagger-ui-express` has no changelog or history file, only the README, which doesn't list breaking changes. From `package.json`, the main change in 5.x is that it now depends on `swagger-ui-dis\u2026"
+      },
+      "rolledBack": false,
+      "tirion": {
+        "sessionId": "ns-night-2026-12-18-7eade0be-swagger-ui-express-4.1.6-5.0.1",
+        "attempts": 1,
+        "durationMs": 14137,
+        "costUsd": 0.053212,
+        "summary": "I changed nothing. The 4.1.6 \u2192 5.0.1 upgrade doesn't affect how this repo uses the package. `node_modules/swagger-ui-express` has no changelog or history file, only the README, which doesn't list breaking changes. From `package.json`, the main change in 5.x is that it now depends on `swagger-ui-dis\u2026",
+        "testsTouched": []
+      },
+      "sonar": {
+        "verdict": "accepted",
+        "diffs": [
+          {
+            "metric": "bugs",
+            "baseline": 2,
+            "candidate": 2,
+            "regressed": false
+          },
+          {
+            "metric": "vulnerabilities",
+            "baseline": 6,
+            "candidate": 6,
+            "regressed": false
+          },
+          {
+            "metric": "security_hotspots",
+            "baseline": 0,
+            "candidate": 0,
+            "regressed": false
+          },
+          {
+            "metric": "code_smells",
+            "baseline": 4,
+            "candidate": 4,
+            "regressed": false
+          },
+          {
+            "metric": "reliability_rating",
+            "baseline": 3,
+            "candidate": 3,
+            "regressed": false
+          },
+          {
+            "metric": "security_rating",
+            "baseline": 5,
+            "candidate": 5,
+            "regressed": false
+          },
+          {
+            "metric": "sqale_rating",
+            "baseline": 1,
+            "candidate": 1,
+            "regressed": false
+          },
+          {
+            "metric": "coverage",
+            "baseline": 82.7,
+            "candidate": 82.7,
+            "regressed": false
+          }
+        ],
         "feedbackIssues": []
       }
     }
   ],
   "timeline": [
     {
-      "ts": "2026-12-18T10:34:46.254Z",
+      "ts": "2026-12-18T17:07:36.913Z",
       "lane": "system",
       "type": "job_started",
       "label": "Night started"
     },
     {
-      "ts": "2026-12-18T10:34:47.521Z",
+      "ts": "2026-12-18T17:08:03.518Z",
       "lane": "scout",
       "type": "queue_built",
-      "label": "Queue built: 14 outdated, 0 unclassified, 14 queued, 0 over the cap"
+      "label": "Queue built: 39 outdated, 0 unclassified, 39 queued, 0 over the cap"
     },
     {
-      "ts": "2026-12-18T10:34:47.812Z",
+      "ts": "2026-12-18T17:08:03.528Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "cross-env",
+      "label": "Warning: installed 7.0.3 but package.json pins 7.0.0; using 7.0.0"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.534Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "eslint",
+      "label": "Warning: installed 7.30.0 but package.json pins 7.0.0; using 7.0.0"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.536Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "eslint-config-airbnb-base",
+      "label": "Warning: installed 14.2.1 but package.json pins 14.0.0; using 14.0.0"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.538Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "eslint-config-prettier",
+      "label": "Warning: installed 8.3.0 but package.json pins 8.1.0; using 8.1.0"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.541Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "eslint-plugin-import",
+      "label": "Warning: installed 2.23.4 but package.json pins 2.18.2; using 2.18.2"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.544Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "eslint-plugin-jest",
+      "label": "Warning: installed 24.3.6 but package.json pins 24.0.1; using 24.0.1"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.546Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "eslint-plugin-prettier",
+      "label": "Warning: installed 3.4.0 but package.json pins 3.1.1; using 3.1.1"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.548Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "express-mongo-sanitize",
+      "label": "Warning: installed 2.1.0 but package.json pins 2.0.0; using 2.0.0"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.550Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "express-rate-limit",
+      "label": "Warning: installed 5.3.0 but package.json pins 5.0.0; using 5.0.0"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.552Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "faker",
+      "label": "Warning: installed 5.5.3 but package.json pins 5.1.0; using 5.1.0"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.555Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "helmet",
+      "label": "Warning: installed 4.6.0 but package.json pins 4.1.0; using 4.1.0"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.557Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "http-status",
+      "label": "Warning: installed 1.5.0 but package.json pins 1.4.0; using 1.4.0"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.558Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "jest",
+      "label": "Warning: installed 26.6.3 but package.json pins 26.0.1; using 26.0.1"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.559Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "joi",
+      "label": "Warning: installed 17.4.0 but package.json pins 17.3.0; using 17.3.0"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.560Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "moment",
+      "label": "Warning: installed 2.29.1 but package.json pins 2.24.0; using 2.24.0"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.561Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "mongoose",
+      "label": "Warning: installed 5.13.20 but package.json pins 5.7.7; using 5.7.7"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.562Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "morgan",
+      "label": "Warning: installed 1.10.0 but package.json pins 1.9.1; using 1.9.1"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.564Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "node-mocks-http",
+      "label": "Warning: installed 1.10.1 but package.json pins 1.8.0; using 1.8.0"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.566Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "nodemailer",
+      "label": "Warning: installed 6.6.2 but package.json pins 6.3.1; using 6.3.1"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.567Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "nodemon",
+      "label": "Warning: installed 2.0.9 but package.json pins 2.0.0; using 2.0.0"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.569Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "passport",
+      "label": "Warning: installed 0.4.1 but package.json pins 0.4.0; using 0.4.0"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.570Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "prettier",
+      "label": "Warning: installed 2.3.2 but package.json pins 2.0.5; using 2.0.5"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.573Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "supertest",
+      "label": "Warning: installed 6.1.3 but package.json pins 6.0.1; using 6.0.1"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.574Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "swagger-jsdoc",
+      "label": "Warning: installed 6.1.0 but package.json pins 6.0.8; using 6.0.8"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.576Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "validator",
+      "label": "Warning: installed 13.6.0 but package.json pins 13.0.0; using 13.0.0"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.577Z",
+      "lane": "scout",
+      "type": "warning",
+      "pkg": "winston",
+      "label": "Warning: installed 3.3.3 but package.json pins 3.2.1; using 3.2.1"
+    },
+    {
+      "ts": "2026-12-18T17:08:03.871Z",
       "lane": "upgrader",
       "type": "item_started",
       "pkg": "cors",
       "label": "Started cors 2.8.5 -> 2.8.6"
     },
     {
-      "ts": "2026-12-18T10:34:48.716Z",
+      "ts": "2026-12-18T17:08:04.771Z",
       "lane": "reporter",
       "type": "item_skipped",
       "pkg": "cors",
-      "label": "Skipped cors: PR already open: https://github.com/sans-creator/orders-api/pull/1"
+      "label": "Skipped cors: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/1"
     },
     {
-      "ts": "2026-12-18T10:34:48.817Z",
+      "ts": "2026-12-18T17:08:04.919Z",
       "lane": "upgrader",
       "type": "item_started",
-      "pkg": "dayjs",
-      "label": "Started dayjs 1.11.7 -> 1.11.23"
+      "pkg": "passport-jwt",
+      "label": "Started passport-jwt 4.0.0 -> 4.0.1"
     },
     {
-      "ts": "2026-12-18T10:34:49.625Z",
+      "ts": "2026-12-18T17:08:05.818Z",
       "lane": "reporter",
       "type": "item_skipped",
-      "pkg": "dayjs",
-      "label": "Skipped dayjs: PR already open: https://github.com/sans-creator/orders-api/pull/2"
+      "pkg": "passport-jwt",
+      "label": "Skipped passport-jwt: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/2"
     },
     {
-      "ts": "2026-12-18T10:34:49.699Z",
+      "ts": "2026-12-18T17:08:05.957Z",
       "lane": "upgrader",
       "type": "item_started",
-      "pkg": "lodash",
-      "label": "Started lodash 4.17.20 -> 4.18.1"
+      "pkg": "xss-clean",
+      "label": "Started xss-clean 0.1.1 -> 0.1.4"
     },
     {
-      "ts": "2026-12-18T10:34:50.397Z",
-      "lane": "reporter",
-      "type": "item_skipped",
-      "pkg": "lodash",
-      "label": "Skipped lodash: PR already open: https://github.com/sans-creator/orders-api/pull/3"
-    },
-    {
-      "ts": "2026-12-18T10:34:50.440Z",
-      "lane": "upgrader",
-      "type": "item_started",
-      "pkg": "morgan",
-      "label": "Started morgan 1.10.0 -> 1.12.1"
-    },
-    {
-      "ts": "2026-12-18T10:34:51.181Z",
-      "lane": "reporter",
-      "type": "item_skipped",
-      "pkg": "morgan",
-      "label": "Skipped morgan: PR already open: https://github.com/sans-creator/orders-api/pull/4"
-    },
-    {
-      "ts": "2026-12-18T10:34:51.266Z",
-      "lane": "upgrader",
-      "type": "item_started",
-      "pkg": "axios",
-      "label": "Started axios 0.27.2 -> 1.22.0"
-    },
-    {
-      "ts": "2026-12-18T10:34:51.944Z",
-      "lane": "reporter",
-      "type": "item_skipped",
-      "pkg": "axios",
-      "label": "Skipped axios: PR already open: https://github.com/sans-creator/orders-api/pull/5"
-    },
-    {
-      "ts": "2026-12-18T10:34:52.004Z",
-      "lane": "upgrader",
-      "type": "item_started",
-      "pkg": "chalk",
-      "label": "Started chalk 4.1.2 -> 6.0.1"
-    },
-    {
-      "ts": "2026-12-18T10:34:56.452Z",
+      "ts": "2026-12-18T17:08:16.245Z",
       "lane": "upgrader",
       "type": "installed",
-      "pkg": "chalk",
-      "label": "Installed chalk@6.0.1"
+      "pkg": "xss-clean",
+      "label": "Installed xss-clean@0.1.4"
     },
     {
-      "ts": "2026-12-18T10:34:59.483Z",
-      "lane": "upgrader",
-      "type": "tests_failed",
-      "pkg": "chalk",
-      "label": "Checks failed for chalk"
-    },
-    {
-      "ts": "2026-12-18T10:34:59.541Z",
-      "lane": "upgrader",
-      "type": "tirion_fix_started",
-      "pkg": "chalk",
-      "label": "Tirion started fixing chalk"
-    },
-    {
-      "ts": "2026-12-18T10:34:59.943Z",
-      "lane": "upgrader",
-      "type": "tirion_unavailable",
-      "pkg": "chalk",
-      "label": "Tirion unavailable: unknown: unrecognised Tirion failure (exit_classification=failure, exit_code=1)\n{\"schema_version\":1,\"outcome\":{\"status\":\"failed\"},\"exit_code\":1,\"exit_classification\":\"failure\",\"tools\":{\"calls\":0,\"successes\":0,\"errors\":0,\"denials\":0},\"permissions\":{\"mode\":\"allow-and-record\",\"auto_approved\":0,\"denied\":0},\"usage\":{},\"model_steps\":0,\"sandbox_degraded\":false,\"approval_bypass\":false,\"error\":\"--session-id: session id \\\"ns-night-2026-12-18-chalk-4.1.2-6.0.1\\\" already names session sess_eabcec152ccfd3fd in this workspace; resume it with --resume ns-night-2026-12-18-chalk-4.1.2-6.0.1 or with --session-id ns-night-2026-12-18-chalk-4.1.2-6.0.1 --resume-existing, or launch with a new id\"}\n\n--- stderr ---\nerror: --session-id: session id \"ns-night-2026-12-18-chalk-4.1.2-6.0.1\" already names session sess_eabcec152ccfd3fd in this workspace; resume it with --resume ns-night-2026-12-18-chalk-4.1.2-6.0.1 or with --session-id ns-night-2026-12-18-chalk-4.1.2-6.0.1 --resume-existing, or launch with a new id"
-    },
-    {
-      "ts": "2026-12-18T10:34:59.979Z",
-      "lane": "upgrader",
-      "type": "tirion_fix_started",
-      "pkg": "chalk",
-      "label": "Tirion started fixing chalk"
-    },
-    {
-      "ts": "2026-12-18T10:36:19.545Z",
-      "lane": "upgrader",
-      "type": "tirion_fix_done",
-      "pkg": "chalk",
-      "label": "Tirion finished a fix attempt on chalk"
-    },
-    {
-      "ts": "2026-12-18T10:36:22.495Z",
+      "ts": "2026-12-18T17:08:26.071Z",
       "lane": "upgrader",
       "type": "tests_passed",
-      "pkg": "chalk",
-      "label": "Checks passed for chalk"
+      "pkg": "xss-clean",
+      "label": "Checks passed for xss-clean"
     },
     {
-      "ts": "2026-12-18T10:36:27.453Z",
+      "ts": "2026-12-18T17:08:40.524Z",
       "lane": "upgrader",
-      "type": "tests_passed",
-      "pkg": "chalk",
-      "label": "Checks passed for chalk"
+      "type": "tirion_review_done",
+      "pkg": "xss-clean",
+      "label": "Tirion reviewed xss-clean: no-change"
     },
     {
-      "ts": "2026-12-18T10:37:17.545Z",
+      "ts": "2026-12-18T17:09:36.037Z",
       "lane": "gatekeeper",
       "type": "sonar_passed",
-      "pkg": "chalk",
-      "label": "Sonar accepted chalk"
+      "pkg": "xss-clean",
+      "label": "Sonar accepted xss-clean"
     },
     {
-      "ts": "2026-12-18T10:37:22.437Z",
+      "ts": "2026-12-18T17:09:41.582Z",
       "lane": "gatekeeper",
       "type": "pr_opened",
-      "pkg": "chalk",
-      "label": "Opened PR for chalk: https://github.com/sans-creator/orders-api/pull/14"
+      "pkg": "xss-clean",
+      "label": "Opened PR for xss-clean: https://github.com/sans-creator/node-express-boilerplate/pull/3"
     },
     {
-      "ts": "2026-12-18T10:37:28.017Z",
+      "ts": "2026-12-18T17:09:53.818Z",
       "lane": "upgrader",
       "type": "item_started",
-      "pkg": "commander",
-      "label": "Started commander 9.5.0 -> 15.1.0"
+      "pkg": "compression",
+      "label": "Started compression 1.7.4 -> 1.8.2"
     },
     {
-      "ts": "2026-12-18T10:37:28.887Z",
-      "lane": "reporter",
-      "type": "item_skipped",
-      "pkg": "commander",
-      "label": "Skipped commander: PR already open: https://github.com/sans-creator/orders-api/pull/7"
-    },
-    {
-      "ts": "2026-12-18T10:37:28.955Z",
-      "lane": "upgrader",
-      "type": "item_started",
-      "pkg": "dotenv",
-      "label": "Started dotenv 16.0.3 -> 18.0.10"
-    },
-    {
-      "ts": "2026-12-18T10:37:29.659Z",
-      "lane": "reporter",
-      "type": "item_skipped",
-      "pkg": "dotenv",
-      "label": "Skipped dotenv: PR already open: https://github.com/sans-creator/orders-api/pull/8"
-    },
-    {
-      "ts": "2026-12-18T10:37:29.721Z",
-      "lane": "upgrader",
-      "type": "item_started",
-      "pkg": "eslint",
-      "label": "Started eslint 8.30.0 -> 10.17.0"
-    },
-    {
-      "ts": "2026-12-18T10:37:36.040Z",
+      "ts": "2026-12-18T17:10:01.598Z",
       "lane": "upgrader",
       "type": "installed",
-      "pkg": "eslint",
-      "label": "Installed eslint@10.17.0"
+      "pkg": "compression",
+      "label": "Installed compression@1.8.2"
     },
     {
-      "ts": "2026-12-18T10:37:36.425Z",
-      "lane": "upgrader",
-      "type": "tests_failed",
-      "pkg": "eslint",
-      "label": "Checks failed for eslint"
-    },
-    {
-      "ts": "2026-12-18T10:37:36.465Z",
-      "lane": "upgrader",
-      "type": "tirion_fix_started",
-      "pkg": "eslint",
-      "label": "Tirion started fixing eslint"
-    },
-    {
-      "ts": "2026-12-18T11:03:10.726Z",
-      "lane": "upgrader",
-      "type": "tirion_fix_done",
-      "pkg": "eslint",
-      "label": "Tirion finished a fix attempt on eslint"
-    },
-    {
-      "ts": "2026-12-18T11:03:14.380Z",
+      "ts": "2026-12-18T17:10:11.406Z",
       "lane": "upgrader",
       "type": "tests_passed",
-      "pkg": "eslint",
-      "label": "Checks passed for eslint"
+      "pkg": "compression",
+      "label": "Checks passed for compression"
     },
     {
-      "ts": "2026-12-18T11:03:36.266Z",
+      "ts": "2026-12-18T17:10:27.071Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "compression",
+      "label": "Tirion reviewed compression: no-change"
+    },
+    {
+      "ts": "2026-12-18T17:11:18.727Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "compression",
+      "label": "Sonar accepted compression"
+    },
+    {
+      "ts": "2026-12-18T17:11:23.536Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "compression",
+      "label": "Opened PR for compression: https://github.com/sans-creator/node-express-boilerplate/pull/4"
+    },
+    {
+      "ts": "2026-12-18T17:11:41.453Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "eslint-plugin-import",
+      "label": "Started eslint-plugin-import 2.18.2 -> 2.32.0"
+    },
+    {
+      "ts": "2026-12-18T17:11:51.934Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "eslint-plugin-import",
+      "label": "Installed eslint-plugin-import@2.32.0"
+    },
+    {
+      "ts": "2026-12-18T17:12:01.175Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "eslint-plugin-import",
+      "label": "Checks passed for eslint-plugin-import"
+    },
+    {
+      "ts": "2026-12-18T17:12:19.957Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "eslint-plugin-import",
+      "label": "Tirion reviewed eslint-plugin-import: no-change"
+    },
+    {
+      "ts": "2026-12-18T17:12:36.866Z",
       "lane": "system",
       "type": "heartbeat",
       "label": "Heartbeat"
     },
     {
-      "ts": "2026-12-18T11:04:02.996Z",
+      "ts": "2026-12-18T17:13:09.264Z",
       "lane": "gatekeeper",
       "type": "sonar_passed",
-      "pkg": "eslint",
-      "label": "Sonar accepted eslint"
+      "pkg": "eslint-plugin-import",
+      "label": "Sonar accepted eslint-plugin-import"
     },
     {
-      "ts": "2026-12-18T11:04:07.535Z",
+      "ts": "2026-12-18T17:13:14.854Z",
       "lane": "gatekeeper",
       "type": "pr_opened",
-      "pkg": "eslint",
-      "label": "Opened PR for eslint: https://github.com/sans-creator/orders-api/pull/15"
+      "pkg": "eslint-plugin-import",
+      "label": "Opened PR for eslint-plugin-import: https://github.com/sans-creator/node-express-boilerplate/pull/5"
     },
     {
-      "ts": "2026-12-18T11:04:13.993Z",
+      "ts": "2026-12-18T17:13:28.028Z",
       "lane": "upgrader",
       "type": "item_started",
-      "pkg": "express",
-      "label": "Started express 4.18.2 -> 5.3.0"
+      "pkg": "express-mongo-sanitize",
+      "label": "Started express-mongo-sanitize 2.0.0 -> 2.2.0"
     },
     {
-      "ts": "2026-12-18T11:04:14.766Z",
-      "lane": "reporter",
-      "type": "item_skipped",
-      "pkg": "express",
-      "label": "Skipped express: PR already open: https://github.com/sans-creator/orders-api/pull/10"
-    },
-    {
-      "ts": "2026-12-18T11:04:14.834Z",
-      "lane": "upgrader",
-      "type": "item_started",
-      "pkg": "glob",
-      "label": "Started glob 8.1.0 -> 15.0.8"
-    },
-    {
-      "ts": "2026-12-18T11:04:19.792Z",
+      "ts": "2026-12-18T17:13:35.424Z",
       "lane": "upgrader",
       "type": "installed",
-      "pkg": "glob",
-      "label": "Installed glob@15.0.8"
+      "pkg": "express-mongo-sanitize",
+      "label": "Installed express-mongo-sanitize@2.2.0"
     },
     {
-      "ts": "2026-12-18T11:04:23.550Z",
+      "ts": "2026-12-18T17:13:43.861Z",
       "lane": "upgrader",
-      "type": "tests_failed",
-      "pkg": "glob",
-      "label": "Checks failed for glob"
+      "type": "tests_passed",
+      "pkg": "express-mongo-sanitize",
+      "label": "Checks passed for express-mongo-sanitize"
     },
     {
-      "ts": "2026-12-18T11:04:23.608Z",
+      "ts": "2026-12-18T17:13:53.073Z",
       "lane": "upgrader",
-      "type": "tirion_fix_started",
-      "pkg": "glob",
-      "label": "Tirion started fixing glob"
+      "type": "tirion_review_done",
+      "pkg": "express-mongo-sanitize",
+      "label": "Tirion reviewed express-mongo-sanitize: no-change"
     },
     {
-      "ts": "2026-12-18T11:04:23.949Z",
-      "lane": "upgrader",
-      "type": "tirion_unavailable",
-      "pkg": "glob",
-      "label": "Tirion unavailable: unknown: unrecognised Tirion failure (exit_classification=failure, exit_code=1)\n{\"schema_version\":1,\"outcome\":{\"status\":\"failed\"},\"exit_code\":1,\"exit_classification\":\"failure\",\"tools\":{\"calls\":0,\"successes\":0,\"errors\":0,\"denials\":0},\"permissions\":{\"mode\":\"allow-and-record\",\"auto_approved\":0,\"denied\":0},\"usage\":{},\"model_steps\":0,\"sandbox_degraded\":false,\"approval_bypass\":false,\"error\":\"--session-id: session id \\\"ns-night-2026-12-18-glob-8.1.0-15.0.8\\\" already names session sess_dc624eab299087b4 in this workspace; resume it with --resume ns-night-2026-12-18-glob-8.1.0-15.0.8 or with --session-id ns-night-2026-12-18-glob-8.1.0-15.0.8 --resume-existing, or launch with a new id\"}\n\n--- stderr ---\nerror: --session-id: session id \"ns-night-2026-12-18-glob-8.1.0-15.0.8\" already names session sess_dc624eab299087b4 in this workspace; resume it with --resume ns-night-2026-12-18-glob-8.1.0-15.0.8 or with --session-id ns-night-2026-12-18-glob-8.1.0-15.0.8 --resume-existing, or launch with a new id"
+      "ts": "2026-12-18T17:14:38.426Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "express-mongo-sanitize",
+      "label": "Sonar accepted express-mongo-sanitize"
     },
     {
-      "ts": "2026-12-18T11:04:23.977Z",
-      "lane": "upgrader",
-      "type": "tirion_fix_started",
-      "pkg": "glob",
-      "label": "Tirion started fixing glob"
+      "ts": "2026-12-18T17:14:43.738Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "express-mongo-sanitize",
+      "label": "Opened PR for express-mongo-sanitize: https://github.com/sans-creator/node-express-boilerplate/pull/6"
     },
     {
-      "ts": "2026-12-18T11:06:26.127Z",
-      "lane": "upgrader",
-      "type": "tirion_fix_done",
-      "pkg": "glob",
-      "label": "Tirion finished a fix attempt on glob"
-    },
-    {
-      "ts": "2026-12-18T11:06:27.351Z",
-      "lane": "reporter",
-      "type": "item_skipped",
-      "pkg": "glob",
-      "label": "Skipped glob: Tirion examined the failure and made no changes: I haven't changed anything this time. The two failing tests can't be fixed from `src/`, and your instructions say to stop and explain in that case.\n\n- **Mock:** `test/fixtures.test.js` mocks `glob` as `jest.fn((...args) => actual(...args))`. That needs the `glob` module itself to be callable. In glob 15 the module is a plain object whose exports include `glob`, `globSync` and `Glob`, so `actual(...)` throws `actual is not a function` whatever `src/fixtures.js` does. The mock replaces the whole module, so the test is also bound to `require('glob')` returning a function.\n- **Callback test:** \"uses glob callback API\" asserts that the last argument to `glob` is a callback. glob 15 removed callback support and returns a promise, so this test is obsolete. It is asserting behaviour the upgrade legitimately changed.\n\nThe source change would be small:\n\n- **Import:** use `const { glob } = require('glob')`.\n- **`loadFixtures`:** make it `async` and `await glob('*.json', { cwd: dir, absolute: true"
-    },
-    {
-      "ts": "2026-12-18T11:06:27.451Z",
+      "ts": "2026-12-18T17:14:56.978Z",
       "lane": "upgrader",
       "type": "item_started",
-      "pkg": "jest",
-      "label": "Started jest 29.3.1 -> 30.5.2"
+      "pkg": "moment",
+      "label": "Started moment 2.24.0 -> 2.31.0"
     },
     {
-      "ts": "2026-12-18T11:06:28.673Z",
-      "lane": "reporter",
-      "type": "item_skipped",
-      "pkg": "jest",
-      "label": "Skipped jest: PR already open: https://github.com/sans-creator/orders-api/pull/11"
-    },
-    {
-      "ts": "2026-12-18T11:06:28.774Z",
-      "lane": "upgrader",
-      "type": "item_started",
-      "pkg": "supertest",
-      "label": "Started supertest 6.3.3 -> 7.3.2"
-    },
-    {
-      "ts": "2026-12-18T11:06:29.528Z",
-      "lane": "reporter",
-      "type": "item_skipped",
-      "pkg": "supertest",
-      "label": "Skipped supertest: PR already open: https://github.com/sans-creator/orders-api/pull/12"
-    },
-    {
-      "ts": "2026-12-18T11:06:29.591Z",
-      "lane": "upgrader",
-      "type": "item_started",
-      "pkg": "uuid",
-      "label": "Started uuid 8.3.2 -> 14.0.3"
-    },
-    {
-      "ts": "2026-12-18T11:06:35.245Z",
+      "ts": "2026-12-18T17:15:05.520Z",
       "lane": "upgrader",
       "type": "installed",
-      "pkg": "uuid",
-      "label": "Installed uuid@14.0.3"
+      "pkg": "moment",
+      "label": "Installed moment@2.31.0"
     },
     {
-      "ts": "2026-12-18T11:06:39.285Z",
+      "ts": "2026-12-18T17:15:14.550Z",
       "lane": "upgrader",
-      "type": "tests_failed",
-      "pkg": "uuid",
-      "label": "Checks failed for uuid"
+      "type": "tests_passed",
+      "pkg": "moment",
+      "label": "Checks passed for moment"
     },
     {
-      "ts": "2026-12-18T11:06:39.341Z",
+      "ts": "2026-12-18T17:15:29.299Z",
       "lane": "upgrader",
-      "type": "tirion_fix_started",
-      "pkg": "uuid",
-      "label": "Tirion started fixing uuid"
+      "type": "tirion_review_done",
+      "pkg": "moment",
+      "label": "Tirion reviewed moment: no-change"
     },
     {
-      "ts": "2026-12-18T11:06:39.900Z",
+      "ts": "2026-12-18T17:16:24.369Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "moment",
+      "label": "Sonar accepted moment"
+    },
+    {
+      "ts": "2026-12-18T17:16:29.355Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "moment",
+      "label": "Opened PR for moment: https://github.com/sans-creator/node-express-boilerplate/pull/7"
+    },
+    {
+      "ts": "2026-12-18T17:16:45.995Z",
       "lane": "upgrader",
-      "type": "tirion_unavailable",
-      "pkg": "uuid",
-      "label": "Tirion unavailable: unknown: unrecognised Tirion failure (exit_classification=failure, exit_code=1)\n{\"schema_version\":1,\"outcome\":{\"status\":\"failed\"},\"exit_code\":1,\"exit_classification\":\"failure\",\"tools\":{\"calls\":0,\"successes\":0,\"errors\":0,\"denials\":0},\"permissions\":{\"mode\":\"allow-and-record\",\"auto_approved\":0,\"denied\":0},\"usage\":{},\"model_steps\":0,\"sandbox_degraded\":false,\"approval_bypass\":false,\"error\":\"--session-id: session id \\\"ns-night-2026-12-18-uuid-8.3.2-14.0.3\\\" already names session sess_491468a40079b167 in this workspace; resume it with --resume ns-night-2026-12-18-uuid-8.3.2-14.0.3 or with --session-id ns-night-2026-12-18-uuid-8.3.2-14.0.3 --resume-existing, or launch with a new id\"}\n\n--- stderr ---\nerror: --session-id: session id \"ns-night-2026-12-18-uuid-8.3.2-14.0.3\" already names session sess_491468a40079b167 in this workspace; resume it with --resume ns-night-2026-12-18-uuid-8.3.2-14.0.3 or with --session-id ns-night-2026-12-18-uuid-8.3.2-14.0.3 --resume-existing, or launch with a new id"
+      "type": "item_started",
+      "pkg": "morgan",
+      "label": "Started morgan 1.9.1 -> 1.12.1"
     },
     {
-      "ts": "2026-12-18T11:06:39.966Z",
+      "ts": "2026-12-18T17:16:53.255Z",
       "lane": "upgrader",
-      "type": "tirion_fix_started",
-      "pkg": "uuid",
-      "label": "Tirion started fixing uuid"
+      "type": "installed",
+      "pkg": "morgan",
+      "label": "Installed morgan@1.12.1"
     },
     {
-      "ts": "2026-12-18T11:08:36.271Z",
+      "ts": "2026-12-18T17:17:02.218Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "morgan",
+      "label": "Checks passed for morgan"
+    },
+    {
+      "ts": "2026-12-18T17:17:16.500Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "morgan",
+      "label": "Tirion reviewed morgan: no-change"
+    },
+    {
+      "ts": "2026-12-18T17:17:36.865Z",
       "lane": "system",
       "type": "heartbeat",
       "label": "Heartbeat"
     },
     {
-      "ts": "2026-12-18T11:09:10.047Z",
-      "lane": "upgrader",
-      "type": "tirion_fix_done",
-      "pkg": "uuid",
-      "label": "Tirion finished a fix attempt on uuid"
-    },
-    {
-      "ts": "2026-12-18T11:09:15.158Z",
-      "lane": "upgrader",
-      "type": "tests_passed",
-      "pkg": "uuid",
-      "label": "Checks passed for uuid"
-    },
-    {
-      "ts": "2026-12-18T11:10:17.994Z",
+      "ts": "2026-12-18T17:18:03.795Z",
       "lane": "gatekeeper",
       "type": "sonar_passed",
-      "pkg": "uuid",
-      "label": "Sonar accepted uuid"
+      "pkg": "morgan",
+      "label": "Sonar accepted morgan"
     },
     {
-      "ts": "2026-12-18T11:10:22.527Z",
+      "ts": "2026-12-18T17:18:08.587Z",
       "lane": "gatekeeper",
       "type": "pr_opened",
-      "pkg": "uuid",
-      "label": "Opened PR for uuid: https://github.com/sans-creator/orders-api/pull/16"
+      "pkg": "morgan",
+      "label": "Opened PR for morgan: https://github.com/sans-creator/node-express-boilerplate/pull/8"
     },
     {
-      "ts": "2026-12-18T11:10:36.439Z",
+      "ts": "2026-12-18T17:18:19.490Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "node-mocks-http",
+      "label": "Started node-mocks-http 1.8.0 -> 1.18.1"
+    },
+    {
+      "ts": "2026-12-18T17:18:30.191Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "node-mocks-http",
+      "label": "Installed node-mocks-http@1.18.1"
+    },
+    {
+      "ts": "2026-12-18T17:18:38.393Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "node-mocks-http",
+      "label": "Checks passed for node-mocks-http"
+    },
+    {
+      "ts": "2026-12-18T17:18:52.483Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "node-mocks-http",
+      "label": "Tirion reviewed node-mocks-http: no-change"
+    },
+    {
+      "ts": "2026-12-18T17:19:41.909Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "node-mocks-http",
+      "label": "Sonar accepted node-mocks-http"
+    },
+    {
+      "ts": "2026-12-18T17:19:46.802Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "node-mocks-http",
+      "label": "Opened PR for node-mocks-http: https://github.com/sans-creator/node-express-boilerplate/pull/9"
+    },
+    {
+      "ts": "2026-12-18T17:19:59.256Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "passport",
+      "label": "Started passport 0.4.0 -> 0.7.0"
+    },
+    {
+      "ts": "2026-12-18T17:20:06.207Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "passport",
+      "label": "Installed passport@0.7.0"
+    },
+    {
+      "ts": "2026-12-18T17:20:15.627Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "passport",
+      "label": "Checks passed for passport"
+    },
+    {
+      "ts": "2026-12-18T17:20:27.297Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "passport",
+      "label": "Tirion reviewed passport: no-change"
+    },
+    {
+      "ts": "2026-12-18T17:21:15.409Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "passport",
+      "label": "Sonar accepted passport"
+    },
+    {
+      "ts": "2026-12-18T17:21:20.071Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "passport",
+      "label": "Opened PR for passport: https://github.com/sans-creator/node-express-boilerplate/pull/10"
+    },
+    {
+      "ts": "2026-12-18T17:21:31.091Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "swagger-jsdoc",
+      "label": "Started swagger-jsdoc 6.0.8 -> 6.3.0"
+    },
+    {
+      "ts": "2026-12-18T17:21:46.558Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "swagger-jsdoc",
+      "label": "Installed swagger-jsdoc@6.3.0"
+    },
+    {
+      "ts": "2026-12-18T17:21:52.967Z",
+      "lane": "upgrader",
+      "type": "tests_failed",
+      "pkg": "swagger-jsdoc",
+      "label": "Checks failed for swagger-jsdoc"
+    },
+    {
+      "ts": "2026-12-18T17:21:53.007Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "swagger-jsdoc",
+      "label": "Tirion started fixing swagger-jsdoc"
+    },
+    {
+      "ts": "2026-12-18T17:22:25.069Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_done",
+      "pkg": "swagger-jsdoc",
+      "label": "Tirion finished a fix attempt on swagger-jsdoc"
+    },
+    {
+      "ts": "2026-12-18T17:22:33.317Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "swagger-jsdoc",
+      "label": "Checks passed for swagger-jsdoc"
+    },
+    {
+      "ts": "2026-12-18T17:22:36.866Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T17:23:21.529Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "swagger-jsdoc",
+      "label": "Sonar accepted swagger-jsdoc"
+    },
+    {
+      "ts": "2026-12-18T17:23:26.469Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "swagger-jsdoc",
+      "label": "Opened PR for swagger-jsdoc: https://github.com/sans-creator/node-express-boilerplate/pull/11"
+    },
+    {
+      "ts": "2026-12-18T17:23:38.758Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "validator",
+      "label": "Started validator 13.0.0 -> 13.15.35"
+    },
+    {
+      "ts": "2026-12-18T17:23:45.625Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "validator",
+      "label": "Installed validator@13.15.35"
+    },
+    {
+      "ts": "2026-12-18T17:23:53.873Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "validator",
+      "label": "Checks passed for validator"
+    },
+    {
+      "ts": "2026-12-18T17:24:33.062Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "validator",
+      "label": "Tirion reviewed validator: changed"
+    },
+    {
+      "ts": "2026-12-18T17:24:41.349Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "validator",
+      "label": "Checks passed for validator"
+    },
+    {
+      "ts": "2026-12-18T17:24:42.401Z",
+      "lane": "reporter",
+      "type": "item_failed",
+      "pkg": "validator",
+      "label": "Failed validator: Could not commit the upgrade of validator."
+    },
+    {
+      "ts": "2026-12-18T17:24:42.429Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "winston",
+      "label": "Started winston 3.2.1 -> 3.19.0"
+    },
+    {
+      "ts": "2026-12-18T17:24:49.818Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "winston",
+      "label": "Installed winston@3.19.0"
+    },
+    {
+      "ts": "2026-12-18T17:24:58.049Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "winston",
+      "label": "Checks passed for winston"
+    },
+    {
+      "ts": "2026-12-18T17:25:18.388Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "winston",
+      "label": "Tirion reviewed winston: no-change"
+    },
+    {
+      "ts": "2026-12-18T17:26:04.544Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "winston",
+      "label": "Sonar accepted winston"
+    },
+    {
+      "ts": "2026-12-18T17:26:10.406Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "winston",
+      "label": "Opened PR for winston: https://github.com/sans-creator/node-express-boilerplate/pull/12"
+    },
+    {
+      "ts": "2026-12-18T17:26:22.880Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "bcryptjs",
+      "label": "Started bcryptjs 2.4.3 -> 3.0.3"
+    },
+    {
+      "ts": "2026-12-18T17:26:30.251Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "bcryptjs",
+      "label": "Installed bcryptjs@3.0.3"
+    },
+    {
+      "ts": "2026-12-18T17:26:38.287Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "bcryptjs",
+      "label": "Checks passed for bcryptjs"
+    },
+    {
+      "ts": "2026-12-18T17:27:00.554Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "bcryptjs",
+      "label": "Tirion reviewed bcryptjs: no-change"
+    },
+    {
+      "ts": "2026-12-18T17:27:36.866Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T17:27:50.715Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "bcryptjs",
+      "label": "Sonar accepted bcryptjs"
+    },
+    {
+      "ts": "2026-12-18T17:27:55.425Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "bcryptjs",
+      "label": "Opened PR for bcryptjs: https://github.com/sans-creator/node-express-boilerplate/pull/13"
+    },
+    {
+      "ts": "2026-12-18T17:28:10.922Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "cross-env",
+      "label": "Started cross-env 7.0.0 -> 10.1.0"
+    },
+    {
+      "ts": "2026-12-18T17:28:17.595Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "cross-env",
+      "label": "Installed cross-env@10.1.0"
+    },
+    {
+      "ts": "2026-12-18T17:28:24.743Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "cross-env",
+      "label": "Checks passed for cross-env"
+    },
+    {
+      "ts": "2026-12-18T17:28:38.963Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "cross-env",
+      "label": "Tirion reviewed cross-env: no-change"
+    },
+    {
+      "ts": "2026-12-18T17:29:19.668Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "cross-env",
+      "label": "Sonar accepted cross-env"
+    },
+    {
+      "ts": "2026-12-18T17:29:24.281Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "cross-env",
+      "label": "Opened PR for cross-env: https://github.com/sans-creator/node-express-boilerplate/pull/14"
+    },
+    {
+      "ts": "2026-12-18T17:29:33.989Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "dotenv",
+      "label": "Started dotenv 10.0.0 -> 18.0.10"
+    },
+    {
+      "ts": "2026-12-18T17:29:39.927Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "dotenv",
+      "label": "Installed dotenv@18.0.10"
+    },
+    {
+      "ts": "2026-12-18T17:29:47.293Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "dotenv",
+      "label": "Checks passed for dotenv"
+    },
+    {
+      "ts": "2026-12-18T17:30:39.931Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "dotenv",
+      "label": "Tirion reviewed dotenv: no-change"
+    },
+    {
+      "ts": "2026-12-18T17:31:21.275Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "dotenv",
+      "label": "Sonar accepted dotenv"
+    },
+    {
+      "ts": "2026-12-18T17:31:25.872Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "dotenv",
+      "label": "Opened PR for dotenv: https://github.com/sans-creator/node-express-boilerplate/pull/15"
+    },
+    {
+      "ts": "2026-12-18T17:31:35.229Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "eslint",
+      "label": "Started eslint 7.0.0 -> 10.17.0"
+    },
+    {
+      "ts": "2026-12-18T17:31:41.255Z",
+      "lane": "reporter",
+      "type": "item_failed",
+      "pkg": "eslint",
+      "label": "Failed eslint: Installing eslint@10.17.0 failed: dev eslint-config-airbnb-base@\"^14.0.0\" from the root project\nnpm error\nnpm error Fix the upstream dependency conflict, or retry\nnpm error this command with --force or --legacy-peer-deps\nnpm error to accept an incorrect (and potentially broken) dependency resolution.\nnpm error\nnpm error\nnpm error For a full report see:\nnpm error <npm-logs>/2026-12-18T17_31_39_532Z-eresolve-report.txt\nnpm error A complete log of this run can be found in: <npm-logs>/2026-12-18T17_31_39_532Z-debug-0.log"
+    },
+    {
+      "ts": "2026-12-18T17:31:41.287Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "eslint-config-airbnb-base",
+      "label": "Started eslint-config-airbnb-base 14.0.0 -> 15.0.0"
+    },
+    {
+      "ts": "2026-12-18T17:31:50.326Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "eslint-config-airbnb-base",
+      "label": "Installed eslint-config-airbnb-base@15.0.0"
+    },
+    {
+      "ts": "2026-12-18T17:31:57.491Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "eslint-config-airbnb-base",
+      "label": "Checks passed for eslint-config-airbnb-base"
+    },
+    {
+      "ts": "2026-12-18T17:32:09.573Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "eslint-config-airbnb-base",
+      "label": "Tirion reviewed eslint-config-airbnb-base: no-change"
+    },
+    {
+      "ts": "2026-12-18T17:32:36.866Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T17:32:52.561Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "eslint-config-airbnb-base",
+      "label": "Sonar accepted eslint-config-airbnb-base"
+    },
+    {
+      "ts": "2026-12-18T17:32:57.642Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "eslint-config-airbnb-base",
+      "label": "Opened PR for eslint-config-airbnb-base: https://github.com/sans-creator/node-express-boilerplate/pull/16"
+    },
+    {
+      "ts": "2026-12-18T17:33:07.442Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "eslint-config-prettier",
+      "label": "Started eslint-config-prettier 8.1.0 -> 10.2.0"
+    },
+    {
+      "ts": "2026-12-18T17:33:22.658Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "eslint-config-prettier",
+      "label": "Installed eslint-config-prettier@10.2.0"
+    },
+    {
+      "ts": "2026-12-18T17:33:29.777Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "eslint-config-prettier",
+      "label": "Checks passed for eslint-config-prettier"
+    },
+    {
+      "ts": "2026-12-18T17:33:47.271Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "eslint-config-prettier",
+      "label": "Tirion reviewed eslint-config-prettier: no-change"
+    },
+    {
+      "ts": "2026-12-18T17:34:28.000Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "eslint-config-prettier",
+      "label": "Sonar accepted eslint-config-prettier"
+    },
+    {
+      "ts": "2026-12-18T17:34:32.610Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "eslint-config-prettier",
+      "label": "Opened PR for eslint-config-prettier: https://github.com/sans-creator/node-express-boilerplate/pull/17"
+    },
+    {
+      "ts": "2026-12-18T17:34:41.809Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "eslint-plugin-jest",
+      "label": "Started eslint-plugin-jest 24.0.1 -> 29.18.2"
+    },
+    {
+      "ts": "2026-12-18T17:34:45.865Z",
+      "lane": "reporter",
+      "type": "item_failed",
+      "pkg": "eslint-plugin-jest",
+      "label": "Failed eslint-plugin-jest: Installing eslint-plugin-jest@29.18.2 failed: rror   dev eslint-plugin-jest@\"29.18.2\" from the root project\nnpm error\nnpm error Fix the upstream dependency conflict, or retry\nnpm error this command with --force or --legacy-peer-deps\nnpm error to accept an incorrect (and potentially broken) dependency resolution.\nnpm error\nnpm error\nnpm error For a full report see:\nnpm error <npm-logs>/2026-12-18T17_34_42_475Z-eresolve-report.txt\nnpm error A complete log of this run can be found in: <npm-logs>/2026-12-18T17_34_42_475Z-debug-0.log"
+    },
+    {
+      "ts": "2026-12-18T17:34:45.888Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "eslint-plugin-prettier",
+      "label": "Started eslint-plugin-prettier 3.1.1 -> 5.5.7"
+    },
+    {
+      "ts": "2026-12-18T17:34:48.386Z",
+      "lane": "reporter",
+      "type": "item_failed",
+      "pkg": "eslint-plugin-prettier",
+      "label": "Failed eslint-plugin-prettier: Installing eslint-plugin-prettier@5.5.7 failed: or   dev eslint-plugin-prettier@\"5.5.7\" from the root project\nnpm error\nnpm error Fix the upstream dependency conflict, or retry\nnpm error this command with --force or --legacy-peer-deps\nnpm error to accept an incorrect (and potentially broken) dependency resolution.\nnpm error\nnpm error\nnpm error For a full report see:\nnpm error <npm-logs>/2026-12-18T17_34_46_569Z-eresolve-report.txt\nnpm error A complete log of this run can be found in: <npm-logs>/2026-12-18T17_34_46_569Z-debug-0.log"
+    },
+    {
+      "ts": "2026-12-18T17:34:48.414Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "eslint-plugin-security",
+      "label": "Started eslint-plugin-security 1.4.0 -> 4.2.1"
+    },
+    {
+      "ts": "2026-12-18T17:34:54.652Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "eslint-plugin-security",
+      "label": "Installed eslint-plugin-security@4.2.1"
+    },
+    {
+      "ts": "2026-12-18T17:34:55.050Z",
+      "lane": "upgrader",
+      "type": "tests_failed",
+      "pkg": "eslint-plugin-security",
+      "label": "Checks failed for eslint-plugin-security"
+    },
+    {
+      "ts": "2026-12-18T17:34:55.087Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "eslint-plugin-security",
+      "label": "Tirion started fixing eslint-plugin-security"
+    },
+    {
+      "ts": "2026-12-18T17:35:09.286Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_done",
+      "pkg": "eslint-plugin-security",
+      "label": "Tirion finished a fix attempt on eslint-plugin-security"
+    },
+    {
+      "ts": "2026-12-18T17:35:16.485Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "eslint-plugin-security",
+      "label": "Checks passed for eslint-plugin-security"
+    },
+    {
+      "ts": "2026-12-18T17:35:19.439Z",
+      "lane": "upgrader",
+      "type": "tests_failed",
+      "pkg": "eslint-plugin-security",
+      "label": "Checks failed for eslint-plugin-security"
+    },
+    {
+      "ts": "2026-12-18T17:35:20.428Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "eslint-plugin-security",
+      "label": "Skipped eslint-plugin-security: eslint-plugin-security 1.4.0 -> 4.2.1 breaks the lint. After removing the unused eslint-plugin-security. einstalling by running the following:\n\n    npm install eslint-plugin-security@latest --save-dev\n\nThe plugin \"eslint-plugin-security\" was referenced from the config file in \".eslintrc.json\".\n\nIf you still can't figure out the problem, please stop by https://eslint.org/chat/help to chat with the team."
+    },
+    {
+      "ts": "2026-12-18T17:35:20.454Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "express",
+      "label": "Started express 4.17.1 -> 5.3.0"
+    },
+    {
+      "ts": "2026-12-18T17:35:28.318Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "express",
+      "label": "Installed express@5.3.0"
+    },
+    {
+      "ts": "2026-12-18T17:35:32.380Z",
+      "lane": "upgrader",
+      "type": "tests_failed",
+      "pkg": "express",
+      "label": "Checks failed for express"
+    },
+    {
+      "ts": "2026-12-18T17:35:32.408Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "express",
+      "label": "Tirion started fixing express"
+    },
+    {
+      "ts": "2026-12-18T17:37:10.887Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_done",
+      "pkg": "express",
+      "label": "Tirion finished a fix attempt on express"
+    },
+    {
+      "ts": "2026-12-18T17:37:18.763Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "express",
+      "label": "Checks passed for express"
+    },
+    {
+      "ts": "2026-12-18T17:37:36.867Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T17:38:01.527Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "express",
+      "label": "Sonar accepted express"
+    },
+    {
+      "ts": "2026-12-18T17:38:06.484Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "express",
+      "label": "Opened PR for express: https://github.com/sans-creator/node-express-boilerplate/pull/18"
+    },
+    {
+      "ts": "2026-12-18T17:38:19.807Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "express-rate-limit",
+      "label": "Started express-rate-limit 5.0.0 -> 8.7.6"
+    },
+    {
+      "ts": "2026-12-18T17:38:25.884Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "express-rate-limit",
+      "label": "Installed express-rate-limit@8.7.6"
+    },
+    {
+      "ts": "2026-12-18T17:38:30.392Z",
+      "lane": "upgrader",
+      "type": "tests_failed",
+      "pkg": "express-rate-limit",
+      "label": "Checks failed for express-rate-limit"
+    },
+    {
+      "ts": "2026-12-18T17:38:30.427Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "express-rate-limit",
+      "label": "Tirion started fixing express-rate-limit"
+    },
+    {
+      "ts": "2026-12-18T17:39:08.228Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_done",
+      "pkg": "express-rate-limit",
+      "label": "Tirion finished a fix attempt on express-rate-limit"
+    },
+    {
+      "ts": "2026-12-18T17:39:15.837Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "express-rate-limit",
+      "label": "Checks passed for express-rate-limit"
+    },
+    {
+      "ts": "2026-12-18T17:39:58.452Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "express-rate-limit",
+      "label": "Sonar accepted express-rate-limit"
+    },
+    {
+      "ts": "2026-12-18T17:40:03.210Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "express-rate-limit",
+      "label": "Opened PR for express-rate-limit: https://github.com/sans-creator/node-express-boilerplate/pull/19"
+    },
+    {
+      "ts": "2026-12-18T17:40:12.690Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "faker",
+      "label": "Started faker 5.1.0 -> 6.6.6"
+    },
+    {
+      "ts": "2026-12-18T17:40:18.965Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "faker",
+      "label": "Installed faker@6.6.6"
+    },
+    {
+      "ts": "2026-12-18T17:40:20.781Z",
+      "lane": "upgrader",
+      "type": "tests_failed",
+      "pkg": "faker",
+      "label": "Checks failed for faker"
+    },
+    {
+      "ts": "2026-12-18T17:40:20.810Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "faker",
+      "label": "Tirion started fixing faker"
+    },
+    {
+      "ts": "2026-12-18T17:41:05.674Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_done",
+      "pkg": "faker",
+      "label": "Tirion finished a fix attempt on faker"
+    },
+    {
+      "ts": "2026-12-18T17:41:12.839Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "faker",
+      "label": "Checks passed for faker"
+    },
+    {
+      "ts": "2026-12-18T17:41:13.882Z",
+      "lane": "reporter",
+      "type": "item_failed",
+      "pkg": "faker",
+      "label": "Failed faker: Could not commit the upgrade of faker."
+    },
+    {
+      "ts": "2026-12-18T17:41:13.907Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "helmet",
+      "label": "Started helmet 4.1.0 -> 9.0.0"
+    },
+    {
+      "ts": "2026-12-18T17:41:20.001Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "helmet",
+      "label": "Installed helmet@9.0.0"
+    },
+    {
+      "ts": "2026-12-18T17:41:24.130Z",
+      "lane": "upgrader",
+      "type": "tests_failed",
+      "pkg": "helmet",
+      "label": "Checks failed for helmet"
+    },
+    {
+      "ts": "2026-12-18T17:41:24.154Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "helmet",
+      "label": "Tirion started fixing helmet"
+    },
+    {
+      "ts": "2026-12-18T17:41:47.450Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_done",
+      "pkg": "helmet",
+      "label": "Tirion finished a fix attempt on helmet"
+    },
+    {
+      "ts": "2026-12-18T17:41:55.063Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "helmet",
+      "label": "Checks passed for helmet"
+    },
+    {
+      "ts": "2026-12-18T17:42:36.867Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T17:42:38.604Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "helmet",
+      "label": "Sonar accepted helmet"
+    },
+    {
+      "ts": "2026-12-18T17:42:43.405Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "helmet",
+      "label": "Opened PR for helmet: https://github.com/sans-creator/node-express-boilerplate/pull/20"
+    },
+    {
+      "ts": "2026-12-18T17:42:52.623Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "http-status",
+      "label": "Started http-status 1.4.0 -> 2.1.0"
+    },
+    {
+      "ts": "2026-12-18T17:42:59.745Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "http-status",
+      "label": "Installed http-status@2.1.0"
+    },
+    {
+      "ts": "2026-12-18T17:43:03.928Z",
+      "lane": "upgrader",
+      "type": "tests_failed",
+      "pkg": "http-status",
+      "label": "Checks failed for http-status"
+    },
+    {
+      "ts": "2026-12-18T17:43:03.966Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "http-status",
+      "label": "Tirion started fixing http-status"
+    },
+    {
+      "ts": "2026-12-18T17:43:37.937Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_done",
+      "pkg": "http-status",
+      "label": "Tirion finished a fix attempt on http-status"
+    },
+    {
+      "ts": "2026-12-18T17:43:45.341Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "http-status",
+      "label": "Checks passed for http-status"
+    },
+    {
+      "ts": "2026-12-18T17:44:28.494Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "http-status",
+      "label": "Sonar accepted http-status"
+    },
+    {
+      "ts": "2026-12-18T17:44:33.117Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "http-status",
+      "label": "Opened PR for http-status: https://github.com/sans-creator/node-express-boilerplate/pull/21"
+    },
+    {
+      "ts": "2026-12-18T17:44:45.977Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "husky",
+      "label": "Started husky 7.0.4 -> 9.1.7"
+    },
+    {
+      "ts": "2026-12-18T17:44:52.082Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "husky",
+      "label": "Installed husky@9.1.7"
+    },
+    {
+      "ts": "2026-12-18T17:44:59.229Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "husky",
+      "label": "Checks passed for husky"
+    },
+    {
+      "ts": "2026-12-18T17:45:21.127Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "husky",
+      "label": "Tirion reviewed husky: changed"
+    },
+    {
+      "ts": "2026-12-18T17:45:28.068Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "husky",
+      "label": "Checks passed for husky"
+    },
+    {
+      "ts": "2026-12-18T17:46:10.773Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "husky",
+      "label": "Sonar accepted husky"
+    },
+    {
+      "ts": "2026-12-18T17:46:15.479Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "husky",
+      "label": "Opened PR for husky: https://github.com/sans-creator/node-express-boilerplate/pull/22"
+    },
+    {
+      "ts": "2026-12-18T17:47:15.595Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "jest",
+      "label": "Started jest 26.0.1 -> 30.5.2"
+    },
+    {
+      "ts": "2026-12-18T17:47:33.705Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "jest",
+      "label": "Installed jest@30.5.2"
+    },
+    {
+      "ts": "2026-12-18T17:47:36.867Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T17:47:42.502Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "jest",
+      "label": "Checks passed for jest"
+    },
+    {
+      "ts": "2026-12-18T17:48:03.588Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "jest",
+      "label": "Tirion reviewed jest: no-change"
+    },
+    {
+      "ts": "2026-12-18T17:48:52.534Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "jest",
+      "label": "Sonar accepted jest"
+    },
+    {
+      "ts": "2026-12-18T17:48:57.505Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "jest",
+      "label": "Opened PR for jest: https://github.com/sans-creator/node-express-boilerplate/pull/23"
+    },
+    {
+      "ts": "2026-12-18T17:49:06.858Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "joi",
+      "label": "Started joi 17.3.0 -> 18.3.2"
+    },
+    {
+      "ts": "2026-12-18T17:49:13.272Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "joi",
+      "label": "Installed joi@18.3.2"
+    },
+    {
+      "ts": "2026-12-18T17:49:20.239Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "joi",
+      "label": "Checks passed for joi"
+    },
+    {
+      "ts": "2026-12-18T17:49:57.381Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "joi",
+      "label": "Tirion reviewed joi: no-change"
+    },
+    {
+      "ts": "2026-12-18T17:50:40.013Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "joi",
+      "label": "Sonar accepted joi"
+    },
+    {
+      "ts": "2026-12-18T17:50:44.885Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "joi",
+      "label": "Opened PR for joi: https://github.com/sans-creator/node-express-boilerplate/pull/24"
+    },
+    {
+      "ts": "2026-12-18T17:51:01.593Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "jsonwebtoken",
+      "label": "Started jsonwebtoken 8.5.1 -> 9.0.3"
+    },
+    {
+      "ts": "2026-12-18T17:51:07.787Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "jsonwebtoken",
+      "label": "Installed jsonwebtoken@9.0.3"
+    },
+    {
+      "ts": "2026-12-18T17:51:14.706Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "jsonwebtoken",
+      "label": "Checks passed for jsonwebtoken"
+    },
+    {
+      "ts": "2026-12-18T17:51:36.290Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "jsonwebtoken",
+      "label": "Tirion reviewed jsonwebtoken: no-change"
+    },
+    {
+      "ts": "2026-12-18T17:52:16.474Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "jsonwebtoken",
+      "label": "Sonar accepted jsonwebtoken"
+    },
+    {
+      "ts": "2026-12-18T17:52:21.075Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "jsonwebtoken",
+      "label": "Opened PR for jsonwebtoken: https://github.com/sans-creator/node-express-boilerplate/pull/25"
+    },
+    {
+      "ts": "2026-12-18T17:52:30.278Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "lint-staged",
+      "label": "Started lint-staged 11.0.0 -> 17.7.0"
+    },
+    {
+      "ts": "2026-12-18T17:52:36.752Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "lint-staged",
+      "label": "Installed lint-staged@17.7.0"
+    },
+    {
+      "ts": "2026-12-18T17:52:36.867Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T17:52:43.705Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "lint-staged",
+      "label": "Checks passed for lint-staged"
+    },
+    {
+      "ts": "2026-12-18T17:53:02.287Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "lint-staged",
+      "label": "Tirion reviewed lint-staged: no-change"
+    },
+    {
+      "ts": "2026-12-18T17:53:45.179Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "lint-staged",
+      "label": "Sonar accepted lint-staged"
+    },
+    {
+      "ts": "2026-12-18T17:53:49.912Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "lint-staged",
+      "label": "Opened PR for lint-staged: https://github.com/sans-creator/node-express-boilerplate/pull/26"
+    },
+    {
+      "ts": "2026-12-18T17:53:59.125Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "mongoose",
+      "label": "Started mongoose 5.7.7 -> 9.13.6"
+    },
+    {
+      "ts": "2026-12-18T17:54:09.021Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "mongoose",
+      "label": "Installed mongoose@9.13.6"
+    },
+    {
+      "ts": "2026-12-18T17:54:38.546Z",
+      "lane": "upgrader",
+      "type": "tests_failed",
+      "pkg": "mongoose",
+      "label": "Checks failed for mongoose"
+    },
+    {
+      "ts": "2026-12-18T17:54:38.580Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "mongoose",
+      "label": "Tirion started fixing mongoose"
+    },
+    {
+      "ts": "2026-12-18T17:54:55.581Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_done",
+      "pkg": "mongoose",
+      "label": "Tirion finished a fix attempt on mongoose"
+    },
+    {
+      "ts": "2026-12-18T17:55:23.511Z",
+      "lane": "upgrader",
+      "type": "tests_failed",
+      "pkg": "mongoose",
+      "label": "Checks failed for mongoose"
+    },
+    {
+      "ts": "2026-12-18T17:55:23.548Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "mongoose",
+      "label": "Tirion started fixing mongoose"
+    },
+    {
+      "ts": "2026-12-18T17:57:36.868Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T18:02:36.868Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T18:07:23.421Z",
+      "lane": "upgrader",
+      "type": "tirion_unavailable",
+      "pkg": "mongoose",
+      "label": "Tirion unavailable: unknown: unrecognised Tirion failure (exit_classification=incomplete, exit_code=1)\nens\":0,\"estimated_input_tokens\":60884,\"gate_input_tokens\":60762,\"raw_context_window_tokens\":1000000,\"effective_input_window_tokens\":938000,\"context_limit_source\":\"provider live\",\"context_limit_confidence\":\"exact\",\"requested_output_tokens\":0,\"estimated_context_utilization_millionths\":60884,\"actual_context_utilization_millionths\":61859,\"estimated_usd_micros\":15481,\"usd_origin\":\"local_estimate\",\"pricing\":[{\"origin\":\"models_dev_reference\",\"estimate_only\":true,\"accounting_unavailable\":false}],\"service_tier\":\"standard\",\"service_tier_source\":\"served\"},{\"process_scope_id\":\"18fe08374142ca44856e881841788f8f\",\"sequence\":11,\"logical_request_sequence\":11,\"attempt\":1,\"lane\":\"task\",\"requested_provider\":\"claude_code\",\"provider_profile\":\"claude-plan\",\"requested_model\":\"claude-sonnet-5-5\",\"wire_protocol\":\"open_ai_chat_completions\",\"reasoning_effort\":\"medium\",\"requested_service_tier\":\"standard\",\"served_model\":\"claude-sonnet-5-5\",\"dispatch_evidence\":\"transport_dispatch\",\"response_accepted\":true,\"settlement\":\"settled\",\"usage_authority\":\"provider_reported\",\"input_tokens\":62199,\"cached_input_tokens\":61100,\"cache_write_input_tokens\":1095,\"cache_write_1h_input_tokens\":1095,\"output_tokens\":129,\"reasoning_output_tokens\":0,\"estimated_input_tokens\":62502,\"gate_input_tokens\":61878,\"raw_context_window_tokens\":1000000,\"effective_input_window_tokens\":938000,\"context_limit_source\":\"provider live\",\"context_limit_confidence\":\"exact\",\"requested_output_tokens\":0,\"estimated_context_utilization_millionths\":62502,\"actual_context_utilization_millionths\":62328,\"estimated_usd_micros\":11788,\"usd_origin\":\"local_estimate\",\"pricing\":[{\"origin\":\"models_dev_reference\",\"estimate_only\":true,\"accounting_unavailable\":false}],\"service_tier\":\"standard\",\"service_tier_source\":\"served\",\"provider_tool_items_raw\":1,\"provider_tool_calls_effective\":1},{\"process_scope_id\":\"18fe08374142ca44856e881841788f8f\",\"sequence\":12,\"logical_request_sequence\":12,\"attempt\":1,\"lane\":\"task\",\"requested_provider\":\"claude_code\",\"provider_profile\":\"claude-plan\",\"requested_model\":\"claude-sonnet-5-5\",\"wire_protocol\":\"open_ai_chat_completions\",\"reasoning_effort\":\"medium\",\"requested_service_tier\":\"standard\",\"served_model\":\"claude-sonnet-5-5\",\"dispatch_evidence\":\"transport_dispatch\",\"response_accepted\":true,\"settlement\":\"settled\",\"usage_authority\":\"provider_reported\",\"input_tokens\":62680,\"cached_input_tokens\":62195,\"cache_write_input_tokens\":481,\"cache_write_1h_input_tokens\":481,\"output_tokens\":706,\"reasoning_output_tokens\":0,\"estimated_input_tokens\":62623,\"gate_input_tokens\":62426,\"raw_context_window_tokens\":1000000,\"effective_input_window_tokens\":938000,\"context_limit_source\":\"provider live\",\"context_limit_confidence\":\"exact\",\"requested_output_tokens\":0,\"estimated_context_utilization_millionths\":62623,\"actual_context_utilization_millionths\":63386,\"estimated_usd_micros\":15211,\"usd_origin\":\"local_estimate\",\"pricing\":[{\"origin\":\"models_dev_reference\",\"estimate_only\":true,\"accounting_unavailable\":false}],\"service_tier\":\"standard\",\"service_tier_source\":\"served\"},{\"process_scope_id\":\"18fe08374142ca44856e881841788f8f\",\"sequence\":13,\"logical_request_sequence\":13,\"attempt\":1,\"lane\":\"task\",\"requested_provider\":\"claude_code\",\"provider_profile\":\"claude-plan\",\"requested_model\":\"claude-sonnet-5-5\",\"wire_protocol\":\"open_ai_chat_completions\",\"reasoning_effort\":\"medium\",\"requested_service_tier\":\"standard\",\"served_model\":\"claude-sonnet-5-5\",\"dispatch_evidence\":\"transport_dispatch\",\"response_accepted\":true,\"settlement\":\"settled\",\"usage_authority\":\"provider_reported\",\"input_tokens\":63745,\"cached_input_tokens\":62676,\"cache_write_input_tokens\":1065,\"cache_write_1h_input_tokens\":1065,\"output_tokens\":845,\"reasoning_output_tokens\":161,\"estimated_input_tokens\":63994,\"gate_input_tokens\":63420,\"raw_context_window_tokens\":1000000,\"effective_input_window_tokens\":938000,\"context_limit_source\":\"provider live\",\"context_limit_confidence\":\"exact\",\"requested_output_tokens\":0,\"estimated_context_utilization_millionths\":63994,\"actual_context_utilization_millionths\":64590,\"estimated_usd_micros\":18985,\"usd_origin\":\"local_estimate\",\"pricing\":[{\"origin\":\"models_dev_reference\",\"estimate_only\":true,\"accounting_unavailable\":false}],\"service_tier\":\"standard\",\"service_tier_source\":\"served\"},{\"process_scope_id\":\"18fe08374142ca44856e881841788f8f\",\"sequence\":14,\"logical_request_sequence\":14,\"attempt\":1,\"lane\":\"memory_extraction\",\"requested_provider\":\"claude_code\",\"provider_profile\":\"claude-plan\",\"requested_model\":\"claude-haiku-5-5\",\"wire_protocol\":\"open_ai_chat_completions\",\"requested_service_tier\":\"standard\",\"served_model\":\"claude-haiku-5-5\",\"dispatch_evidence\":\"transport_dispatch\",\"response_accepted\":true,\"settlement\":\"settled\",\"usage_authority\":\"provider_reported\",\"input_tokens\":14320,\"cached_input_tokens\":2743,\"cache_write_input_tokens\":11575,\"cache_write_1h_input_tokens\":11575,\"output_tokens\":159,\"reasoning_output_tokens\":155,\"estimated_input_tokens\":10618,\"raw_context_window_tokens\":1000000,\"effective_input_window_tokens\":938000,\"context_limit_source\":\"user override\",\"context_limit_confidence\":\"exact\",\"requested_output_tokens\":2048,\"estimated_context_utilization_millionths\":12666,\"actual_context_utilization_millionths\":14479,\"estimated_usd_micros\":2421,\"usd_origin\":\"local_estimate\",\"pricing\":[{\"origin\":\"models_dev_reference\",\"estimate_only\":true,\"accounting_unavailable\":false}],\"service_tier\":\"standard\",\"service_tier_source\":\"served\"}],\"billed_retry_attempts\":5}},\"provider\":\"claude_code\",\"configured_model\":\"claude-sonnet-5-5\",\"model_steps\":12,\"sandbox_degraded\":false,\"approval_bypass\":false}\n\n--- stderr ---\ntirion: session sess_5084bcefdd178dfb\ntool: shell, timeout 110 npx jest -i --forceExit 2>&1 | grep -v \"^\\s*$\" | tail -40\npermission: allowed once: the selected permission was applied\ntool: shell, (timeout 60 npx jest -i --forceExit tests/integration/auth.test.js tests/unit/models/plugins/paginate.plugin.test.js 2>&1 | grep -v \"^\\s*$\" | head -40); (which mongod; grep MONGODB .env)\nwarning: a pre-command floor stands down for this call: Auto's reviewer decided, not the user, command (timeout 60 npx jest -i --forceExit tests/integration/auth.test.js tests/unit/models/plugins/paginate.plugin.test.js 2>&1 | grep -v \"^\\s*$\" | head -40); (which mongod; grep MONGODB .env), floor sensitive_path, authority Auto's reviewer allowed this exact command, which names a credential path\ntool: shell, ls -la /tmp/mongodb-27017.sock; pgrep -a mongod\ntool: shell, timeout 100 npx jest -i --forceExit tests/unit/models/plugins/paginate.plugin.test.js > /tmp/p.out 2>&1; tail -30 /tmp/p.out\ntool: apply_patch, jest.setup.js\ntool: shell, timeout 110 npx jest -i --forceExit > /tmp/p.out 2>&1; grep -E \"\u2713|\u2715|\u25cf|Tests:|Suites:|Error\" /tmp/p.out | head -40\ntool: shell, timeout 115 npx jest -i --forceExit tests/unit/models/plugins/paginate.plugin.test.js tests/integration/auth.test.js > /tmp/p.out 2>&1; grep -vE \"^\\s*$\" /tmp/p.out | head -50\ntool: shell, cd node_modules/mongodb; grep -n \"version\" package.json | head -2; grep -rn \"driver:\" src/cmap/handshake/client_metadata.ts | head; grep -n \"Missing required\" -r /usr/bin 2>/dev/null | head -0; mongod --version | head -1\ntool: grep, globalThis|\\bglobal\\b|process\\.\ntool: shell, git status --short\ntool: shell, timeout 90 npx jest -i --forceExit tests/unit/models/plugins/paginate.plugin.test.js > /tmp/p.out 2>&1; grep -E \"\u2713|\u2715|Tests:|Error\" /tmp/p.out | head\ntirion: Waiting for the memory pass to end; ctrl+c stops waiting and closes the session\ntirion: incomplete after 8m 27s, 11 tool calls, 2 failed, 1 file, claude-sonnet-5-5, 789,935 input and 4,256 output tokens, $0.50, session sess_5084bcefdd178dfb\nwarning: stopped early because the model did not produce a usable result after retrying. Completion recovery stopped: the check still fails after one request, with no file changed since. The check `timeout 90 npx jest -i --forceExit tests/unit/models/plugins/paginate.plugin.test.js` still fails, continue it in the session with `tirion --resume sess_5084bcefdd178dfb`"
+    },
+    {
+      "ts": "2026-12-18T18:07:24.450Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "mongoose",
+      "label": "Skipped mongoose: mongoose 5.7.7 -> 9.13.6 breaks the tests. Tirion could not fix it (unknown): unrecognised Tirion failure (exit_classification=incomplete, exit_code=1)"
+    },
+    {
+      "ts": "2026-12-18T18:07:24.476Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "nodemailer",
+      "label": "Started nodemailer 6.3.1 -> 10.6.7"
+    },
+    {
+      "ts": "2026-12-18T18:07:36.868Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T18:07:41.799Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "nodemailer",
+      "label": "Installed nodemailer@10.6.7"
+    },
+    {
+      "ts": "2026-12-18T18:07:43.606Z",
+      "lane": "upgrader",
+      "type": "tests_failed",
+      "pkg": "nodemailer",
+      "label": "Checks failed for nodemailer"
+    },
+    {
+      "ts": "2026-12-18T18:07:43.632Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "nodemailer",
+      "label": "Tirion started fixing nodemailer"
+    },
+    {
+      "ts": "2026-12-18T18:07:56.487Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_done",
+      "pkg": "nodemailer",
+      "label": "Tirion finished a fix attempt on nodemailer"
+    },
+    {
+      "ts": "2026-12-18T18:07:57.596Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "nodemailer",
+      "label": "Skipped nodemailer: Tirion examined the failure and made no changes: I fixed both lint errors in `jest.setup.js`, and `npm run lint` now passes. I didn't run the test suite.\n\n- **`global-require`:** I moved `require('crypto')` to the top of the file as `const { webcrypto } = require('crypto');`.\n- **`new-cap`:** I renamed the proxy's `apply` parameter from `target` to `Target`.\n\nNo tests or dependencies were changed."
+    },
+    {
+      "ts": "2026-12-18T18:07:57.625Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "nodemon",
+      "label": "Started nodemon 2.0.0 -> 3.1.14"
+    },
+    {
+      "ts": "2026-12-18T18:08:03.653Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "nodemon",
+      "label": "Installed nodemon@3.1.14"
+    },
+    {
+      "ts": "2026-12-18T18:08:10.639Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "nodemon",
+      "label": "Checks passed for nodemon"
+    },
+    {
+      "ts": "2026-12-18T18:08:22.328Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "nodemon",
+      "label": "Tirion reviewed nodemon: no-change"
+    },
+    {
+      "ts": "2026-12-18T18:09:05.855Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "nodemon",
+      "label": "Sonar accepted nodemon"
+    },
+    {
+      "ts": "2026-12-18T18:09:10.910Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "nodemon",
+      "label": "Opened PR for nodemon: https://github.com/sans-creator/node-express-boilerplate/pull/27"
+    },
+    {
+      "ts": "2026-12-18T18:09:20.228Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "pm2",
+      "label": "Started pm2 5.1.0 -> 7.1.4"
+    },
+    {
+      "ts": "2026-12-18T18:09:27.773Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "pm2",
+      "label": "Installed pm2@7.1.4"
+    },
+    {
+      "ts": "2026-12-18T18:09:34.688Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "pm2",
+      "label": "Checks passed for pm2"
+    },
+    {
+      "ts": "2026-12-18T18:09:51.226Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "pm2",
+      "label": "Tirion reviewed pm2: no-change"
+    },
+    {
+      "ts": "2026-12-18T18:10:31.882Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "pm2",
+      "label": "Sonar accepted pm2"
+    },
+    {
+      "ts": "2026-12-18T18:10:36.974Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "pm2",
+      "label": "Opened PR for pm2: https://github.com/sans-creator/node-express-boilerplate/pull/28"
+    },
+    {
+      "ts": "2026-12-18T18:10:46.180Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "prettier",
+      "label": "Started prettier 2.0.5 -> 3.10.3"
+    },
+    {
+      "ts": "2026-12-18T18:10:52.496Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "prettier",
+      "label": "Installed prettier@3.10.3"
+    },
+    {
+      "ts": "2026-12-18T18:10:53.107Z",
+      "lane": "upgrader",
+      "type": "tests_failed",
+      "pkg": "prettier",
+      "label": "Checks failed for prettier"
+    },
+    {
+      "ts": "2026-12-18T18:10:53.139Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "prettier",
+      "label": "Tirion started fixing prettier"
+    },
+    {
+      "ts": "2026-12-18T18:11:11.592Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_done",
+      "pkg": "prettier",
+      "label": "Tirion finished a fix attempt on prettier"
+    },
+    {
+      "ts": "2026-12-18T18:11:18.129Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "prettier",
+      "label": "Checks passed for prettier"
+    },
+    {
+      "ts": "2026-12-18T18:12:00.140Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "prettier",
+      "label": "Sonar accepted prettier"
+    },
+    {
+      "ts": "2026-12-18T18:12:04.927Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "prettier",
+      "label": "Opened PR for prettier: https://github.com/sans-creator/node-express-boilerplate/pull/29"
+    },
+    {
+      "ts": "2026-12-18T18:12:14.348Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "supertest",
+      "label": "Started supertest 6.0.1 -> 7.3.2"
+    },
+    {
+      "ts": "2026-12-18T18:12:21.714Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "supertest",
+      "label": "Installed supertest@7.3.2"
+    },
+    {
+      "ts": "2026-12-18T18:12:25.860Z",
+      "lane": "upgrader",
+      "type": "tests_failed",
+      "pkg": "supertest",
+      "label": "Checks failed for supertest"
+    },
+    {
+      "ts": "2026-12-18T18:12:25.899Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "supertest",
+      "label": "Tirion started fixing supertest"
+    },
+    {
+      "ts": "2026-12-18T18:12:36.869Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T18:13:20.605Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_done",
+      "pkg": "supertest",
+      "label": "Tirion finished a fix attempt on supertest"
+    },
+    {
+      "ts": "2026-12-18T18:13:22.687Z",
+      "lane": "upgrader",
+      "type": "tests_failed",
+      "pkg": "supertest",
+      "label": "Checks failed for supertest"
+    },
+    {
+      "ts": "2026-12-18T18:13:22.726Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_started",
+      "pkg": "supertest",
+      "label": "Tirion started fixing supertest"
+    },
+    {
+      "ts": "2026-12-18T18:13:43.529Z",
+      "lane": "upgrader",
+      "type": "tirion_fix_done",
+      "pkg": "supertest",
+      "label": "Tirion finished a fix attempt on supertest"
+    },
+    {
+      "ts": "2026-12-18T18:13:51.318Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "supertest",
+      "label": "Checks passed for supertest"
+    },
+    {
+      "ts": "2026-12-18T18:14:32.956Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "supertest",
+      "label": "Sonar accepted supertest"
+    },
+    {
+      "ts": "2026-12-18T18:14:38.719Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "supertest",
+      "label": "Opened PR for supertest: https://github.com/sans-creator/node-express-boilerplate/pull/30"
+    },
+    {
+      "ts": "2026-12-18T18:14:54.526Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "swagger-ui-express",
+      "label": "Started swagger-ui-express 4.1.6 -> 5.0.1"
+    },
+    {
+      "ts": "2026-12-18T18:15:03.771Z",
+      "lane": "upgrader",
+      "type": "installed",
+      "pkg": "swagger-ui-express",
+      "label": "Installed swagger-ui-express@5.0.1"
+    },
+    {
+      "ts": "2026-12-18T18:15:10.702Z",
+      "lane": "upgrader",
+      "type": "tests_passed",
+      "pkg": "swagger-ui-express",
+      "label": "Checks passed for swagger-ui-express"
+    },
+    {
+      "ts": "2026-12-18T18:15:24.899Z",
+      "lane": "upgrader",
+      "type": "tirion_review_done",
+      "pkg": "swagger-ui-express",
+      "label": "Tirion reviewed swagger-ui-express: no-change"
+    },
+    {
+      "ts": "2026-12-18T18:16:06.628Z",
+      "lane": "gatekeeper",
+      "type": "sonar_passed",
+      "pkg": "swagger-ui-express",
+      "label": "Sonar accepted swagger-ui-express"
+    },
+    {
+      "ts": "2026-12-18T18:16:11.711Z",
+      "lane": "gatekeeper",
+      "type": "pr_opened",
+      "pkg": "swagger-ui-express",
+      "label": "Opened PR for swagger-ui-express: https://github.com/sans-creator/node-express-boilerplate/pull/31"
+    },
+    {
+      "ts": "2026-12-18T18:17:36.869Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T18:22:36.869Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T18:27:36.870Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T18:32:36.871Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T18:37:36.871Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T18:42:36.871Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T18:46:21.564Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 1 started"
+    },
+    {
+      "ts": "2026-12-18T18:46:23.120Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 1 done: newer-versions: no newer versions"
+    },
+    {
+      "ts": "2026-12-18T18:47:36.871Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T18:52:36.872Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T18:57:36.872Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T19:02:36.872Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T19:07:36.871Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T19:12:36.872Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T19:16:23.133Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 2 started"
+    },
+    {
+      "ts": "2026-12-18T19:16:24.604Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 2 done: newer-versions: no newer versions"
+    },
+    {
+      "ts": "2026-12-18T19:17:36.873Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T19:22:36.873Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T19:27:36.874Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T19:32:36.874Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T19:37:36.875Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T19:42:36.875Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T19:46:24.616Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 3 started"
+    },
+    {
+      "ts": "2026-12-18T19:46:26.119Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 3 done: newer-versions: no newer versions"
+    },
+    {
+      "ts": "2026-12-18T19:47:36.875Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T19:52:36.876Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T19:57:36.877Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T20:02:36.879Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T20:07:36.879Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T20:12:36.879Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T20:16:26.132Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 4 started"
+    },
+    {
+      "ts": "2026-12-18T20:16:27.626Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 4 done: newer-versions: no newer versions"
+    },
+    {
+      "ts": "2026-12-18T20:17:36.880Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T20:22:36.880Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T20:27:36.881Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T20:32:36.882Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T20:37:36.882Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T20:42:36.882Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T20:46:27.635Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 5 started"
+    },
+    {
+      "ts": "2026-12-18T20:46:29.422Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 5 done: newer-versions: no newer versions"
+    },
+    {
+      "ts": "2026-12-18T20:47:36.883Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T20:52:36.884Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T20:57:36.884Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T21:02:36.885Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T21:07:36.886Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T21:12:36.886Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T21:16:29.435Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 6 started"
+    },
+    {
+      "ts": "2026-12-18T21:16:30.887Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 6 done: newer-versions: no newer versions"
+    },
+    {
+      "ts": "2026-12-18T21:17:36.887Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T21:22:36.887Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T21:27:36.888Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T21:32:36.888Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T21:37:36.888Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T21:42:36.888Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T21:46:30.904Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 7 started"
+    },
+    {
+      "ts": "2026-12-18T21:46:33.041Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 7 done: newer-versions: no newer versions"
+    },
+    {
+      "ts": "2026-12-18T21:47:36.888Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T21:52:36.890Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T21:57:36.890Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T22:02:36.890Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T22:07:36.891Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T22:12:36.892Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T22:16:33.056Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 8 started"
+    },
+    {
+      "ts": "2026-12-18T22:16:34.651Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 8 done: newer-versions: no newer versions"
+    },
+    {
+      "ts": "2026-12-18T22:17:36.893Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T22:22:36.894Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T22:27:36.894Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T22:32:36.895Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T22:37:36.896Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T22:42:36.896Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T22:46:34.664Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 9 started"
+    },
+    {
+      "ts": "2026-12-18T22:46:36.337Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 9 done: newer-versions: no newer versions"
+    },
+    {
+      "ts": "2026-12-18T22:47:36.896Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T22:52:36.896Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T22:57:36.896Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T23:02:36.898Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T23:07:36.898Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T23:12:36.898Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T23:16:36.350Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 10 started"
+    },
+    {
+      "ts": "2026-12-18T23:16:37.973Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 10 done: newer-versions: no newer versions"
+    },
+    {
+      "ts": "2026-12-18T23:17:36.899Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T23:22:36.899Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-18T23:22:56.540Z",
       "lane": "system",
       "type": "job_finished",
       "label": "Night finished"
     }
   ],
-  "markers": [
-    {
-      "ts": "2026-12-18T11:03:10.726Z",
-      "kind": "gap",
-      "label": "machine asleep or paused for 26m",
-      "durationMs": 1534261
-    }
-  ],
+  "markers": [],
   "beforeAfter": {
-    "outdatedBefore": 14,
-    "outdatedIfMerged": 1,
-    "sonarBaseline": {}
+    "outdatedBefore": 39,
+    "outdatedIfMerged": 8,
+    "sonarBaseline": {
+      "bugs": 2,
+      "vulnerabilities": 6,
+      "security_hotspots": 0,
+      "code_smells": 4,
+      "reliability_rating": 3,
+      "security_rating": 5,
+      "sqale_rating": 1,
+      "coverage": 82.7
+    }
   }
 }
