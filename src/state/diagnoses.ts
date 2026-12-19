@@ -6,7 +6,7 @@ import { writeJsonAtomic } from "./atomic.js";
 export const DIAGNOSES_FILE = "diagnoses.json";
 
 const entrySchema = z.object({
-  verdict: z.literal("no-change"),
+  verdict: z.enum(["no-change", "gave-up"]),
   reason: z.string().min(1),
   firstSeen: z.string(),
   sessionId: z.string().optional(),
@@ -44,14 +44,14 @@ export async function findDiagnosis(
 export async function recordDiagnosis(
   dataDir: string,
   item: { pkg: string; from: string; to: string },
-  entry: { reason: string; fingerprint: string; sessionId?: string; now: Date },
+  entry: { reason: string; fingerprint: string; sessionId?: string; now: Date; verdict?: "no-change" | "gave-up" },
 ): Promise<void> {
   const all = await loadDiagnoses(dataDir);
   const key = diagnosisKey(item);
   const previous = all[key];
   const firstSeen = previous?.fingerprint === entry.fingerprint ? previous.firstSeen : entry.now.toISOString();
   all[key] = {
-    verdict: "no-change",
+    verdict: entry.verdict ?? "no-change",
     reason: entry.reason,
     firstSeen,
     ...(entry.sessionId === undefined ? {} : { sessionId: entry.sessionId }),

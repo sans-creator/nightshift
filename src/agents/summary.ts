@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { metricDiffSchema, type NightEvent } from "../state/events.js";
 import type { Item, RunState } from "../state/state.js";
+import { issueUrl } from "../tools/sonar.js";
 import { oneLineSummary } from "./pr-body.js";
 
 const lane = z.enum(["scout", "upgrader", "gatekeeper", "reporter", "system"]);
@@ -67,6 +68,21 @@ export const summarySchema = z.object({
   items: z.array(itemSummary),
   /** Things that stopped the night before any package: shown first under "Needs you". */
   blockers: z.array(z.object({ kind: z.literal("baseline_failed"), title: z.string(), reason: z.string(), decision: z.string() })).optional(),
+  /** Sonar issues the janitor fixed (or gave up on) tonight. */
+  janitor: z
+    .array(
+      z.object({
+        rule: z.string(),
+        ruleName: z.string().optional(),
+        file: z.string(),
+        status: z.enum(["fixed", "failed"]),
+        issues: z.array(z.object({ key: z.string(), url: z.string() })),
+        prUrl: z.string().optional(),
+        explanation: z.string().optional(),
+        reason: z.string().optional(),
+      }),
+    )
+    .optional(),
   timeline: z.array(
     z.object({ ts: z.string(), lane, type: z.string(), pkg: z.string().optional(), label: z.string() }),
   ),
@@ -303,6 +319,9 @@ const LABELS: { [K in NightEvent["type"]]: (event: OfType<K>) => string } = {
   tirion_review_done: (e) => `Tirion reviewed ${e.pkg}: ${e.outcome}`,
   patrol_cycle_started: (e) => `Patrol cycle ${e.cycle} started`,
   patrol_cycle_done: (e) => `Patrol cycle ${e.cycle} done: ${e.message}`,
+  janitor_issue_started: (e) => `Janitor started on ${e.rule} in ${e.file}`,
+  janitor_issue_fixed: (e) => `Janitor fixed ${e.rule} in ${e.file}: ${e.prUrl}`,
+  janitor_issue_failed: (e) => `Janitor left ${e.rule} in ${e.file}: ${e.message}`,
   orphan_killed: (e) => `Killed orphaned process ${e.pid}${e.pkg === undefined ? "" : ` (${e.pkg})`}`,
   orphan_check_skipped: (e) => `Orphan check skipped for ${e.pkg}: ${e.message}`,
 };
@@ -326,6 +345,24 @@ function markersOf(events: readonly NightEvent[], heartbeatSec: number): Summary
     previous = event;
   }
   return markers;
+}
+
+/** The latest outcome per rule and file: fixed (with its PR) or failed (with the reason). */
+export function janitorOf(events: readonly NightEvent[]): NonNullable<Summary["janitor"]> {
+  const latest = new Map<string, NonNullable<Summary["janitor"]>[number]>();
+  for (const e of events) {
+    if (e.type !== "janitor_issue_fixed" && e.type !== "janitor_issue_failed") continue;
+    const project = e.projectKey;
+    latest.set(`${e.rule}\0${e.file}`, {
+      rule: e.rule,
+      ...(e.ruleName === undefined ? {} : { ruleName: e.ruleName }),
+      file: e.file,
+      status: e.type === "janitor_issue_fixed" ? "fixed" : "failed",
+      issues: e.issueKeys.map((key) => ({ key, url: project === undefined ? "" : issueUrl(project, key) })),
+      ...(e.type === "janitor_issue_fixed" ? { prUrl: e.prUrl, explanation: e.message ?? "" } : { reason: e.message }),
+    });
+  }
+  return [...latest.values()];
 }
 
 function outdatedOf(events: readonly NightEvent[], fallback: number): number {
@@ -360,6 +397,7 @@ export function buildSummary(allEvents: readonly NightEvent[], state: RunState, 
   const finished = last(events, "job_finished");
   const startedAt = events[0]?.ts ?? state.startedAt;
   const endedAt = finished?.ts ?? events.at(-1)?.ts ?? startedAt;
+  const janitor = janitorOf(events);
   const blockers = state.baselineFailed === undefined ? [] : [baselineBlocker(state.baselineFailed)];
   const prs = items.filter((item) => item.status === "pr_opened");
   const alreadyOpen = items.filter((item) => item.reason?.startsWith("PR already open") === true);
@@ -387,11 +425,12 @@ export function buildSummary(allEvents: readonly NightEvent[], state: RunState, 
       rolledBack: items.filter((item) => item.rolledBack).length,
       skipped: items.filter((item) => item.status === "skipped" && !item.rolledBack).length,
       needsYou: items.filter((item) => item.needsYou).length + blockers.length,
-      tirionCalls: sum(state.items.map((item) => item.tirionCallsUsed)),
+      tirionCalls: sum(state.items.map((item) => item.tirionCallsUsed)) + (state.janitor?.calls ?? 0),
       costUsd: sum(events.map((event) => event.costUsd)),
     },
     items,
     ...(blockers.length === 0 ? {} : { blockers }),
+    ...(janitor.length === 0 ? {} : { janitor }),
     timeline: events.map((event) => ({
       ts: event.ts,
       lane: event.agent,

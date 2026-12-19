@@ -243,3 +243,27 @@ export function reviewLine(item: ItemView): { glyph: string; text: string } | un
   const lead = review.outcome === "changed" ? "Tirion review: made a source change." : "Tirion review: nothing to change.";
   return { glyph: review.outcome === "changed" ? "◆" : "✓", text: `${lead} ${review.note}`.trim() };
 }
+
+export interface JanitorRow {
+  title: string;
+  file: string;
+  status: "fixed" | "failed";
+  glyph: string;
+  prUrl: string | undefined;
+  issues: Array<{ key: string; url: string }>;
+  note: string | undefined;
+}
+
+/** Sonar issues fixed tonight first, then the ones Tirion gave up on, each with its links and note. */
+export function janitorRows(summary: Summary): JanitorRow[] {
+  const rows = (summary.janitor ?? []).map((entry): JanitorRow => ({
+    title: `${entry.ruleName ?? entry.rule} in ${entry.file}`,
+    file: entry.file,
+    status: entry.status,
+    glyph: entry.status === "fixed" ? "✓" : "✕",
+    prUrl: entry.prUrl,
+    issues: entry.issues.filter((issue) => issue.url !== ""),
+    note: entry.status === "fixed" ? entry.explanation : entry.reason,
+  }));
+  return [...rows.filter((row) => row.status === "fixed"), ...rows.filter((row) => row.status === "failed")];
+}

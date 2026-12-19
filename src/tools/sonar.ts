@@ -344,3 +344,110 @@ export function describeFinding(finding: Finding): string {
   const where = finding.line === undefined ? finding.file : `${finding.file}:${finding.line}`;
   return `${finding.rule} ${where} ${finding.message}`;
 }
+
+// ---------- open issues and rules (the janitor) ----------
+
+export interface OpenIssue extends Finding {
+  type: string;
+  severity: string;
+  endLine: number | undefined;
+}
+
+export type OpenIssuesResult = { ok: true; issues: OpenIssue[] } | SonarFailure;
+
+const openIssuesSchema = z.object({
+  issues: z.array(
+    z.looseObject({
+      key: z.string(),
+      rule: z.string(),
+      type: z.string().optional(),
+      severity: z.string().optional(),
+      component: z.string(),
+      line: z.number().optional(),
+      textRange: z.looseObject({ startLine: z.number().optional(), endLine: z.number().optional() }).optional(),
+      message: z.string(),
+    }),
+  ),
+});
+
+/** OPEN and CONFIRMED vulnerabilities, bugs and code smells of a project's main branch. */
+export async function getOpenIssues(projectKey: string, config: SonarConfig): Promise<OpenIssuesResult> {
+  const result = await getJson(config, "/api/issues/search", {
+    componentKeys: projectKey,
+    issueStatuses: "OPEN,CONFIRMED",
+    types: "VULNERABILITY,BUG,CODE_SMELL",
+    ps: "500",
+  });
+  if (!result.ok) {
+    return fail(result);
+  }
+  const parsed = openIssuesSchema.safeParse(result.data);
+  if (!parsed.success) {
+    return parseFailure("open issues");
+  }
+  const issues = parsed.data.issues.map((issue): OpenIssue => ({
+    key: issue.key,
+    rule: issue.rule,
+    type: issue.type ?? "CODE_SMELL",
+    severity: issue.severity ?? "INFO",
+    file: fileOf(issue.component, projectKey),
+    line: issue.line ?? issue.textRange?.startLine,
+    endLine: issue.textRange?.endLine ?? issue.line,
+    message: issue.message,
+  }));
+  return { ok: true, issues };
+}
+
+export interface RuleInfo {
+  name: string;
+  description: string;
+}
+
+export type RuleResult = { ok: true; rule: RuleInfo } | SonarFailure;
+
+const ruleSchema = z.object({
+  rule: z.looseObject({
+    name: z.string(),
+    mdDesc: z.string().optional(),
+    htmlDesc: z.string().optional(),
+    descriptionSections: z.array(z.looseObject({ content: z.string().optional() })).optional(),
+  }),
+});
+
+const DESCRIPTION_MAX = 3000;
+
+/** Plain text of rule HTML: tags dropped character by character (no backtracking), whitespace collapsed. */
+export function stripTags(html: string): string {
+  let out = "";
+  let inTag = false;
+  for (const char of html) {
+    if (char === "<") inTag = true;
+    else if (char === ">") inTag = false;
+    else if (!inTag) out += char;
+  }
+  const plain = out.split(/\s+/).filter((word) => word !== "").join(" ");
+  return plain.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
+}
+
+/** The rule's name and description (api/rules/show). */
+export async function getRule(ruleKey: string, config: SonarConfig): Promise<RuleResult> {
+  const result = await getJson(config, "/api/rules/show", { key: ruleKey });
+  if (!result.ok) {
+    return fail(result);
+  }
+  const parsed = ruleSchema.safeParse(result.data);
+  if (!parsed.success) {
+    return parseFailure("rule");
+  }
+  const { name, mdDesc, htmlDesc, descriptionSections } = parsed.data.rule;
+  const html = htmlDesc ?? descriptionSections?.map((section) => section.content ?? "").join(" ") ?? "";
+  const description = (mdDesc ?? stripTags(html)).slice(0, DESCRIPTION_MAX);
+  return { ok: true, rule: { name, description } };
+}
+
+/** A link to one issue on sonarcloud.io. */
+export function issueUrl(projectKey: string, key: string): string {
+  const id = encodeURIComponent(projectKey);
+  const issue = encodeURIComponent(key);
+  return `${SONAR_HOST}/project/issues?id=${id}&issues=${issue}&open=${issue}`;
+}

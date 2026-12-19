@@ -33,6 +33,8 @@ const runStateSchema = z.object({
   instanceId: z.string().min(1).optional(),
   /** Decided once per run from the base branch's lockfile. */
   packageManager: z.enum(["pnpm", "yarn", "npm"]).optional(),
+  /** Sonar janitor use this night: Tirion calls and issues attempted (both count toward the caps). */
+  janitor: z.object({ calls: z.number().int().nonnegative(), issues: z.number().int().nonnegative() }).optional(),
   /** Set when the base branch failed verification before any upgrade; the night then ends. */
   baselineFailed: z.object({ branch: z.string(), reason: z.string(), at: z.string() }).optional(),
   /** Patrol cycles finished so far and when the next one is due; survives a crash-resume. */
@@ -159,6 +161,11 @@ export function setBaselineFailed(state: RunState, failed: { branch: string; rea
 
 export function setPackageManager(state: RunState, packageManager: "pnpm" | "yarn" | "npm"): Transition {
   return { ok: true, state: { ...state, packageManager } };
+}
+
+export function addJanitorUse(state: RunState, use: { calls?: number; issues?: number }): Transition {
+  const now = state.janitor ?? { calls: 0, issues: 0 };
+  return { ok: true, state: { ...state, janitor: { calls: now.calls + (use.calls ?? 0), issues: now.issues + (use.issues ?? 0) } } };
 }
 
 export function setPatrol(state: RunState, patrol: NonNullable<RunState["patrol"]>): Transition {

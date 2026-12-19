@@ -617,6 +617,16 @@ describe("runUpgrader", () => {
     expect(item().status).toBe("failed");
   });
 
+  it("shows the deprecation even when a remembered diagnosis would short-circuit the item", async () => {
+    h = await makeHarness();
+    h.tools.viewDeprecation.mockResolvedValue({ ok: true, deprecated: "Please use @faker-js/faker instead." });
+    const { recordDiagnosis } = await import("../state/diagnoses.js");
+    await recordDiagnosis(h.dir, { pkg: "axios", from: "0.27.2", to: "1.7.9" }, { reason: "old", fingerprint: "fp-1", now: new Date() });
+    await runUpgrader(h.ctx);
+    expect(item().reason).toContain("Suggested replacement: @faker-js/faker");
+    expect(item().reason).not.toContain("Needs you since");
+  });
+
   it("does nothing when no item is left", async () => {
     h = await makeHarness([]);
     await runUpgrader(h.ctx);

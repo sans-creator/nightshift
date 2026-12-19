@@ -2,7 +2,7 @@ import { ItemCard, PrLink } from "../components/ItemCard";
 import { Rich } from "../components/Rich";
 import { Timeline } from "../components/Timeline";
 import {
-  NIGHTSHIFT_REPO, baselineRatings, beforeAfterBars, beforeAfterHeadline, costLine, heroSentence, heroTiles, repoUrl, sections, subtitle,
+  NIGHTSHIFT_REPO, baselineRatings, janitorRows, beforeAfterBars, beforeAfterHeadline, costLine, heroSentence, heroTiles, repoUrl, sections, subtitle,
 } from "../lib/format";
 import { loadSummary } from "../lib/load";
 import { cardText } from "../lib/text";
@@ -11,6 +11,7 @@ export default function Page() {
   const summary = loadSummary();
   const { needs, opened, waiting, other } = sections(summary.items);
   const blockers = summary.blockers ?? [];
+  const janitor = janitorRows(summary);
   const target = repoUrl(summary.night.targetRepo);
   const ratings = baselineRatings(summary);
   return (
@@ -57,6 +58,19 @@ export default function Page() {
         <section aria-labelledby="opened">
           <h2 id="opened">Opened tonight ({opened.length})</h2>
           {opened.map((item) => <ItemCard key={item.pkg} item={item} />)}
+        </section>
+      ) : null}
+      {janitor.length > 0 ? (
+        <section aria-labelledby="janitor">
+          <h2 id="janitor">Sonar issues fixed tonight ({janitor.filter((row) => row.status === "fixed").length})</h2>
+          {janitor.map((row) => (
+            <article key={`${row.title}`} className="card">
+              <h3>{row.title}</h3>
+              <p><span aria-hidden="true">{row.glyph}</span> {row.status === "fixed" ? "Fixed" : "Not fixed"}{row.prUrl ? <> · <PrLink url={row.prUrl} /></> : null}</p>
+              {row.note ? <details><summary>{row.status === "fixed" ? "Tirion's explanation" : "Why not"}</summary><Rich text={row.note} /></details> : null}
+              {row.issues.length > 0 ? <p className="muted small">{row.issues.map((issue) => <a key={issue.key} href={issue.url} target="_blank" rel="noopener noreferrer">{issue.key} </a>)}</p> : null}
+            </article>
+          ))}
         </section>
       ) : null}
       {other.length > 0 ? (

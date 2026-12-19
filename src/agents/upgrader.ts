@@ -39,9 +39,9 @@ import { unusedDependency } from "./pr-body.js";
 import { testsTouched } from "./test-guard.js";
 import { durationOf, outputOf, runChecks, type Check, type FailedCheck } from "./verify.js";
 
-function remainingCalls(ctx: RunContext): number {
+export function remainingCalls(ctx: RunContext): number {
   const used = ctx.holder.state.items.reduce((sum, item) => sum + item.tirionCallsUsed, 0);
-  return ctx.config.MAX_TIRION_CALLS_PER_RUN - used;
+  return ctx.config.MAX_TIRION_CALLS_PER_RUN - used - (ctx.holder.state.janitor?.calls ?? 0);
 }
 
 export function tirionBlocked(ctx: RunContext): string | undefined {
@@ -420,13 +420,14 @@ export async function runUpgrader(ctx: RunContext): Promise<void> {
   if (open !== undefined) {
     return transition(ctx, (state) => skipItem(state, item.pkg, open, ctx.now()));
   }
-  const diagnosed = await knownDiagnosis(ctx, item);
-  if (diagnosed !== undefined) {
-    return transition(ctx, (state) => skipItem(state, item.pkg, diagnosed, ctx.now()));
-  }
   const deprecated = await deprecationProblem(ctx, item);
   if (deprecated !== undefined) {
     return transition(ctx, (state) => skipItem(state, item.pkg, deprecated, ctx.now()));
+  }
+  // The deprecation (and the replacement it names) comes first: a remembered diagnosis must not hide it.
+  const diagnosed = await knownDiagnosis(ctx, item);
+  if (diagnosed !== undefined) {
+    return transition(ctx, (state) => skipItem(state, item.pkg, diagnosed, ctx.now()));
   }
   const problem = await prepareBranch(ctx, item);
   if (problem) {

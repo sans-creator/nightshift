@@ -36,6 +36,14 @@ export const metricDiffSchema = z.object({
 const diffs = z.array(metricDiffSchema).optional();
 const text = z.string().min(1);
 
+const janitorFields = {
+  rule: text,
+  file: text,
+  issueKeys: z.array(z.string()),
+  ruleName: z.string().optional(),
+  projectKey: z.string().optional(),
+};
+
 export const eventSchema = z.discriminatedUnion("type", [
   base.extend({ type: z.literal("job_started") }),
   base.extend({ type: z.literal("queue_built"), count: z.number().int().nonnegative() }),
@@ -75,6 +83,9 @@ export const eventSchema = z.discriminatedUnion("type", [
   base.extend({ type: z.literal("orphan_killed"), pkg: z.string().min(1).optional(), pid: z.number().int().positive() }),
   base.extend({ type: z.literal("orphan_check_skipped"), pkg: z.string().min(1), message: text }),
   base.extend({ type: z.literal("baseline_failed"), message: text, branch: z.string().min(1) }),
+  base.extend({ type: z.literal("janitor_issue_started"), ...janitorFields }),
+  base.extend({ type: z.literal("janitor_issue_fixed"), ...janitorFields, prUrl: text }),
+  base.extend({ type: z.literal("janitor_issue_failed"), ...janitorFields, message: text }),
   base.extend({ type: z.literal("job_finished") }),
   base.extend({ type: z.literal("heartbeat") }),
   base.extend({

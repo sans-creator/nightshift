@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Summary } from "../../src/agents/summary.js";
 import {
   LANES, beforeAfterBars, beforeAfterHeadline, baselineRatings, clock, costLine, heroTiles, nightDate, ratingLetter, repoUrl, sections, sonarGlance, subtitle, waitingRows, diffRows, formatCost, formatDuration, formatMetric, groupByLane, heroSentence,
-  needsYouItems, reviewLine, nightBounds, positionPct, shortPr, sonarBadge, sortItems, statusLabel, type ItemView,
+  needsYouItems, reviewLine, janitorRows, nightBounds, positionPct, shortPr, sonarBadge, sortItems, statusLabel, type ItemView,
 } from "./format.js";
 
 const item = (over: Partial<ItemView>): ItemView => ({ pkg: "a", from: "1", to: "2", bump: "patch", status: "pr_opened", needsYou: false, rolledBack: false, ...over });
@@ -149,5 +149,16 @@ describe("report header, tiles and sections", () => {
     const rated = { ...summary, beforeAfter: { ...summary.beforeAfter, sonarBaseline: { sqale_rating: 1, security_rating: 2 } } } as Summary;
     expect(baselineRatings(rated)).toEqual([{ label: "security", letter: "B" }, { label: "maintainability", letter: "A" }]);
     expect(ratingLetter(9)).toBe("9");
+  });
+});
+
+describe("janitorRows", () => {
+  it("lists fixed before failed and drops links without a project", () => {
+    const s = { ...summary, janitor: [
+      { rule: "r", file: "a.js", status: "failed", issues: [{ key: "K", url: "" }], reason: "no" },
+      { rule: "r2", ruleName: "Name", file: "b.js", status: "fixed", issues: [{ key: "K2", url: "https://s/K2" }], prUrl: "https://x/pull/1", explanation: "ok" },
+    ] } as Summary;
+    expect(janitorRows(s).map((r) => [r.title, r.status, r.glyph, r.note, r.issues.length])).toEqual([["Name in b.js", "fixed", "✓", "ok", 1], ["r in a.js", "failed", "✕", "no", 0]]);
+    expect(janitorRows(summary)).toEqual([]);
   });
 });

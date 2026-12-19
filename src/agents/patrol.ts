@@ -1,6 +1,7 @@
 import { readEvents } from "../state/events.js";
 import { appendQueue, setPatrol } from "../state/state.js";
 import { NPM_LIMITS, sessionScope, transition, type RunContext } from "./context.js";
+import { sonarJanitorJob } from "./janitor.js";
 import { report } from "./reporter.js";
 import { buildQueue, withPinnedVersions } from "./scout.js";
 
@@ -38,7 +39,7 @@ export const newerVersionsJob: PatrolJob = {
 };
 
 /** The cycle is a list of jobs; later tasks add to it. */
-export const PATROL_JOBS: readonly PatrolJob[] = [newerVersionsJob];
+export const PATROL_JOBS: readonly PatrolJob[] = [newerVersionsJob, sonarJanitorJob];
 
 /** Runs every job and records what the cycle did in state, so a replayed step still knows. */
 export async function runPatrolJobs(ctx: RunContext, cycle: number, jobs: readonly PatrolJob[] = PATROL_JOBS): Promise<PatrolOutcome> {

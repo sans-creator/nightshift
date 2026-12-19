@@ -109,7 +109,8 @@ describe("patrol jobs", () => {
     h.tools.outdated.mockResolvedValue(outdatedWith("1.7.10"));
     const outcome = await runPatrolJobs(h.ctx, 4);
     expect(outcome.queued).toBe(1);
-    expect(h.ctx.holder.state.patrol?.last).toEqual({ cycle: 4, queued: 1, message: "newer-versions: queued axios 1.7.9 -> 1.7.10" });
+    expect(h.ctx.holder.state.patrol?.last).toMatchObject({ cycle: 4, queued: 1 });
+    expect(h.ctx.holder.state.patrol?.last?.message).toContain("newer-versions: queued axios 1.7.9 -> 1.7.10; sonar-janitor: 0 open issue(s)");
   });
 });
 

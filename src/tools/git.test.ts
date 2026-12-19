@@ -15,6 +15,7 @@ import {
   detectBaseBranch,
   trackedFiles,
   cleanUntracked,
+  inspectChanges,
 } from "./git.js";
 
 vi.mock("./exec.js", () => ({ runCommand: vi.fn() }));
@@ -348,5 +349,26 @@ describe("trackedFiles and cleanUntracked", () => {
     run.mockResolvedValue(ok());
     await cleanUntracked("/r", limits);
     expect(calledArgs()).toEqual([["clean", "-fd"]]);
+  });
+});
+
+describe("inspectChanges", () => {
+  it("stages, then reports added lines, modified and deleted files", async () => {
+    run.mockImplementation(async (_f, args) => {
+      if (args.includes("--name-status")) return ok("M\tsrc/a.js\nD\ttest/x.js\nR100\told.js\tnew.js\nA\tnew.txt\n");
+      if (args.includes("-U0")) return ok("+++ b/src/a.js\n+// NOSONAR\n-old\n+fixed\n");
+      return ok();
+    });
+    expect(await inspectChanges("/r", limits)).toMatchObject({ ok: true, added: "// NOSONAR\nfixed", modified: ["src/a.js", "test/x.js", "old.js"], deleted: ["test/x.js", "old.js"] });
+    expect(calledArgs()[0]).toEqual(["add", "-A"]);
+  });
+
+  it("returns the first failing git step", async () => {
+    run.mockResolvedValueOnce(fail({ stderr: "add" }));
+    expect(await inspectChanges("/r", limits)).toMatchObject({ stderr: "add" });
+    run.mockResolvedValueOnce(ok()).mockResolvedValueOnce(fail({ stderr: "names" }));
+    expect(await inspectChanges("/r", limits)).toMatchObject({ stderr: "names" });
+    run.mockResolvedValueOnce(ok()).mockResolvedValueOnce(ok()).mockResolvedValueOnce(fail({ stderr: "patch" }));
+    expect(await inspectChanges("/r", limits)).toMatchObject({ stderr: "patch" });
   });
 });

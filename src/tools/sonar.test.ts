@@ -232,3 +232,32 @@ describe("findings", () => {
     expect(describeFinding(f({ line: undefined }))).toBe("js:S1 src/a.js m");
   });
 });
+
+describe("open issues and rules", () => {
+  it("reads OPEN and CONFIRMED issues with type, severity and range", async () => {
+    const body = { issues: [{ key: "K", rule: "r:1", type: "BUG", severity: "MAJOR", component: "p:src/a.js", textRange: { startLine: 3, endLine: 5 }, message: "m" }, { key: "L", rule: "r:2", component: "p:b.js", line: 7, message: "n" }] };
+    const { fetchFn, config } = setup(json(body));
+    const { getOpenIssues } = await import("./sonar.js");
+    expect(await getOpenIssues("p", config)).toEqual({ ok: true, issues: [
+      { key: "K", rule: "r:1", type: "BUG", severity: "MAJOR", file: "src/a.js", line: 3, endLine: 5, message: "m" },
+      { key: "L", rule: "r:2", type: "CODE_SMELL", severity: "INFO", file: "b.js", line: 7, endLine: 7, message: "n" },
+    ] });
+    expect(String(fetchFn.mock.calls[0]?.[0])).toContain("issueStatuses=OPEN%2CCONFIRMED");
+    expect(await getOpenIssues("p", setup(json({}, 403)).config)).toMatchObject({ reason: "auth" });
+    expect(await getOpenIssues("p", setup(json({ x: 1 })).config)).toMatchObject({ reason: "http" });
+  });
+
+  it("reads a rule's name and plain description, and builds issue links", async () => {
+    const { getRule, stripTags, issueUrl } = await import("./sonar.js");
+    expect(await getRule("r:1", setup(json({ rule: { name: "N", htmlDesc: "<p>Do &lt;not&gt;  <b>x</b></p>" } })).config)).toEqual({ ok: true, rule: { name: "N", description: "Do <not> x" } });
+    expect(await getRule("r:1", setup(json({ rule: { name: "N", mdDesc: "md" } })).config)).toMatchObject({ rule: { description: "md" } });
+    expect(await getRule("r:1", setup(json({ rule: { name: "N", descriptionSections: [{ content: "<i>a</i>" }, {}] } })).config)).toMatchObject({ rule: { description: "a" } });
+    expect(await getRule("r:1", setup(json({ rule: { name: "N" } })).config)).toMatchObject({ rule: { description: "" } });
+    expect(await getRule("r:1", setup(json({}, 403)).config)).toMatchObject({ reason: "auth" });
+    expect(await getRule("r:1", setup(json({ x: 1 })).config)).toMatchObject({ reason: "http" });
+    const started = performance.now();
+    stripTags("<".repeat(50_000));
+    expect(performance.now() - started).toBeLessThan(50);
+    expect(issueUrl("a b", "K")).toBe("https://sonarcloud.io/project/issues?id=a%20b&issues=K&open=K");
+  });
+});

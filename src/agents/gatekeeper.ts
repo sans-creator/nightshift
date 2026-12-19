@@ -44,7 +44,7 @@ async function measuresOf(ctx: RunContext, projectKey: string): Promise<Read> {
   return { ok: false, reasons: [`sonar: could not read measures of ${projectKey} (${result.reason}): ${result.message}`] };
 }
 
-interface Outcome {
+export interface Outcome {
   reasons: string[];
   diffs: MetricDiff[];
   /** True only when judge() rejected real measures, which is what Tirion can be asked to fix. */
@@ -58,7 +58,7 @@ function waitFailure(failure: SonarFailure): Outcome {
 }
 
 /** Scans the candidate into the staging project and compares it with the baseline; no reasons means accepted. */
-async function verdictFor(ctx: RunContext): Promise<Outcome> {
+export async function verdictFor(ctx: RunContext): Promise<Outcome> {
   const { tools, sonar, config } = ctx;
   const scan = await tools.scanCandidate({
     repoPath: config.TARGET_REPO_PATH,

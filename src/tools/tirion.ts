@@ -90,6 +90,54 @@ export function buildReviewPrompt(context: ReviewPromptContext): string {
   ].join(" ");
 }
 
+export interface JanitorPromptContext {
+  ruleKey: string;
+  ruleName: string;
+  description: string;
+  file: string;
+  issues: ReadonlyArray<{ line: number | undefined; endLine: number | undefined; message: string }>;
+  snippet: string;
+}
+
+/** The Sonar issue Tirion should fix. It carries rule text and code only, never a token or any config. */
+export function buildJanitorPrompt(context: JanitorPromptContext): string {
+  const where = (issue: JanitorPromptContext["issues"][number]): string => {
+    if (issue.line === undefined) return context.file;
+    return issue.endLine === undefined || issue.endLine === issue.line ? `${context.file}:${issue.line}` : `${context.file}:${issue.line}-${issue.endLine}`;
+  };
+  return [
+    `SonarQube reports ${context.issues.length} open issue(s) of rule ${context.ruleKey} (${context.ruleName}) in this repository.`,
+    "",
+    "Rule description:",
+    context.description || "(not available)",
+    "",
+    "Issues:",
+    ...context.issues.map((issue) => `- ${where(issue)} ${issue.message}`),
+    "",
+    `Code around them (${context.file}):`,
+    "```",
+    context.snippet,
+    "```",
+    "",
+    "Make the smallest change that removes the root cause of each issue.",
+    "Do not suppress anything: no NOSONAR, no eslint-disable, no ignore comments.",
+    "Do not delete the flagged code path or the file to make the issue disappear.",
+    "Do not modify, delete or skip existing tests; you may add tests.",
+    "Do not upgrade, add or remove any dependency. All scripts (lint, tests) must still pass.",
+  ].join("\n");
+}
+
+/** What was wrong with the first attempt: failed checks, a regression, or issues still reported. */
+export function buildJanitorFeedbackPrompt(lines: readonly string[]): string {
+  return [
+    "Your change was verified and is not accepted yet:",
+    "",
+    ...lines.slice(0, MAX_PROMPT_FINDINGS),
+    "",
+    "Fix this in the same smallest-change spirit. No suppressions, do not delete the flagged code, do not modify or delete tests, and all scripts must pass.",
+  ].join("\n");
+}
+
 export interface SonarPromptContext {
   pkg: string;
   from: string;

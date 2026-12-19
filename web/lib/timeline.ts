@@ -13,6 +13,8 @@ export const KINDS: ReadonlyArray<{ kind: Kind; label: string; shape: string }> 
 
 export function eventKind(type: string): Kind {
   if (type === "tests_failed" || type === "item_failed" || type === "tirion_unavailable") return "failure";
+  if (type === "janitor_issue_failed") return "failure";
+  if (type.startsWith("janitor_")) return "sonar";
   if (type.startsWith("tirion_") || type.startsWith("sonar_feedback")) return "tirion";
   if (type === "sonar_passed" || type === "sonar_failed") return "sonar";
   if (type === "pr_opened") return "pr";

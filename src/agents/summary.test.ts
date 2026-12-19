@@ -288,3 +288,24 @@ describe("baseline blocker", () => {
     expect(buildSummary([], state([])).blockers).toBeUndefined();
   });
 });
+
+describe("janitor in the summary", () => {
+  const base = { agent: "system", rule: "jssecurity:S5147", file: "src/a.js", issueKeys: ["K1"], ruleName: "NoSQL injection", projectKey: "p" };
+  it("keeps the latest outcome per rule and file, with links, and counts janitor Tirion calls", () => {
+    const events = [
+      at("2026-12-18T22:00:00Z", { ...base, type: "janitor_issue_started" }),
+      at("2026-12-18T22:01:00Z", { ...base, type: "janitor_issue_failed", message: "no" }),
+      at("2026-12-18T22:02:00Z", { ...base, type: "janitor_issue_fixed", prUrl: "https://x/pull/1", message: "done" }),
+      at("2026-12-18T22:03:00Z", { ...base, file: "b.js", projectKey: undefined, type: "janitor_issue_failed", message: "why" }),
+    ];
+    const summary = buildSummary(events, { ...state([]), janitor: { calls: 2, issues: 2 } });
+    expect(summary.janitor).toMatchObject([
+      { status: "fixed", prUrl: "https://x/pull/1", explanation: "done", issues: [{ key: "K1", url: "https://sonarcloud.io/project/issues?id=p&issues=K1&open=K1" }] },
+      { status: "failed", reason: "why", issues: [{ key: "K1", url: "" }] },
+    ]);
+    expect(summary.hero.tirionCalls).toBe(2);
+    expect(summary.timeline.map((e) => e.label)).toContain("Janitor fixed jssecurity:S5147 in src/a.js: https://x/pull/1");
+    expect(summary.timeline.map((e) => e.label)).toContain("Janitor started on jssecurity:S5147 in src/a.js");
+    expect(buildSummary([], state([])).janitor).toBeUndefined();
+  });
+});

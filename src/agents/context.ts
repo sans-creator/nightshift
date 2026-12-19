@@ -18,6 +18,7 @@ import {
   changedFiles,
   trackedFiles,
   cleanUntracked,
+  inspectChanges,
 } from "../tools/git.js";
 import { findOpenPullRequest, openPullRequest } from "../tools/gh.js";
 import { readLocked } from "../tools/lockfile.js";
@@ -26,7 +27,8 @@ import { packageInUse } from "../tools/usage.js";
 import { fingerprintTarget } from "./fingerprint.js";
 import { ensureLocalExcludes } from "../tools/exclude.js";
 import { readScanDirs, scanCandidate } from "../tools/scanner.js";
-import { getHotspots, getIssues, getMeasures, waitForCeTask, type SonarConfig } from "../tools/sonar.js";
+import { readSnippet } from "../tools/snippet.js";
+import { getHotspots, getIssues, getMeasures, getOpenIssues, getRule, waitForCeTask, type SonarConfig } from "../tools/sonar.js";
 import { resumeFix, startFix } from "../tools/tirion.js";
 
 export const GIT_LIMITS = { timeoutMs: 120_000 };
@@ -59,6 +61,10 @@ export interface Tools {
   treeSnapshot: typeof treeSnapshot;
   changedFiles: typeof changedFiles;
   trackedFiles: typeof trackedFiles;
+  inspectChanges: typeof inspectChanges;
+  readSnippet: typeof readSnippet;
+  getOpenIssues: typeof getOpenIssues;
+  getRule: typeof getRule;
   cleanUntracked: typeof cleanUntracked;
   readLocked: typeof readLocked;
   verifyLockfile: typeof verifyLockfile;
@@ -98,6 +104,10 @@ export const realTools: Tools = {
   treeSnapshot,
   changedFiles,
   trackedFiles,
+  inspectChanges,
+  readSnippet,
+  getOpenIssues,
+  getRule,
   cleanUntracked,
   readLocked,
   verifyLockfile,
@@ -141,6 +151,8 @@ export interface RunContext {
     review?: { outcome: "changed" | "no-change" | "skipped"; note: string } | undefined;
     /** The patrol cycle being run, for its step. */
     patrolCycle?: number | undefined;
+    /** Janitor groups already reported as left alone this run (no repeat events). */
+    janitorNoted?: Set<string> | undefined;
     /** Packages upgraded together with the current item (peer-dependency group). */
     group?: string[] | undefined;
     /** Fingerprint of the target (tests + lock entry) taken on main before this item's branch. */

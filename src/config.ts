@@ -36,6 +36,8 @@ const configSchema = z.object({
   TARGET_BASE_BRANCH: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._/-]*$/, "must be a plain branch name").optional(),
   /** Most packages queued per night; the default is effectively all of them. */
   MAX_ITEMS_PER_RUN: positiveInt.default(50),
+  /** Most Sonar issues the janitor tries to fix per night (0 turns it off). */
+  JANITOR_MAX_ISSUES_PER_RUN: z.coerce.number().int().nonnegative().default(5),
   /** Candidates are scanned as the MAIN branch of this project (Free plan has no branch data). */
   STAGING_SONAR_PROJECT_KEY: z.string().min(1),
   /** Largest coverage drop (percentage points) a candidate may have against the baseline. */

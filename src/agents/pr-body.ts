@@ -78,3 +78,32 @@ export function pullRequestBody(item: Item, diffs: readonly MetricDiff[], tirion
   }
   return lines.join("\n");
 }
+
+export interface JanitorBodyInput {
+  ruleKey: string;
+  ruleName: string;
+  file: string;
+  diffs: readonly MetricDiff[];
+  resolved: ReadonlyArray<{ key: string; line: number | undefined; message: string; url: string }>;
+  explanation: string;
+}
+
+/** Evidence for a Sonar-issue fix: before/after metrics, the resolved issues with links, Tirion's explanation. */
+export function janitorBody(input: JanitorBodyInput): string {
+  const issues = input.resolved.map((issue) => `- [${issue.key}](${issue.url})${issue.line === undefined ? "" : ` (line ${issue.line})`}: ${issue.message}`);
+  return [
+    `Fixes ${input.resolved.length} SonarQube issue(s) of rule \`${input.ruleKey}\` (${input.ruleName}) in \`${input.file}\`.`,
+    "",
+    "A staging scan of this change shows the issues gone and no other metric worse:",
+    "",
+    diffTable(input.diffs),
+    "",
+    "### Resolved issues",
+    "",
+    ...issues,
+    "",
+    "### Tirion's explanation",
+    "",
+    input.explanation === "" ? "(no explanation)" : input.explanation,
+  ].join("\n");
+}

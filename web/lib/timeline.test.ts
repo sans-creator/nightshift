@@ -8,8 +8,8 @@ const gap: Marker = { ts: "2026-12-18T11:03:10Z", kind: "gap", label: "x", durat
 
 describe("eventKind", () => {
   it("maps every family to a kind", () => {
-    expect(["tests_failed", "tirion_fix_done", "sonar_feedback_done", "sonar_passed", "pr_opened", "item_skipped", "heartbeat", "tirion_unavailable"].map(eventKind))
-      .toEqual(["failure", "tirion", "tirion", "sonar", "pr", "skip", "info", "failure"]);
+    expect(["tests_failed", "tirion_fix_done", "sonar_feedback_done", "sonar_passed", "pr_opened", "item_skipped", "heartbeat", "tirion_unavailable", "janitor_issue_fixed", "janitor_issue_failed"].map(eventKind))
+      .toEqual(["failure", "tirion", "tirion", "sonar", "pr", "skip", "info", "failure", "sonar", "failure"]);
   });
 });
 

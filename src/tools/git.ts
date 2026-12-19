@@ -277,3 +277,40 @@ export async function deleteRemoteBranch(
   const result = await git(cwd, ["push", "origin", "--delete", name], limits);
   return alreadyGone(result) ?? result;
 }
+
+export type ChangesResult = (RunOk & { added: string; modified: string[]; deleted: string[] }) | RunFailure;
+
+/**
+ * What the working tree changed against HEAD, new files included (they are staged first): the added
+ * lines, the tracked files modified or deleted, and the files deleted.
+ */
+export async function inspectChanges(cwd: string, limits: Limits): Promise<ChangesResult> {
+  const staged = await git(cwd, ["add", "-A"], limits);
+  if (!staged.ok) {
+    return staged;
+  }
+  const names = await git(cwd, ["diff", "--cached", "--name-status", "--no-color", "HEAD"], limits);
+  if (!names.ok) {
+    return names;
+  }
+  const patch = await git(cwd, ["diff", "--cached", "-U0", "--no-color", "HEAD"], limits);
+  if (!patch.ok) {
+    return patch;
+  }
+  const modified: string[] = [];
+  const deleted: string[] = [];
+  for (const line of names.stdout.split("\n")) {
+    const [status = "", first = ""] = line.split("\t");
+    if (status.startsWith("M")) modified.push(first);
+    if (status.startsWith("D") || status.startsWith("R")) {
+      modified.push(first);
+      deleted.push(first);
+    }
+  }
+  const added = patch.stdout
+    .split("\n")
+    .filter((line) => line.startsWith("+") && !line.startsWith("+++"))
+    .map((line) => line.slice(1))
+    .join("\n");
+  return { ...patch, added, modified, deleted };
+}
