@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -24,5 +24,14 @@ describe("writeJsonAtomic", () => {
     circular["self"] = circular;
     await expect(writeJsonAtomic(join(dir, "x.json"), circular)).rejects.toThrow();
     expect(readdirSync(dir)).toEqual([]);
+  });
+
+  it("replaces an existing file with the new content and creates missing directories", async () => {
+    dir = mkdtempSync(join(tmpdir(), "ns-atomic-"));
+    const path = join(dir, "nested", "state.json");
+    await writeJsonAtomic(path, { v: 1 });
+    await writeJsonAtomic(path, { v: 2 });
+    expect(readFileSync(path, "utf8")).toBe('{\n  "v": 2\n}\n');
+    expect(readdirSync(join(dir, "nested"))).toEqual(["state.json"]);
   });
 });

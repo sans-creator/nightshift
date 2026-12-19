@@ -1,7 +1,8 @@
-import { open, readFile, rename, mkdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { z } from "zod";
+import { writeJsonAtomic } from "./atomic.js";
 
 export const MAX_RESTART_ATTEMPTS = 2;
 export const DEFAULT_DATA_DIR = "data";
@@ -67,33 +68,9 @@ export function statePath(dataDir: string = DEFAULT_DATA_DIR): string {
   return join(dataDir, STATE_FILE_NAME);
 }
 
-async function syncDirectory(dir: string): Promise<void> {
-  try {
-    const handle = await open(dir, "r");
-    try {
-      await handle.sync();
-    } finally {
-      await handle.close();
-    }
-  } catch {
-    // directory fsync is unsupported on some platforms; the rename is still atomic
-  }
-}
-
-/** Temp file in the same directory, fsync, rename over the target. */
+/** Temp file in the same directory, fsync, rename over the target (see writeJsonAtomic). */
 export async function saveState(state: RunState, dataDir: string = DEFAULT_DATA_DIR): Promise<void> {
-  await mkdir(dataDir, { recursive: true });
-  const target = statePath(dataDir);
-  const temp = `${target}.${process.pid}.tmp`;
-  const handle = await open(temp, "w");
-  try {
-    await handle.writeFile(`${JSON.stringify(state, null, 2)}\n`);
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
-  await rename(temp, target);
-  await syncDirectory(dataDir);
+  await writeJsonAtomic(statePath(dataDir), state);
 }
 
 export async function readState(dataDir: string = DEFAULT_DATA_DIR): Promise<RunState | undefined> {
