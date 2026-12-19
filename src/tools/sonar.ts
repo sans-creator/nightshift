@@ -347,13 +347,35 @@ export function describeFinding(finding: Finding): string {
 
 // ---------- open issues and rules (the janitor) ----------
 
+export interface FlowStep {
+  component: string;
+  file: string;
+  line: number | undefined;
+  endLine: number | undefined;
+  message: string;
+}
+
 export interface OpenIssue extends Finding {
   type: string;
   severity: string;
   endLine: number | undefined;
+  /** Data flows (taint: source to sink), when the rule has them. */
+  flows?: FlowStep[][];
 }
 
 export type OpenIssuesResult = { ok: true; issues: OpenIssue[] } | SonarFailure;
+
+const flowSchema = z.looseObject({
+  locations: z
+    .array(
+      z.looseObject({
+        component: z.string(),
+        textRange: z.looseObject({ startLine: z.number().optional(), endLine: z.number().optional() }).optional(),
+        msg: z.string().optional(),
+      }),
+    )
+    .optional(),
+});
 
 const openIssuesSchema = z.object({
   issues: z.array(
@@ -365,6 +387,7 @@ const openIssuesSchema = z.object({
       component: z.string(),
       line: z.number().optional(),
       textRange: z.looseObject({ startLine: z.number().optional(), endLine: z.number().optional() }).optional(),
+      flows: z.array(flowSchema).optional(),
       message: z.string(),
     }),
   ),
@@ -376,6 +399,7 @@ export async function getOpenIssues(projectKey: string, config: SonarConfig): Pr
     componentKeys: projectKey,
     issueStatuses: "OPEN,CONFIRMED",
     types: "VULNERABILITY,BUG,CODE_SMELL",
+    additionalFields: "_all",
     ps: "500",
   });
   if (!result.ok) {
@@ -394,8 +418,24 @@ export async function getOpenIssues(projectKey: string, config: SonarConfig): Pr
     line: issue.line ?? issue.textRange?.startLine,
     endLine: issue.textRange?.endLine ?? issue.line,
     message: issue.message,
+    ...flowsOf(issue.flows, projectKey),
   }));
   return { ok: true, issues };
+}
+
+function flowsOf(flows: z.infer<typeof flowSchema>[] | undefined, projectKey: string): { flows?: FlowStep[][] } {
+  const steps = (flows ?? [])
+    .map((flow) =>
+      (flow.locations ?? []).map((location): FlowStep => ({
+        component: location.component,
+        file: fileOf(location.component, projectKey),
+        line: location.textRange?.startLine,
+        endLine: location.textRange?.endLine,
+        message: location.msg ?? "",
+      })),
+    )
+    .filter((flow) => flow.length > 0);
+  return steps.length === 0 ? {} : { flows: steps };
 }
 
 export interface RuleInfo {
@@ -450,4 +490,21 @@ export function issueUrl(projectKey: string, key: string): string {
   const id = encodeURIComponent(projectKey);
   const issue = encodeURIComponent(key);
   return `${SONAR_HOST}/project/issues?id=${id}&issues=${issue}&open=${issue}`;
+}
+
+export type SourceLinesResult = { ok: true; text: string } | SonarFailure;
+
+const sourceLinesSchema = z.object({ sources: z.array(z.looseObject({ line: z.number(), code: z.string().optional() })) });
+
+/** Numbered source lines of one file (api/sources/lines); `component` is the full component key. */
+export async function getSourceLines(component: string, from: number, to: number, config: SonarConfig): Promise<SourceLinesResult> {
+  const result = await getJson(config, "/api/sources/lines", { key: component, from: String(from), to: String(Math.max(from, to)) });
+  if (!result.ok) {
+    return fail(result);
+  }
+  const parsed = sourceLinesSchema.safeParse(result.data);
+  if (!parsed.success) {
+    return parseFailure("source lines");
+  }
+  return { ok: true, text: parsed.data.sources.map((source) => `${source.line}: ${stripTags(source.code ?? "")}`).join("\n") };
 }

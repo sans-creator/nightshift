@@ -13,11 +13,11 @@ import {
 import { GIT_LIMITS, INSTALL_LIMITS, NETWORK_GIT_LIMITS, sessionScope, transition, type RunContext } from "./context.js";
 import { verdictFor } from "./gatekeeper.js";
 import { ensureManager, managerOf } from "./manager.js";
-import { janitorBody } from "./pr-body.js";
+import { behaviourChange, janitorBody } from "./pr-body.js";
 import { report } from "./reporter.js";
-import { returnToMain, rollback } from "./rollback.js";
+import { restoreDependencies, returnToMain, rollback } from "./rollback.js";
 import { isTestFile } from "./test-guard.js";
-import { remainingCalls, snapshot, tirionBlocked } from "./upgrader.js";
+import { remainingCalls, tirionBlocked } from "./upgrader.js";
 import { outputOf, runChecks } from "./verify.js";
 import type { PatrolJob } from "./patrol.js";
 
@@ -126,7 +126,7 @@ const hard = (reason: string, remember = true): Verified => ({ ok: false, reason
 /** Guards on what Tirion changed: no suppressions, no deleted file, no weakened tests. */
 async function guardChanges(ctx: RunContext, job: Job): Promise<Verified | undefined> {
   const repo = ctx.config.TARGET_REPO_PATH;
-  const changes = await ctx.tools.inspectChanges(repo, GIT_LIMITS);
+  const changes = await ctx.tools.inspectChanges(repo, GIT_LIMITS, ctx.baseBranch);
   if (!changes.ok) {
     return hard(`could not inspect Tirion's change: ${outputOf(changes).slice(-300)}`, false);
   }
@@ -176,7 +176,14 @@ async function scanChanges(ctx: RunContext, job: Job): Promise<Verified> {
   const metric = TYPE_METRIC[job.group.type];
   const diff = outcome.diffs.find((entry) => entry.metric === metric);
   const notDown = diff !== undefined && !(diff.candidate !== undefined && diff.baseline !== undefined && diff.candidate < diff.baseline);
-  const lines = [...outcome.reasons, ...fresh.map((f) => `new issue: ${describeFinding(f)}`), ...unresolved.map((f) => `still reported: ${describeFinding(f)}`)];
+  const stillStaging = staging.issues.filter((s) => unresolved.some((u) => identity(u) === identity(s)));
+  const flows = await flowLines(ctx, stillStaging);
+  const lines = [
+    ...outcome.reasons,
+    ...fresh.map((f) => `new issue: ${describeFinding(f)}`),
+    ...unresolved.map((f) => `still reported: ${describeFinding(f)}`),
+    ...flows,
+  ];
   if (outcome.regression || unresolved.length > 0 || notDown) {
     const why = outcome.regression ? outcome.reasons.join("; ") : unresolved.length > 0 ? `${unresolved.length} issue(s) still reported` : `${metric} did not go down`;
     return { ok: false, reason: `sonar: ${why}`, retry: lines.length > 0 ? lines : [`${metric} did not go down`], remember: true };
@@ -194,6 +201,28 @@ async function verifyFix(ctx: RunContext, job: Job): Promise<Verified> {
     return hard(`Could not commit the fix: ${outputOf(committed).slice(-300)}`, false);
   }
   return scanChanges(ctx, job);
+}
+
+const MAX_FLOWS = 3;
+const MAX_STEPS = 12;
+
+/** Every step of each issue's data flow with its file, line and code, as SonarQube reports it. */
+export async function flowLines(ctx: RunContext, issues: readonly OpenIssue[]): Promise<string[]> {
+  const lines: string[] = [];
+  for (const issue of issues) {
+    for (const [index, flow] of (issue.flows ?? []).slice(0, MAX_FLOWS).entries()) {
+      lines.push(`Flow ${index + 1} of ${issue.rule} at ${issue.file}:${issue.line ?? "?"}:`);
+      for (const [at, step] of flow.slice(0, MAX_STEPS).entries()) {
+        const from = step.line ?? 1;
+        const code = await ctx.tools.getSourceLines(step.component, from, step.endLine ?? from, ctx.sonar);
+        lines.push(`  ${at + 1}. ${step.file}:${from}${step.message === "" ? "" : ` ${step.message}`}`);
+        if (code.ok) {
+          lines.push(...code.text.split("\n").map((line) => `     ${line}`));
+        }
+      }
+    }
+  }
+  return lines;
 }
 
 async function ask(ctx: RunContext, job: Job, prompt: string, resume: boolean): Promise<TirionResult> {
@@ -250,6 +279,7 @@ async function publish(ctx: RunContext, job: Job, verified: Extract<Verified, { 
     diffs: verified.diffs,
     resolved: verified.resolved.map((issue) => ({ key: issue.key, line: issue.line, message: issue.message, url: issueUrl(project, issue.key) })),
     explanation: job.note.slice(0, NOTE_MAX),
+    behaviourChange: behaviourChange(job.note),
   });
   const pr = await ctx.tools.openPullRequest(
     repo,
@@ -270,22 +300,32 @@ async function publish(ctx: RunContext, job: Job, verified: Extract<Verified, { 
   return "fixed";
 }
 
+/** The branch's whole change against the base branch (commits and working tree); undefined when git cannot say. */
+async function branchPatch(ctx: RunContext): Promise<string | undefined> {
+  const changes = await ctx.tools.inspectChanges(ctx.config.TARGET_REPO_PATH, GIT_LIMITS, ctx.baseBranch);
+  return changes.ok ? changes.patch : undefined;
+}
+
 async function attempts(ctx: RunContext, job: Job, firstPrompt: string): Promise<Step> {
   let prompt = firstPrompt;
+  let lastReason = "";
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const blocked = tirionBlocked(ctx);
     if (blocked !== undefined) {
       return giveUp(ctx, job, blocked, false, true);
     }
-    const before = await snapshot(ctx);
+    const before = await branchPatch(ctx);
     const result = await ask(ctx, job, prompt, attempt > 1);
     if (!result.ok) {
       return giveUp(ctx, job, `Tirion could not fix it (${result.reason}): ${result.message}`, false, ctx.flags.tirionDisabled);
     }
     job.note = result.finalText.trim();
-    const after = await snapshot(ctx);
-    if (before !== undefined && before === after) {
+    const after = await branchPatch(ctx);
+    if (after === "") {
       return giveUp(ctx, job, `Tirion examined the issue and made no changes: ${job.note.slice(0, 600) || "(no explanation given)"}`, "no-change");
+    }
+    if (attempt > 1 && before !== undefined && before === after) {
+      return giveUp(ctx, job, `${lastReason}; Tirion's retry changed nothing`, "gave-up");
     }
     const verified = await verifyFix(ctx, job);
     if (verified.ok) {
@@ -295,6 +335,7 @@ async function attempts(ctx: RunContext, job: Job, firstPrompt: string): Promise
       const suffix = verified.retry === undefined ? "" : ` after ${attempt} Tirion attempt${attempt === 1 ? "" : "s"}`;
       return giveUp(ctx, job, `${verified.reason}${suffix}`, verified.remember ? "gave-up" : false);
     }
+    lastReason = verified.reason;
     prompt = buildJanitorFeedbackPrompt(verified.retry);
   }
   return "failed";
@@ -359,7 +400,12 @@ async function fixGroup(ctx: RunContext, group: IssueGroup, baseline: OpenIssue[
   if (!branch.ok) {
     return giveUp(ctx, job, `Could not create the branch ${job.branch}.`, false);
   }
+  const restored = await restoreDependencies(ctx);
+  if (restored !== undefined) {
+    return giveUp(ctx, job, restored, false);
+  }
   const rule = await ctx.tools.getRule(group.rule, ctx.sonar);
+  const flows = await flowLines(ctx, group.issues);
   const prompt = buildJanitorPrompt({
     ruleKey: group.rule,
     ruleName: job.ruleName,
@@ -367,6 +413,7 @@ async function fixGroup(ctx: RunContext, group: IssueGroup, baseline: OpenIssue[
     file: group.file,
     issues: group.issues.map((issue) => ({ line: issue.line, endLine: issue.endLine, message: issue.message })),
     snippet: job.snippet,
+    flows,
   });
   return attempts(ctx, job, prompt);
 }

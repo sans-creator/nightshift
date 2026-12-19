@@ -117,3 +117,20 @@ export async function readLocked(cwd: string, manager: PackageManager, specs: Re
     return { ok: false, message: error instanceof Error ? error.message : String(error) };
   }
 }
+
+/** Direct dependencies whose installed version differs from what the lockfile pins. */
+export async function installedMismatches(cwd: string, locked: Versions, names: readonly string[]): Promise<string[]> {
+  const wrong: string[] = [];
+  for (const name of names) {
+    const want = locked[name];
+    if (want === undefined) continue;
+    let have = "not installed";
+    try {
+      have = (JSON.parse(await readFile(join(cwd, "node_modules", name, "package.json"), "utf8")) as { version?: string }).version ?? "unknown";
+    } catch {
+      // stays "not installed"
+    }
+    if (have !== want) wrong.push(`${name}: node_modules has ${have}, the lockfile pins ${want}`);
+  }
+  return wrong;
+}

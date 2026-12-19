@@ -85,3 +85,14 @@ describe("Tirion review section", () => {
     expect(pullRequestBody(item, diffs)).not.toContain("Tirion review");
   });
 });
+
+describe("behaviourChange", () => {
+  it("reads the declared change, in either spelling, and ignores none or a missing line", async () => {
+    const { behaviourChange } = await import("./pr-body.js");
+    expect(behaviourChange("BEHAVIOUR CHANGE: origins are restricted")).toBe("origins are restricted");
+    expect(behaviourChange("intro\n**Behavior change:** `x` now throws")).toBe("x now throws");
+    expect(behaviourChange("BEHAVIOUR CHANGE: None")).toBeUndefined();
+    expect(behaviourChange("BEHAVIOUR CHANGE:")).toBeUndefined();
+    expect(behaviourChange("just text")).toBeUndefined();
+  });
+});

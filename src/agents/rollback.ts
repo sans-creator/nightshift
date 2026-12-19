@@ -1,4 +1,6 @@
 import { managerOf } from "./manager.js";
+import { report } from "./reporter.js";
+import { outputOf } from "./verify.js";
 import { GIT_LIMITS, INSTALL_LIMITS, NETWORK_GIT_LIMITS, type RunContext } from "./context.js";
 
 /**
@@ -18,6 +20,34 @@ export async function rollback(ctx: RunContext, branch: string): Promise<void> {
     () => tools.deleteRemoteBranch(repo, branch, NETWORK_GIT_LIMITS),
   ];
   await runSteps(`rollback of ${branch}`, steps);
+  const problem = await restoreDependencies(ctx);
+  if (problem !== undefined) {
+    await report(ctx, "system", "warning", { message: problem });
+  }
+}
+
+/**
+ * A clean install from the base branch's lockfile (the manager's frozen install), then a check that
+ * the direct dependencies in node_modules are the versions the lockfile pins. A failed or rolled-back
+ * install must never leak its node_modules into the next item.
+ */
+export async function restoreDependencies(ctx: RunContext): Promise<string | undefined> {
+  const repo = ctx.config.TARGET_REPO_PATH;
+  const manager = managerOf(ctx);
+  const installed = await ctx.tools.install(repo, INSTALL_LIMITS, { manager });
+  if (!installed.ok) {
+    return `Could not restore node_modules from the ${ctx.baseBranch} lockfile: ${outputOf(installed).slice(-300)}`;
+  }
+  const pinned = await ctx.tools.readPinned(repo);
+  if (manager === undefined || !pinned.ok) {
+    return undefined;
+  }
+  const locked = await ctx.tools.readLocked(repo, manager, pinned.versions);
+  if (!locked.ok) {
+    return undefined;
+  }
+  const wrong = await ctx.tools.installedMismatches(repo, locked.versions, Object.keys(pinned.versions));
+  return wrong.length === 0 ? undefined : `node_modules does not match the ${ctx.baseBranch} lockfile after a clean install: ${wrong.slice(0, 5).join("; ")}`;
 }
 
 type Step = () => Promise<{ ok: true } | { ok: false; reason: string; message?: string; stderr?: string }>;

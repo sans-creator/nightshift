@@ -261,3 +261,25 @@ describe("open issues and rules", () => {
     expect(issueUrl("a b", "K")).toBe("https://sonarcloud.io/project/issues?id=a%20b&issues=K&open=K");
   });
 });
+
+describe("taint flows and source lines", () => {
+  it("reads flow steps with additionalFields=_all, and numbered source lines", async () => {
+    const { getOpenIssues, getSourceLines } = await import("./sonar.js");
+    const body = { issues: [{ key: "K", rule: "jssecurity:S5147", component: "p:a.js", line: 3, message: "m", flows: [
+      { locations: [{ component: "p:a.js", textRange: { startLine: 1, endLine: 2 }, msg: "src" }, { component: "p:b.js", textRange: { startLine: 7, endLine: 7 } }] },
+      { locations: [] },
+    ] }] };
+    const { fetchFn, config } = setup(json(body));
+    const result = await getOpenIssues("p", config);
+    expect(result.ok && result.issues[0]?.flows).toEqual([[
+      { component: "p:a.js", file: "a.js", line: 1, endLine: 2, message: "src" },
+      { component: "p:b.js", file: "b.js", line: 7, endLine: 7, message: "" },
+    ]]);
+    expect(String(fetchFn.mock.calls[0]?.[0])).toContain("additionalFields=_all");
+    const lines = setup(json({ sources: [{ line: 5, code: "<span>foo()</span>" }, { line: 6 }] }));
+    expect(await getSourceLines("p:a.js", 5, 6, lines.config)).toEqual({ ok: true, text: "5: foo()\n6: " });
+    expect(String(lines.fetchFn.mock.calls[0]?.[0])).toContain("/api/sources/lines?key=p%3Aa.js&from=5&to=6");
+    expect(await getSourceLines("p:a.js", 1, 1, setup(json({}, 403)).config)).toMatchObject({ reason: "auth" });
+    expect(await getSourceLines("p:a.js", 1, 1, setup(json({ x: 1 })).config)).toMatchObject({ reason: "http" });
+  });
+});

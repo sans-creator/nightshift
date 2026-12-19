@@ -278,22 +278,26 @@ export async function deleteRemoteBranch(
   return alreadyGone(result) ?? result;
 }
 
-export type ChangesResult = (RunOk & { added: string; modified: string[]; deleted: string[] }) | RunFailure;
+export type ChangesResult = (RunOk & { added: string; modified: string[]; deleted: string[]; patch: string }) | RunFailure;
 
 /**
  * What the working tree changed against HEAD, new files included (they are staged first): the added
  * lines, the tracked files modified or deleted, and the files deleted.
  */
-export async function inspectChanges(cwd: string, limits: Limits): Promise<ChangesResult> {
+export async function inspectChanges(cwd: string, limits: Limits, ref = "HEAD"): Promise<ChangesResult> {
+  const bad = checkRef(ref);
+  if (bad) {
+    return { ok: false, reason: "nonzero-exit", exitCode: null, stdout: "", stderr: bad.message, durationMs: 0, truncated: false };
+  }
   const staged = await git(cwd, ["add", "-A"], limits);
   if (!staged.ok) {
     return staged;
   }
-  const names = await git(cwd, ["diff", "--cached", "--name-status", "--no-color", "HEAD"], limits);
+  const names = await git(cwd, ["diff", "--cached", "--name-status", "--no-color", ref], limits);
   if (!names.ok) {
     return names;
   }
-  const patch = await git(cwd, ["diff", "--cached", "-U0", "--no-color", "HEAD"], limits);
+  const patch = await git(cwd, ["diff", "--cached", "-U0", "--no-color", ref], limits);
   if (!patch.ok) {
     return patch;
   }
@@ -312,5 +316,5 @@ export async function inspectChanges(cwd: string, limits: Limits): Promise<Chang
     .filter((line) => line.startsWith("+") && !line.startsWith("+++"))
     .map((line) => line.slice(1))
     .join("\n");
-  return { ...patch, added, modified, deleted };
+  return { ...patch, added, modified, deleted, patch: patch.stdout };
 }

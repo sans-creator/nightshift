@@ -102,9 +102,9 @@ describe("sonarJanitorJob", () => {
 
   it("rejects suppressions, deleted files, modified tests and lockfile changes, remembering the attempt", async () => {
     const cases: Array<[string, () => void]> = [
-      ['added "nosonar"', () => h.tools.inspectChanges.mockResolvedValue({ ...ok, added: "x // NOSONAR", modified: [], deleted: [] })],
-      ["deleted src/a.js", () => h.tools.inspectChanges.mockResolvedValue({ ...ok, added: "", modified: ["src/a.js"], deleted: ["src/a.js"] })],
-      ["Tirion modified tests: test/a.test.js", () => h.tools.inspectChanges.mockResolvedValue({ ...ok, added: "", modified: ["test/a.test.js"], deleted: [] })],
+      ['added "nosonar"', () => h.tools.inspectChanges.mockResolvedValue({ ...ok, added: "x // NOSONAR", modified: [], deleted: [], patch: "p" })],
+      ["deleted src/a.js", () => h.tools.inspectChanges.mockResolvedValue({ ...ok, added: "", modified: ["src/a.js"], deleted: ["src/a.js"], patch: "p" })],
+      ["Tirion modified tests: test/a.test.js", () => h.tools.inspectChanges.mockResolvedValue({ ...ok, added: "", modified: ["test/a.test.js"], deleted: [], patch: "p" })],
       ["must not change package-lock.json", () => h.tools.changedFiles.mockResolvedValue({ ...ok, files: ["package-lock.json"] })],
       ["Lockfile integrity check failed: out of sync", () => h.tools.verifyLockfile.mockResolvedValue({ ...failed, stdout: "", stderr: "out of sync" })],
     ];
@@ -157,7 +157,7 @@ describe("sonarJanitorJob", () => {
 
   it("remembers a no-change diagnosis and does not ask Tirion again for the same code", async () => {
     await setup([issue()]);
-    h.tools.treeSnapshot.mockResolvedValue({ ...ok, snapshot: "same" });
+    h.tools.inspectChanges.mockResolvedValue({ ...ok, added: "", modified: [], deleted: [], patch: "" });
     h.tools.startFix.mockResolvedValue({ ...tirionOk(), finalText: "The flagged value is validated upstream." });
     await sonarJanitorJob.run(h.ctx);
     expect(String((h.events().at(-1) as { message?: string }).message)).toContain("Tirion examined the issue and made no changes: The flagged value");
@@ -234,5 +234,65 @@ describe("sonarJanitorJob", () => {
     await sonarJanitorJob.run(h.ctx);
     expect(h.tools.startFix.mock.calls[0]?.[0].prompt).toContain("(not available)");
     expect(h.tools.openPullRequest.mock.calls[0]?.[1].title).toBe("fix(sonar): jssecurity:S5147 in src/a.js");
+  });
+});
+
+const lastMessage = (): string => String((h.events().at(-1) as { message?: string }).message);
+
+describe("janitor: clean dependencies, branch diff, flows, behaviour label", () => {
+  it("restores node_modules before asking Tirion and refuses to go on when it does not match", async () => {
+    await setup([issue()]);
+    await sonarJanitorJob.run(h.ctx);
+    expect(h.tools.install.mock.invocationCallOrder[0]).toBeLessThan(h.tools.startFix.mock.invocationCallOrder[0] ?? 0);
+    h.cleanup();
+    await setup([issue()]);
+    h.tools.installedMismatches.mockResolvedValue(["eslint: node_modules has 10.17.0, the lockfile pins 7.30.0"]);
+    await sonarJanitorJob.run(h.ctx);
+    expect(lastMessage()).toContain("node_modules does not match the main lockfile");
+    expect(h.tools.startFix).not.toHaveBeenCalled();
+    h.cleanup();
+    await setup([issue()]);
+    h.tools.install.mockResolvedValue({ ...failed, stdout: "", stderr: "ERESOLVE" });
+    await sonarJanitorJob.run(h.ctx);
+    expect(lastMessage()).toContain("Could not restore node_modules");
+  });
+
+  it("diffs the branch against the base, so an unchanged retry is not 'no changes'", async () => {
+    await setup([issue()]);
+    h.tools.runScript.mockResolvedValue({ ...failed, stdout: "FAIL x" });
+    h.tools.inspectChanges.mockResolvedValue({ ...ok, added: "+x", modified: [], deleted: [], patch: "same" });
+    await sonarJanitorJob.run(h.ctx);
+    expect(lastMessage()).toContain("Tirion's retry changed nothing");
+    expect(lastMessage()).not.toContain("made no changes");
+    expect(h.tools.inspectChanges).toHaveBeenCalledWith("/target", expect.anything(), "main");
+  });
+
+  it("gives every flow step with file, line and code, and the still-reported flows on retry", async () => {
+    const step = (file: string, line: number, message: string) => ({ component: `p:${file}`, file, line, endLine: line, message });
+    const tainted = issue({ flows: [[step("src/in.js", 3, "source"), step("src/db.js", 9, "sink")]] });
+    await setup([tainted], [tainted]);
+    h.tools.getSourceLines.mockImplementation(async (component: string) => ({ ok: true as const, text: `1: code of ${component}` }));
+    await sonarJanitorJob.run(h.ctx);
+    const first = h.tools.startFix.mock.calls[0]?.[0].prompt ?? "";
+    expect(first).toContain("Data flow reported by SonarQube");
+    expect(first).toContain("1. src/in.js:3 source");
+    expect(first).toContain("2. src/db.js:9 sink");
+    expect(first).toContain("code of p:src/in.js");
+    expect(h.tools.resumeFix.mock.calls[0]?.[0].prompt).toContain("2. src/db.js:9 sink");
+  });
+
+  it("labels a fix that changes runtime behaviour as needs-human at the top of the PR", async () => {
+    await setup([issue()]);
+    h.tools.startFix.mockResolvedValue({ ...tirionOk(), finalText: "**BEHAVIOUR CHANGE:** CORS now rejects unknown origins\nAdded an allowlist." });
+    await sonarJanitorJob.run(h.ctx);
+    expect(h.tools.startFix.mock.calls[0]?.[0].prompt).toContain("BEHAVIOUR CHANGE:");
+    const body = h.tools.openPullRequest.mock.calls[0]?.[1].body ?? "";
+    expect(body.startsWith("**needs-human:**")).toBe(true);
+    expect(body).toContain("CORS now rejects unknown origins");
+    h.cleanup();
+    await setup([issue()]);
+    h.tools.startFix.mockResolvedValue({ ...tirionOk(), finalText: "BEHAVIOUR CHANGE: none\nParameterised the query." });
+    await sonarJanitorJob.run(h.ctx);
+    expect(h.tools.openPullRequest.mock.calls[0]?.[1].body).not.toContain("needs-human");
   });
 });

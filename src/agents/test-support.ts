@@ -87,6 +87,7 @@ export function tirionFailed(reason: "rate-limited" | "timeout"): TirionResult {
 export type MockTools = { [K in keyof Tools]: Mock<Tools[K]> };
 
 export function makeTools(): MockTools {
+  let patches = 0;
   const git = () => vi.fn().mockResolvedValue(ok);
   const repairCalls = (): number =>
     [...tools.startFix.mock.calls, ...tools.resumeFix.mock.calls].filter(([options]) => !isReview(options)).length;
@@ -121,7 +122,9 @@ export function makeTools(): MockTools {
     changedFiles: vi.fn().mockResolvedValue({ ...ok, files: ["package.json", "package-lock.json"] }),
     trackedFiles: vi.fn().mockResolvedValue({ ...ok, files: ["package.json", "package-lock.json", "src"] }),
     cleanUntracked: git(),
-    inspectChanges: vi.fn().mockResolvedValue({ ...ok, added: "+fixed", modified: [], deleted: [] }),
+    inspectChanges: vi.fn().mockImplementation(async () => ({ ...ok, added: "+fixed", modified: [], deleted: [], patch: `patch-${(patches += 1)}` })),
+    installedMismatches: vi.fn().mockResolvedValue([]),
+    getSourceLines: vi.fn().mockResolvedValue({ ok: true, text: "5: code" }),
     readSnippet: vi.fn().mockResolvedValue({ ok: true, text: "12: bad();", hash: "filehash1" }),
     getOpenIssues: vi.fn().mockResolvedValue({ ok: true, issues: [] }),
     getRule: vi.fn().mockResolvedValue({ ok: true, rule: { name: "NoSQL injection", description: "Do not build queries from input." } }),

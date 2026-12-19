@@ -21,14 +21,14 @@ import {
   inspectChanges,
 } from "../tools/git.js";
 import { findOpenPullRequest, openPullRequest } from "../tools/gh.js";
-import { readLocked } from "../tools/lockfile.js";
+import { installedMismatches, readLocked } from "../tools/lockfile.js";
 import { addExact, addExactGroup, viewDeprecation, install, outdated, readPinned, readScripts, runScript, uninstall, verifyLockfile } from "../tools/npm.js";
 import { packageInUse } from "../tools/usage.js";
 import { fingerprintTarget } from "./fingerprint.js";
 import { ensureLocalExcludes } from "../tools/exclude.js";
 import { readScanDirs, scanCandidate } from "../tools/scanner.js";
 import { readSnippet } from "../tools/snippet.js";
-import { getHotspots, getIssues, getMeasures, getOpenIssues, getRule, waitForCeTask, type SonarConfig } from "../tools/sonar.js";
+import { getHotspots, getIssues, getMeasures, getOpenIssues, getRule, getSourceLines, waitForCeTask, type SonarConfig } from "../tools/sonar.js";
 import { resumeFix, startFix } from "../tools/tirion.js";
 
 export const GIT_LIMITS = { timeoutMs: 120_000 };
@@ -67,6 +67,8 @@ export interface Tools {
   getRule: typeof getRule;
   cleanUntracked: typeof cleanUntracked;
   readLocked: typeof readLocked;
+  installedMismatches: typeof installedMismatches;
+  getSourceLines: typeof getSourceLines;
   verifyLockfile: typeof verifyLockfile;
   uninstall: typeof uninstall;
   packageInUse: typeof packageInUse;
@@ -110,6 +112,8 @@ export const realTools: Tools = {
   getRule,
   cleanUntracked,
   readLocked,
+  installedMismatches,
+  getSourceLines,
   verifyLockfile,
   uninstall,
   packageInUse,

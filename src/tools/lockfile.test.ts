@@ -55,3 +55,23 @@ describe("lockfile parsing", () => {
     expect(await readLocked(dir, "npm", {})).toMatchObject({ ok: false });
   });
 });
+
+describe("installedMismatches", () => {
+  it("names direct dependencies whose installed version differs from the lockfile", async () => {
+    const { installedMismatches } = await import("./lockfile.js");
+    const { mkdirSync } = await import("node:fs");
+    dir = mkdtempSync(join(tmpdir(), "ns-inst-"));
+    mkdirSync(join(dir, "node_modules/eslint"), { recursive: true });
+    mkdirSync(join(dir, "node_modules/ok"), { recursive: true });
+    mkdirSync(join(dir, "node_modules/nover"), { recursive: true });
+    writeFileSync(join(dir, "node_modules/eslint/package.json"), '{"version":"10.17.0"}');
+    writeFileSync(join(dir, "node_modules/ok/package.json"), '{"version":"1.0.0"}');
+    writeFileSync(join(dir, "node_modules/nover/package.json"), "{}");
+    const wrong = await installedMismatches(dir, { eslint: "7.30.0", ok: "1.0.0", gone: "2.0.0", nover: "1.0.0" }, ["eslint", "ok", "gone", "nover", "unpinned"]);
+    expect(wrong).toEqual([
+      "eslint: node_modules has 10.17.0, the lockfile pins 7.30.0",
+      "gone: node_modules has not installed, the lockfile pins 2.0.0",
+      "nover: node_modules has unknown, the lockfile pins 1.0.0",
+    ]);
+  });
+});

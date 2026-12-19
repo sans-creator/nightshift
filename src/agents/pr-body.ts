@@ -86,12 +86,31 @@ export interface JanitorBodyInput {
   diffs: readonly MetricDiff[];
   resolved: ReadonlyArray<{ key: string; line: number | undefined; message: string; url: string }>;
   explanation: string;
+  /** What the fix changes at runtime or in config defaults; present means a person must review it. */
+  behaviourChange?: string | undefined;
+}
+
+/** The behaviour change Tirion declared on a `BEHAVIOUR CHANGE:` line; undefined for none or no line. */
+export function behaviourChange(note: string): string | undefined {
+  for (const raw of note.split("\n")) {
+    const line = raw.trim().replaceAll("*", "").replaceAll("`", "").toLowerCase();
+    if (line.startsWith("behaviour change:") || line.startsWith("behavior change:")) {
+      const value = raw.slice(raw.indexOf(":") + 1).replaceAll("*", "").replaceAll("`", "").trim();
+      return value === "" || value.toLowerCase().startsWith("none") ? undefined : value;
+    }
+  }
+  return undefined;
 }
 
 /** Evidence for a Sonar-issue fix: before/after metrics, the resolved issues with links, Tirion's explanation. */
 export function janitorBody(input: JanitorBodyInput): string {
   const issues = input.resolved.map((issue) => `- [${issue.key}](${issue.url})${issue.line === undefined ? "" : ` (line ${issue.line})`}: ${issue.message}`);
+  const label =
+    input.behaviourChange === undefined
+      ? []
+      : [`**needs-human:** this fix changes runtime behaviour or configuration defaults. ${input.behaviourChange}`, ""];
   return [
+    ...label,
     `Fixes ${input.resolved.length} SonarQube issue(s) of rule \`${input.ruleKey}\` (${input.ruleName}) in \`${input.file}\`.`,
     "",
     "A staging scan of this change shows the issues gone and no other metric worse:",

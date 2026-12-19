@@ -97,6 +97,8 @@ export interface JanitorPromptContext {
   file: string;
   issues: ReadonlyArray<{ line: number | undefined; endLine: number | undefined; message: string }>;
   snippet: string;
+  /** Data-flow steps as reported by SonarQube (file, line, message, code); no fix is suggested. */
+  flows?: readonly string[];
 }
 
 /** The Sonar issue Tirion should fix. It carries rule text and code only, never a token or any config. */
@@ -119,11 +121,15 @@ export function buildJanitorPrompt(context: JanitorPromptContext): string {
     context.snippet,
     "```",
     "",
+    ...(context.flows !== undefined && context.flows.length > 0
+      ? ["Data flow reported by SonarQube, step by step:", ...context.flows, ""]
+      : []),
     "Make the smallest change that removes the root cause of each issue.",
     "Do not suppress anything: no NOSONAR, no eslint-disable, no ignore comments.",
     "Do not delete the flagged code path or the file to make the issue disappear.",
     "Do not modify, delete or skip existing tests; you may add tests.",
     "Do not upgrade, add or remove any dependency. All scripts (lint, tests) must still pass.",
+    "Begin your final answer with one line: `BEHAVIOUR CHANGE: <what changes at runtime or in configuration defaults>`, or `BEHAVIOUR CHANGE: none`. Then explain the fix.",
   ].join("\n");
 }
 
@@ -135,6 +141,7 @@ export function buildJanitorFeedbackPrompt(lines: readonly string[]): string {
     ...lines.slice(0, MAX_PROMPT_FINDINGS),
     "",
     "Fix this in the same smallest-change spirit. No suppressions, do not delete the flagged code, do not modify or delete tests, and all scripts must pass.",
+    "Begin your final answer with `BEHAVIOUR CHANGE: <what changes at runtime or in configuration defaults>` or `BEHAVIOUR CHANGE: none`.",
   ].join("\n");
 }
 
