@@ -309,3 +309,20 @@ describe("janitor in the summary", () => {
     expect(buildSummary([], state([])).janitor).toBeUndefined();
   });
 });
+
+describe("specific decisions and tidy install reasons", () => {
+  const old = 'Installing eslint-plugin-jest@29.18.2 failed: rror   dev eslint-plugin-jest@"29.18.2" from the root project\nnpm error   peer eslint@"^8" from x\nnpm error   dev eslint-config-airbnb-base@"^14.0.0" from the root project';
+  it("keeps the conflict lines and never starts mid-word", () => {
+    const s = buildSummary([], state([{ pkg: "eslint-plugin-jest", status: "failed", reason: old }]));
+    expect(s.items[0]?.reason).toBe('Installing eslint-plugin-jest@29.18.2 failed: peer eslint@"^8" from x; dev eslint-config-airbnb-base@"^14.0.0" from the root project');
+    expect(s.items[0]?.decision).toBe("Upgrade together with eslint-config-airbnb-base or drop it.");
+  });
+  it("names the replacement and Tirion's explanation", () => {
+    expect(decisionFor("skipped", "Deprecated release: faker@6.6.6 is deprecated: x. Suggested replacement: @faker-js/faker.", "faker")).toBe("Switch to @faker-js/faker.");
+    expect(decisionFor("skipped", "Deprecated release: faker has been replaced by @faker-js/faker, so x", "faker")).toBe("Switch to @faker-js/faker.");
+    expect(decisionFor("skipped", "Deprecated release: x is deprecated: gone.", "x")).toContain("deprecated");
+    expect(decisionFor("skipped", "Tirion examined the failure and made no changes: n", "x")).toBe("Read Tirion's explanation and decide whether to upgrade by hand or skip this version.");
+    expect(decisionFor("skipped", "Peer dependency conflict: a cannot. Found: eslint@8", "a")).toContain("peer dependencies");
+    expect(decisionFor("failed", "Installing a@1 failed: boom", "a")).toContain("could not finish");
+  });
+});

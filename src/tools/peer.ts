@@ -36,3 +36,32 @@ export function conflictExcerpt(output: string, max = 600): string {
   const wanted = lines.filter((line) => /^(Found|Could not resolve|While resolving|Conflicting peer|peer |dev )/.test(line));
   return (wanted.length > 0 ? wanted : lines).join("; ").slice(0, max);
 }
+
+const KNOWN_LINE = ["npm", "Found", "Could not", "While resolving", "Conflicting", "peer ", "dev ", "Fix "];
+
+/** The last `max` characters of a log, starting at a line boundary: never mid-word. */
+export function tailAtLine(text: string, max: number): string {
+  if (text.length <= max) return text.trim();
+  const cut = text.slice(-max);
+  const newline = cut.indexOf("\n");
+  return (newline < 0 ? cut : cut.slice(newline + 1)).trim();
+}
+
+/** What to show of a failed install: npm's conflict lines for ERESOLVE, else a line-aligned tail. */
+export function installDetail(output: string, max = 500): string {
+  return isPeerConflict(output) ? conflictExcerpt(output, max) : tailAtLine(output, max);
+}
+
+/** Repairs a stored reason whose install detail was cut mid-word: drops a leading fragment line. */
+export function tidyInstallReason(reason: string): string {
+  const marker = " failed: ";
+  const at = reason.indexOf(marker);
+  if (!reason.startsWith("Installing ") || at < 0) return reason;
+  const detail = reason.slice(at + marker.length);
+  const lines = detail.split("\n");
+  const first = (lines[0] ?? "").trimStart();
+  const whole = KNOWN_LINE.some((prefix) => first.startsWith(prefix));
+  const rest = whole || lines.length === 1 ? lines : lines.slice(1);
+  const body = rest.map((line) => line.replace(/^npm (error|ERR!) ?/, "").trim()).filter((line) => line !== "").join("; ");
+  return `${reason.slice(0, at + marker.length)}${body}`;
+}

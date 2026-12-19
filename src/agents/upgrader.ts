@@ -30,7 +30,7 @@ import {
 import { findDiagnosis, recordDiagnosis } from "../state/diagnoses.js";
 import { deprecationProblem } from "./deprecation.js";
 import { groupFailed, groupMembers } from "./group.js";
-import { conflictExcerpt, conflictingPackages, isPeerConflict } from "../tools/peer.js";
+import { conflictExcerpt, conflictingPackages, installDetail, isPeerConflict } from "../tools/peer.js";
 import type { ManagedResult } from "../tools/npm.js";
 import { commitProblem } from "./integrity.js";
 import { ensureManager, managerOf } from "./manager.js";
@@ -265,7 +265,7 @@ type Recovered = Problem | Extract<ManagedResult, { ok: true }>;
 async function recoverInstall(ctx: RunContext, item: Item, failed: Exclude<ManagedResult, { ok: true }>): Promise<Recovered> {
   const text = outputOf(failed);
   if (!isPeerConflict(text)) {
-    return { kind: "fail", reason: describeFailure(classifyFailure("install", failed), item, text.slice(-500)) };
+    return { kind: "fail", reason: describeFailure(classifyFailure("install", failed), item, installDetail(text)) };
   }
   const repo = ctx.config.TARGET_REPO_PATH;
   const members = await groupMembers(ctx, item, conflictingPackages(text), (member) => openPrReason(ctx, member));

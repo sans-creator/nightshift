@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { metricDiffSchema, type NightEvent } from "../state/events.js";
 import type { Item, RunState } from "../state/state.js";
+import { conflictingPackages, tidyInstallReason } from "../tools/peer.js";
 import { issueUrl } from "../tools/sonar.js";
 import { oneLineSummary } from "./pr-body.js";
 
@@ -191,8 +192,33 @@ const NEEDS_YOU: ReadonlyArray<{ pattern: RegExp; decision: string }> = [
 
 const FAILED_DECISION = "Nightshift could not finish this package. Read the reason and retry by hand.";
 
+function specificDecision(reason: string, pkg: string | undefined): string | undefined {
+  if (reason.startsWith("Deprecated release: ")) {
+    const marker = "Suggested replacement: ";
+    const at = reason.indexOf(marker);
+    const named = at >= 0 ? reason.slice(at + marker.length).split(" ")[0]?.replace(/\.$/, "") : undefined;
+    const replaced = reason.includes(" has been replaced by ") ? reason.split(" has been replaced by ")[1]?.split(",")[0] : undefined;
+    const target = named ?? replaced;
+    return target === undefined || target === "" ? undefined : `Switch to ${target}.`;
+  }
+  if (reason.includes("Peer dependency conflict") || (reason.startsWith("Installing ") && reason.includes("from the root project"))) {
+    const others = conflictingPackages(reason).filter((name) => name !== pkg);
+    return others.length === 0 ? undefined : `Upgrade together with ${others.join(", ")} or drop it.`;
+  }
+  if (/^Tirion examined .* made no changes|^Needs you since /.test(reason)) {
+    return "Read Tirion's explanation and decide whether to upgrade by hand or skip this version.";
+  }
+  return undefined;
+}
+
 /** What a person should decide about a skipped or failed item; undefined when nothing is needed. */
-export function decisionFor(status: ItemSummary["status"], reason: string | undefined): string | undefined {
+export function decisionFor(status: ItemSummary["status"], reason: string | undefined, pkg?: string): string | undefined {
+  if (status === "failed" || (status === "skipped" && reason !== undefined)) {
+    const specific = reason === undefined ? undefined : specificDecision(reason, pkg);
+    if (specific !== undefined && (status === "failed" || NEEDS_YOU.some((entry) => entry.pattern.test(reason ?? "")))) {
+      return specific;
+    }
+  }
   if (status === "failed") {
     return FAILED_DECISION;
   }
@@ -266,7 +292,7 @@ function itemOf(item: Item, events: readonly NightEvent[]): ItemSummary {
   const tirion = tirionOf(item, own, item.reason);
   const reviewEvent = last(own, "tirion_review_done");
   const fixedByTirion = all(own, "tirion_fix_done").length > 0 || reviewEvent?.outcome === "changed";
-  const decision = decisionFor(status, item.reason);
+  const decision = decisionFor(status, item.reason, item.pkg);
   const firstFailure = firstFailureLine(own);
   const rolledBack = (status === "skipped" || status === "failed") && own.some((event) => event.type === "installed");
   return {
@@ -275,7 +301,7 @@ function itemOf(item: Item, events: readonly NightEvent[]): ItemSummary {
     to: item.to,
     bump: item.bump,
     status,
-    ...(item.reason === undefined ? {} : { reason: item.reason }),
+    ...(item.reason === undefined ? {} : { reason: tidyInstallReason(item.reason) }),
     ...(item.prUrl === undefined ? {} : { prUrl: item.prUrl }),
     ...(item.branch === undefined ? {} : { branch: item.branch }),
     needsYou: decision !== undefined,

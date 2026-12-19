@@ -37,3 +37,20 @@ describe("peer conflicts", () => {
     expect(conflictExcerpt("plain\nlines")).toBe("plain; lines");
   });
 });
+
+import { installDetail, tailAtLine, tidyInstallReason } from "./peer.js";
+
+describe("install detail", () => {
+  it("cuts at a line boundary and keeps conflict lines", () => {
+    expect(tailAtLine("short", 50)).toBe("short");
+    expect(tailAtLine("first line\nsecond line", 14)).toBe("second line");
+    expect(tailAtLine("abcdefghij", 4)).toBe("ghij");
+    expect(installDetail("npm error code ERESOLVE\nnpm error Found: eslint@8\nnpm error noise")).toContain("Found: eslint@8");
+    expect(installDetail("a\nb")).toBe("a\nb");
+  });
+  it("tidies stored reasons", () => {
+    expect(tidyInstallReason("other")).toBe("other");
+    expect(tidyInstallReason("Installing x failed: one line")).toBe("Installing x failed: one line");
+    expect(tidyInstallReason("Installing x failed: or   dev y\nnpm error Found: z")).toBe("Installing x failed: Found: z");
+  });
+});
