@@ -1,5 +1,6 @@
 import { saveState, setBaselineFailed, skipItem, withQueue, type QueueItem, type RunState } from "../state/state.js";
-import { classifyBump, pinnedVersion, type Bump, type OutdatedPackage } from "../tools/npm.js";
+import { classifyBump, type Bump, type OutdatedPackage } from "../tools/npm.js";
+import { ensureManager, managerOf } from "./manager.js";
 import { baselineProblem } from "./baseline.js";
 import { NPM_LIMITS, transition, type RunContext } from "./context.js";
 import { report } from "./reporter.js";
@@ -20,6 +21,7 @@ export async function runScout(ctx: RunContext, maxItems = ctx.config.MAX_ITEMS_
   if (!excludes.ok) {
     throw new Error(`scout: could not update the target's .git/info/exclude: ${excludes.message}`);
   }
+  await ensureManager(ctx);
   if (ctx.holder.state.items.length > 0 || ctx.holder.state.baselineFailed !== undefined) {
     return;
   }
@@ -64,25 +66,28 @@ interface Pinned {
 }
 
 /**
- * "from" is the version package.json pins, not what node_modules holds (a stale node_modules once
- * made cors look up to date). A mismatch is a warning, never a classification input.
+ * "from" is the version the lockfile resolves, not what node_modules holds (a stale node_modules
+ * once made cors look up to date). A node_modules that disagrees with the lockfile is only a warning.
  */
 export async function withPinnedVersions(ctx: RunContext, packages: readonly OutdatedPackage[]): Promise<Pinned> {
-  const read = await ctx.tools.readPinned(ctx.config.TARGET_REPO_PATH);
-  const versions = read.ok ? read.versions : {};
+  const repo = ctx.config.TARGET_REPO_PATH;
+  const manager = managerOf(ctx);
+  const specs = await ctx.tools.readPinned(repo);
+  const read = manager === undefined ? undefined : await ctx.tools.readLocked(repo, manager, specs.ok ? specs.versions : {});
+  const locked = read?.ok ? read.versions : {};
   const out: Pinned = { packages: [], warnings: [], notOlder: [] };
   for (const pkg of packages) {
-    const pinned = pinnedVersion(versions[pkg.name]);
-    if (pinned === undefined || pinned === pkg.current) {
+    const from = locked[pkg.name];
+    if (from === undefined || from === pkg.current) {
       out.packages.push(pkg);
       continue;
     }
-    out.warnings.push({ pkg: pkg.name, message: `installed ${pkg.current} but package.json pins ${pinned}; using ${pinned}` });
-    const bump = classifyBump(pinned, pkg.latest);
+    out.warnings.push({ pkg: pkg.name, message: `node_modules has ${pkg.current} but the lockfile resolves ${from}; using ${from}` });
+    const bump = classifyBump(from, pkg.latest);
     if (bump === undefined) {
-      out.notOlder.push({ pkg: pkg.name, message: `not-newer (pinned ${pinned}, latest ${pkg.latest})` });
+      out.notOlder.push({ pkg: pkg.name, message: `not-newer (locked ${from}, latest ${pkg.latest})` });
     } else {
-      out.packages.push({ ...pkg, current: pinned, bump });
+      out.packages.push({ ...pkg, current: from, bump });
     }
   }
   return out;

@@ -91,29 +91,29 @@ describe("no silent drops", () => {
 });
 
 describe("pinned versions", () => {
-  it("uses the version package.json pins as from, with a warning when node_modules differs", async () => {
+  it("uses the lockfile-resolved version as from, with a warning when node_modules differs", async () => {
     h = await makeHarness([]);
-    h.tools.readPinned.mockResolvedValue({ ok: true, versions: { lodash: "4.17.19", chalk: "5.0.0", zod: "3.0.0" } });
+    h.tools.readLocked.mockResolvedValue({ ok: true, versions: { lodash: "4.17.19", chalk: "5.0.0", zod: "3.0.0" } });
     await runScout(h.ctx);
     const lodash = h.ctx.holder.state.items.find((i) => i.pkg === "lodash");
     expect(lodash).toMatchObject({ from: "4.17.19", to: "4.17.21", bump: "patch" });
     const warnings = h.events().filter((e) => e.type === "warning");
-    expect(warnings).toMatchObject([{ pkg: "lodash", message: "installed 4.17.20 but package.json pins 4.17.19; using 4.17.19" }]);
+    expect(warnings).toMatchObject([{ pkg: "lodash", message: "node_modules has 4.17.20 but the lockfile resolves 4.17.19; using 4.17.19" }]);
   });
 
-  it("records a package whose pin is not older than latest instead of queueing it", async () => {
+  it("records a package whose locked version is not older than latest instead of queueing it", async () => {
     h = await makeHarness([]);
-    h.tools.readPinned.mockResolvedValue({ ok: true, versions: { lodash: "4.17.21" } });
+    h.tools.readLocked.mockResolvedValue({ ok: true, versions: { lodash: "4.17.21" } });
     await runScout(h.ctx);
     expect(h.ctx.holder.state.items.map((i) => i.pkg)).not.toContain("lodash");
     expect(h.events().filter((e) => e.type === "package_unclassified")).toMatchObject([
-      { pkg: "lodash", message: "not-newer (pinned 4.17.21, latest 4.17.21)" },
+      { pkg: "lodash", message: "not-newer (locked 4.17.21, latest 4.17.21)" },
     ]);
   });
 
-  it("falls back to the installed versions when package.json cannot be read", async () => {
+  it("falls back to the installed versions when the lockfile cannot be read", async () => {
     h = await makeHarness([]);
-    h.tools.readPinned.mockResolvedValue({ ok: false, reason: "manifest-unreadable", message: "x" });
+    h.tools.readLocked.mockResolvedValue({ ok: false, message: "x" });
     await runScout(h.ctx);
     expect(h.ctx.holder.state.items).toHaveLength(3);
   });

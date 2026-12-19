@@ -388,7 +388,7 @@ describe("Sonar -> Tirion feedback loop", () => {
     stagingIssues(bug);
     h.tools.commitAll.mockResolvedValue(failed);
     await runGatekeeper(h.ctx);
-    expect(item()?.reason).toContain("Could not commit the Sonar fixes for axios.");
+    expect(item()?.reason).toContain("Could not commit the Sonar fixes for axios:");
     expect(h.tools.openPullRequest).not.toHaveBeenCalled();
   });
 

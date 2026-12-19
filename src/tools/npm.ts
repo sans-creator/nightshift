@@ -69,6 +69,8 @@ interface ManagerCommands {
   add: string[];
   remove: string[];
   run: string[];
+  /** Checks that the lockfile satisfies package.json without changing it where the manager allows. */
+  verify: string[];
 }
 
 const COMMANDS: Record<PackageManager, ManagerCommands> = {
@@ -79,6 +81,7 @@ const COMMANDS: Record<PackageManager, ManagerCommands> = {
     add: ["install", "--save-exact"],
     remove: ["uninstall"],
     run: ["run"],
+    verify: ["ci", "--dry-run", "--ignore-scripts"],
   },
   pnpm: {
     outdated: ["outdated", "--format", "json"],
@@ -87,6 +90,7 @@ const COMMANDS: Record<PackageManager, ManagerCommands> = {
     add: ["add", "--save-exact"],
     remove: ["remove"],
     run: ["run"],
+    verify: ["install", "--frozen-lockfile", "--lockfile-only", "--ignore-scripts"],
   },
   // Targets yarn classic (v1) output and flags.
   yarn: {
@@ -96,6 +100,7 @@ const COMMANDS: Record<PackageManager, ManagerCommands> = {
     add: ["add", "--exact"],
     remove: ["remove"],
     run: ["run"],
+    verify: ["install", "--frozen-lockfile", "--ignore-scripts"],
   },
 };
 
@@ -279,8 +284,9 @@ async function runManaged(
   cwd: string,
   limits: Limits,
   buildArgs: (commands: ManagerCommands) => string[],
+  manager?: PackageManager,
 ): Promise<ManagedResult> {
-  const detected = await detectPackageManager(cwd);
+  const detected: DetectResult = manager === undefined ? await detectPackageManager(cwd) : { ok: true, manager };
   if (!detected.ok) {
     return detected;
   }
@@ -295,6 +301,8 @@ function invalid(message: string): ArgumentFailure {
 export interface InstallOptions {
   /** Use the lockfile-frozen form (`npm ci` etc). Defaults to true. */
   frozen?: boolean;
+  /** The manager decided once per run from the base branch's lockfile; detected when unset. */
+  manager?: PackageManager;
 }
 
 export function install(
@@ -302,8 +310,8 @@ export function install(
   limits: Limits,
   options: InstallOptions = {},
 ): Promise<ManagedResult> {
-  const { frozen = true } = options;
-  return runManaged(cwd, limits, (commands) => (frozen ? commands.install : commands.installLoose));
+  const { frozen = true, manager } = options;
+  return runManaged(cwd, limits, (commands) => (frozen ? commands.install : commands.installLoose), manager);
 }
 
 export async function addExact(
@@ -311,6 +319,7 @@ export async function addExact(
   pkg: string,
   version: string,
   limits: Limits,
+  manager?: PackageManager,
 ): Promise<ManagedResult> {
   if (!PACKAGE_NAME.test(pkg)) {
     return invalid(`invalid package name "${pkg}"`);
@@ -319,14 +328,19 @@ export async function addExact(
   if (!exact) {
     return invalid(`version "${version}" is not an exact semver version`);
   }
-  return runManaged(cwd, limits, (commands) => [...commands.add, `${pkg}@${exact}`]);
+  return runManaged(cwd, limits, (commands) => [...commands.add, `${pkg}@${exact}`], manager);
 }
 
-export async function uninstall(cwd: string, pkg: string, limits: Limits): Promise<ManagedResult> {
+export async function uninstall(cwd: string, pkg: string, limits: Limits, manager?: PackageManager): Promise<ManagedResult> {
   if (!PACKAGE_NAME.test(pkg)) {
     return invalid(`invalid package name "${pkg}"`);
   }
-  return runManaged(cwd, limits, (commands) => [...commands.remove, pkg]);
+  return runManaged(cwd, limits, (commands) => [...commands.remove, pkg], manager);
+}
+
+/** Fails when package.json and the lockfile disagree (what CI's `npm ci` would reject). */
+export function verifyLockfile(cwd: string, limits: Limits, manager?: PackageManager): Promise<ManagedResult> {
+  return runManaged(cwd, limits, (commands) => commands.verify, manager);
 }
 
 export type PinnedResult = { ok: true; versions: Record<string, string> } | { ok: false; reason: "manifest-unreadable"; message: string };
@@ -371,9 +385,10 @@ export async function runScript(
   cwd: string,
   script: string,
   limits: Limits,
+  manager?: PackageManager,
 ): Promise<ManagedResult> {
   if (!SCRIPT_NAME.test(script)) {
     return invalid(`invalid script name "${script}"`);
   }
-  return runManaged(cwd, limits, (commands) => [...commands.run, script]);
+  return runManaged(cwd, limits, (commands) => [...commands.run, script], manager);
 }

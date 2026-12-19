@@ -12,6 +12,7 @@ import {
   readScripts,
   runScript,
   uninstall,
+  verifyLockfile,
 } from "./npm.js";
 
 vi.mock("./exec.js", () => ({ runCommand: vi.fn() }));
@@ -288,6 +289,23 @@ describe("uninstall", () => {
     await uninstall("/r", "uuid", limits);
     expect(run).toHaveBeenCalledWith("npm", ["uninstall", "uuid"], { cwd: "/r", ...limits });
     expect(await uninstall("/r", "--force", limits)).toMatchObject({ reason: "invalid-argument" });
+  });
+});
+
+describe("verifyLockfile and a decided manager", () => {
+  it("uses each manager's dry-run form and ignores stray lockfiles when the manager is given", async () => {
+    run.mockResolvedValue(ok());
+    lockfiles("yarn.lock");
+    await verifyLockfile("/r", limits, "npm");
+    expect(run).toHaveBeenCalledWith("npm", ["ci", "--dry-run", "--ignore-scripts"], { cwd: "/r", ...limits });
+    await verifyLockfile("/r", limits, "pnpm");
+    expect(run).toHaveBeenLastCalledWith("pnpm", ["install", "--frozen-lockfile", "--lockfile-only", "--ignore-scripts"], { cwd: "/r", ...limits });
+    await verifyLockfile("/r", limits, "yarn");
+    expect(run).toHaveBeenLastCalledWith("yarn", ["install", "--frozen-lockfile", "--ignore-scripts"], { cwd: "/r", ...limits });
+    await install("/r", limits, { frozen: false, manager: "npm" });
+    expect(run).toHaveBeenLastCalledWith("npm", ["install"], { cwd: "/r", ...limits });
+    await addExact("/r", "a", "1.0.0", limits, "npm");
+    expect(run).toHaveBeenLastCalledWith("npm", ["install", "--save-exact", "a@1.0.0"], { cwd: "/r", ...limits });
   });
 });
 

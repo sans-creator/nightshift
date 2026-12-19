@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import {
   runCommand,
   type ArgumentFailure,
@@ -73,6 +76,23 @@ export async function changedFiles(cwd: string, limits: Limits): Promise<Changed
   return status.ok ? { ...status, files: porcelainPaths(status.stdout) } : status;
 }
 
+export type TrackedResult = (RunOk & { files: string[] }) | RunFailure | ArgumentFailure;
+
+/** Top-level paths tracked on `ref`, e.g. to see which lockfile the base branch has. */
+export async function trackedFiles(cwd: string, ref: string, limits: Limits): Promise<TrackedResult> {
+  const bad = checkRef(ref);
+  if (bad) {
+    return bad;
+  }
+  const result = await git(cwd, ["ls-tree", "--name-only", ref], limits);
+  return result.ok ? { ...result, files: result.stdout.split("\n").filter((line) => line !== "") } : result;
+}
+
+/** Removes untracked, non-ignored files a failed or finished item left behind (a stray yarn.lock, say). */
+export function cleanUntracked(cwd: string, limits: Limits): Promise<RunResult> {
+  return git(cwd, ["clean", "-fd"], limits);
+}
+
 export type BaseBranchResult = (RunOk & { branch: string }) | RunFailure;
 
 /** The remote default branch, from `git symbolic-ref refs/remotes/origin/HEAD`. */
@@ -94,7 +114,25 @@ export async function treeSnapshot(cwd: string, limits: Limits): Promise<Snapsho
     return status;
   }
   const diff = await git(cwd, ["diff", "HEAD"], limits);
-  return diff.ok ? { ...diff, snapshot: `${status.stdout}\n--\n${diff.stdout}` } : diff;
+  if (!diff.ok) {
+    return diff;
+  }
+  // `git diff` ignores untracked files, so their content is hashed in: editing one must show.
+  const untracked = await untrackedHashes(cwd, status.stdout);
+  return { ...diff, snapshot: `${status.stdout}\n--\n${diff.stdout}${untracked === "" ? "" : `\n--\n${untracked}`}` };
+}
+
+async function untrackedHashes(cwd: string, porcelain: string): Promise<string> {
+  const paths = porcelain.split("\n").filter((line) => line.startsWith("?? ")).map((line) => line.slice(3).replace(/^"(.*)"$/, "$1"));
+  const lines: string[] = [];
+  for (const path of paths) {
+    try {
+      lines.push(`${path} ${createHash("sha256").update(await readFile(join(cwd, path))).digest("hex")}`);
+    } catch {
+      lines.push(`${path} unreadable`);
+    }
+  }
+  return lines.join("\n");
 }
 
 /** Fails when the checked-out branch is protected (or cannot be determined). */

@@ -39,8 +39,8 @@ describe("runUpgrader", () => {
     h = await makeHarness();
     await runUpgrader(h.ctx);
     expect(h.tools.createBranch).toHaveBeenCalledWith("/target", "nightshift/axios-1.7.9", "main", expect.anything());
-    expect(h.tools.addExact).toHaveBeenCalledWith("/target", "axios", "1.7.9", expect.anything());
-    expect(h.tools.install).toHaveBeenCalledWith("/target", expect.anything(), { frozen: false });
+    expect(h.tools.addExact).toHaveBeenCalledWith("/target", "axios", "1.7.9", expect.anything(), "npm");
+    expect(h.tools.install).toHaveBeenCalledWith("/target", expect.anything(), { frozen: false, manager: "npm" });
     expect(h.tools.runScript.mock.calls.map((call) => call[1])).toEqual(["build", "lint", "test"]);
     expect(h.tools.commitAll).toHaveBeenCalled();
     expect(repairCalls()).toBe(0);
@@ -323,7 +323,7 @@ describe("runUpgrader", () => {
     h.tools.packageInUse.mockResolvedValue(false);
     h.tools.startFix.mockResolvedValue({ ...tirionOk(), finalText: "Replaced axios with node:https." });
     await runUpgrader(h.ctx);
-    expect(h.tools.uninstall).toHaveBeenCalledWith("/target", "axios", expect.anything());
+    expect(h.tools.uninstall).toHaveBeenCalledWith("/target", "axios", expect.anything(), "npm");
     expect(h.ctx.flags.prTitle).toBe("chore(deps): replace axios with node:https");
     expect(h.tools.commitAll).toHaveBeenCalledWith("/target", "chore(deps): replace axios with node:https", expect.anything());
     expect(h.ctx.flags.ready).toBe(true);
@@ -541,6 +541,24 @@ describe("runUpgrader", () => {
     await runUpgrader(h.ctx);
     expect(item().tirionCallsUsed).toBe(1);
     expect(h.events().filter((e) => e.type === "tirion_fix_started")).toHaveLength(1);
+  });
+
+  it("fails the item and opens no PR when a stray lockfile appeared (PR #23 case)", async () => {
+    h = await makeHarness();
+    h.tools.changedFiles.mockResolvedValue({ ...ok, files: ["package.json", "yarn.lock"] });
+    await runUpgrader(h.ctx);
+    expect(item().status).toBe("failed");
+    expect(item().reason).toContain("Lockfile integrity check failed: yarn.lock");
+    expect(h.tools.commitAll).not.toHaveBeenCalled();
+    expect(h.ctx.flags.ready).toBe(false);
+    expect(h.tools.cleanUntracked).toHaveBeenCalled();
+  });
+
+  it("puts git's stderr in the could-not-commit reason", async () => {
+    h = await makeHarness();
+    h.tools.commitAll.mockResolvedValue({ ...failed, stdout: "", stderr: "nothing to commit, working tree clean" });
+    await runUpgrader(h.ctx);
+    expect(item().reason).toBe("Could not commit the upgrade of axios: nothing to commit, working tree clean");
   });
 
   it("does nothing when no item is left", async () => {

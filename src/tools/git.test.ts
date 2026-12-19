@@ -13,6 +13,8 @@ import {
   treeSnapshot,
   changedFiles,
   detectBaseBranch,
+  trackedFiles,
+  cleanUntracked,
 } from "./git.js";
 
 vi.mock("./exec.js", () => ({ runCommand: vi.fn() }));
@@ -329,5 +331,22 @@ describe("push", () => {
   it("returns timeouts as data", async () => {
     run.mockResolvedValue(fail({ reason: "timeout", exitCode: null }));
     expect(await push("/r", "x", limits)).toMatchObject({ ok: false, reason: "timeout" });
+  });
+});
+
+describe("trackedFiles and cleanUntracked", () => {
+  it("lists what the base branch tracks, and refuses option-like refs", async () => {
+    run.mockResolvedValue(ok("package.json\npackage-lock.json\n"));
+    expect(await trackedFiles("/r", "master", limits)).toMatchObject({ ok: true, files: ["package.json", "package-lock.json"] });
+    expect(calledArgs()).toEqual([["ls-tree", "--name-only", "master"]]);
+    expect(await trackedFiles("/r", "--all", limits)).toMatchObject({ reason: "invalid-argument" });
+    run.mockResolvedValue(fail());
+    expect(await trackedFiles("/r", "master", limits)).toMatchObject({ ok: false });
+  });
+
+  it("cleans untracked files with git clean -fd", async () => {
+    run.mockResolvedValue(ok());
+    await cleanUntracked("/r", limits);
+    expect(calledArgs()).toEqual([["clean", "-fd"]]);
   });
 });

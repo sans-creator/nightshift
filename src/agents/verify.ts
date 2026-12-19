@@ -1,5 +1,6 @@
 import type { ManagedResult } from "../tools/npm.js";
 import { SCRIPT_LIMITS, type RunContext } from "./context.js";
+import { managerOf } from "./manager.js";
 import { classifyFailure, type FailureClass } from "./failure-class.js";
 
 export type Check =
@@ -36,7 +37,7 @@ export async function runChecks(ctx: RunContext, scripts: readonly string[]): Pr
     if (!scripts.includes(script)) {
       continue;
     }
-    const result = await ctx.tools.runScript(repo, script, SCRIPT_LIMITS);
+    const result = await ctx.tools.runScript(repo, script, SCRIPT_LIMITS, managerOf(ctx));
     durationMs += durationOf(result);
     if (!result.ok) {
       const failure = classifyFailure(phase, result);

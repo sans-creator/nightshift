@@ -1,4 +1,5 @@
 import { GIT_LIMITS, INSTALL_LIMITS, type RunContext } from "./context.js";
+import { managerOf } from "./manager.js";
 import { classifyFailure } from "./failure-class.js";
 import { failureLineOf } from "./summary.js";
 import { outputOf, runChecks } from "./verify.js";
@@ -21,7 +22,7 @@ export async function baselineProblem(ctx: RunContext): Promise<string | undefin
     throw new Error(`baseline: could not check out ${baseBranch}`);
   }
   const red = (what: string): string => `${baseBranch} is red before any upgrade: ${what}`;
-  const installed = await tools.install(repo, INSTALL_LIMITS);
+  const installed = await tools.install(repo, INSTALL_LIMITS, { manager: managerOf(ctx) });
   if (!installed.ok) {
     return red(`install failed (${classifyFailure("install", installed)}): ${lineOf(outputOf(installed))}`);
   }

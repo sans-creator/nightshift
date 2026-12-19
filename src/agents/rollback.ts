@@ -1,3 +1,4 @@
+import { managerOf } from "./manager.js";
 import { GIT_LIMITS, INSTALL_LIMITS, NETWORK_GIT_LIMITS, type RunContext } from "./context.js";
 
 /**
@@ -12,6 +13,7 @@ export async function rollback(ctx: RunContext, branch: string): Promise<void> {
     () => tools.resetHard(repo, "HEAD", GIT_LIMITS),
     () => tools.checkout(repo, ctx.baseBranch, GIT_LIMITS),
     () => tools.resetHard(repo, ctx.baseBranch, GIT_LIMITS),
+    () => tools.cleanUntracked(repo, GIT_LIMITS),
     () => tools.deleteBranch(repo, branch, GIT_LIMITS),
     () => tools.deleteRemoteBranch(repo, branch, NETWORK_GIT_LIMITS),
   ];
@@ -40,9 +42,10 @@ export async function returnToMain(ctx: RunContext, branch?: string): Promise<vo
     () => tools.resetHard(repo, "HEAD", GIT_LIMITS),
     () => tools.checkout(repo, ctx.baseBranch, GIT_LIMITS),
     () => tools.resetHard(repo, ctx.baseBranch, GIT_LIMITS),
+    () => tools.cleanUntracked(repo, GIT_LIMITS),
     ...(branch === undefined ? [] : [() => tools.deleteBranch(repo, branch, GIT_LIMITS)]),
     // node_modules must match main's lockfile again, not the candidate's.
-    () => tools.install(repo, INSTALL_LIMITS),
+    () => tools.install(repo, INSTALL_LIMITS, { manager: managerOf(ctx) }),
   ];
   await runSteps("returning the target to main", steps);
 }

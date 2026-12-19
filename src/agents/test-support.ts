@@ -115,7 +115,11 @@ export function makeTools(): MockTools {
     treeSnapshot: vi.fn().mockImplementation(async () => ({ ...ok, snapshot: `snapshot-${repairCalls()}` })),
     startFix: vi.fn().mockResolvedValue(tirionOk()),
     resumeFix: vi.fn().mockResolvedValue(tirionOk()),
-    changedFiles: vi.fn().mockResolvedValue({ ...ok, files: [] }),
+    changedFiles: vi.fn().mockResolvedValue({ ...ok, files: ["package.json", "package-lock.json"] }),
+    trackedFiles: vi.fn().mockResolvedValue({ ...ok, files: ["package.json", "package-lock.json", "src"] }),
+    cleanUntracked: git(),
+    readLocked: vi.fn().mockResolvedValue({ ok: true, versions: {} }),
+    verifyLockfile: git(),
     uninstall: git(),
     packageInUse: vi.fn().mockResolvedValue(true),
     readScanDirs: vi.fn().mockResolvedValue({ sources: ["src"], tests: ["test"] }),
@@ -145,7 +149,7 @@ export interface Harness {
 export async function makeHarness(queue: readonly QueueItem[] = [AXIOS]): Promise<Harness> {
   const dir = mkdtempSync(join(tmpdir(), "nightshift-agent-"));
   const tools = makeTools();
-  const base: RunState = { runId: "night-1", startedAt: "2026-12-17T00:00:00Z", status: "running", items: [] };
+  const base: RunState = { packageManager: "npm", runId: "night-1", startedAt: "2026-12-17T00:00:00Z", status: "running", items: [] };
   const state = withQueue(base, queue);
   await saveState(state, dir);
   const eventsPath = join(dir, "events.jsonl");

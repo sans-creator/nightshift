@@ -223,6 +223,7 @@ export type FailureReason =
   | "budget-exhausted"
   | "nonzero-exit"
   | "session-collision"
+  | "incomplete"
   | "parse-failed"
   | "unknown";
 
@@ -234,6 +235,7 @@ export type FailureReason =
 export const EXIT_CLASSIFICATION_REASONS: Readonly<Record<string, FailureReason>> = {
   failed: "nonzero-exit",
   failure: "nonzero-exit",
+  incomplete: "incomplete",
   timeout: "timeout",
   interrupted: "nonzero-exit",
   canceled: "nonzero-exit",
@@ -396,8 +398,12 @@ function spawnOnce(options: FixOptions, sessionId: string, resume: boolean): Pro
 }
 
 /** Retries of a dropped stream are part of one call: they never spend an attempt or budget. */
-function shouldRetry(result: TirionResult, retries: number): boolean {
-  return result.reason === "provider-stream" && retries < MAX_PROVIDER_RETRIES;
+function nextRetry(result: TirionResult, streamRetries: number, incompleteRetries: number): "stream" | "incomplete" | undefined {
+  if (result.reason === "provider-stream" && streamRetries < MAX_PROVIDER_RETRIES) {
+    return "stream";
+  }
+  // An incomplete answer gets exactly one resume of the same session.
+  return result.reason === "incomplete" && incompleteRetries < 1 ? "incomplete" : undefined;
 }
 
 /** Retries only dropped provider streams, always resuming the same session. */
@@ -410,12 +416,15 @@ async function execute(options: FixOptions, resumeFirst: boolean): Promise<Tirio
   const started = Date.now();
   let cost = { usd: 0, covered: 0 };
   let used = 0;
-  for (let retries = 0; ; retries++) {
-    const run = await spawnOnce(options, sessionId, resumeFirst || retries > 0);
+  let streamRetries = 0;
+  let incompleteRetries = 0;
+  for (let spawns = 0; ; spawns++) {
+    const run = await spawnOnce(options, sessionId, resumeFirst || spawns > 0);
     used += 1;
     const result = toResult(run, sessionId);
     cost = { usd: cost.usd + result.estimatedUsd, covered: cost.covered + result.subscriptionCoveredUsd };
-    if (!shouldRetry(result, retries)) {
+    const again = nextRetry(result, streamRetries, incompleteRetries);
+    if (again === undefined) {
       return {
         ...result,
         estimatedUsd: cost.usd,
@@ -424,7 +433,9 @@ async function execute(options: FixOptions, resumeFirst: boolean): Promise<Tirio
         durationMs: Date.now() - started,
       };
     }
-    await sleep((options.backoffMs ?? DEFAULT_BACKOFF_MS) * 2 ** retries);
+    if (again === "stream") streamRetries += 1;
+    else incompleteRetries += 1;
+    await sleep((options.backoffMs ?? DEFAULT_BACKOFF_MS) * 2 ** spawns);
   }
 }
 

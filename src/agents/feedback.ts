@@ -5,7 +5,8 @@ import { GIT_LIMITS, findItem, itemFields, sessionScope, type RunContext } from 
 import { describeFailure } from "./failure-class.js";
 import { report } from "./reporter.js";
 import { callTirion, changedNow, pruneUnused, reportTests, snapshot, tirionBlocked, touchedTests } from "./upgrader.js";
-import { runChecks } from "./verify.js";
+import { commitProblem } from "./integrity.js";
+import { outputOf, runChecks } from "./verify.js";
 
 /** Why Tirion may not be asked again, as a suffix for the skip reason; undefined when it may. */
 export function feedbackBlocked(ctx: RunContext, item: Item): string | undefined {
@@ -32,12 +33,16 @@ async function verifyRepair(ctx: RunContext, item: Item, scripts: readonly strin
   if (pruned !== undefined) {
     return pruned;
   }
+  const unsafe = await commitProblem(ctx, item);
+  if (unsafe !== undefined) {
+    return unsafe;
+  }
   const committed = await ctx.tools.commitAll(
     ctx.config.TARGET_REPO_PATH,
     `fix: address Sonar findings after bumping ${item.pkg}`,
     GIT_LIMITS,
   );
-  return committed.ok ? undefined : `Could not commit the Sonar fixes for ${item.pkg}.`;
+  return committed.ok ? undefined : `Could not commit the Sonar fixes for ${item.pkg}: ${outputOf(committed).slice(-500)}`;
 }
 
 /**

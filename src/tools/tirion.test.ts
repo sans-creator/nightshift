@@ -249,6 +249,15 @@ describe("results", () => {
     expect(await startFix(options({ executable: fakeTirion([{ code: 1, stdout }]) }))).toMatchObject({ reason: "session-collision" });
   });
 
+  it("maps \"incomplete\" to its own reason and resumes the same session exactly once", async () => {
+    const incomplete = { code: 1, stdout: JSON.stringify({ exit_code: 1, exit_classification: "incomplete" }) };
+    const result = await startFix(options({ executable: fakeTirion([incomplete]), sleep: async () => {} }));
+    expect(result).toMatchObject({ ok: false, reason: "incomplete", callsUsed: 2 });
+    expect(calls().map((argv) => argv.includes("--resume-existing"))).toEqual([false, true]);
+    const recovered = await startFix(options({ executable: fakeTirion([incomplete, okRun]), sleep: async () => {} }));
+    expect(recovered).toMatchObject({ ok: true });
+  });
+
   it("has every pattern in the exported table", () => {
     expect(TIRION_FAILURE_PATTERNS.map((entry) => entry.reason)).toEqual(["session-collision", "rate-limited", "provider-stream"]);
   });

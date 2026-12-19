@@ -16,9 +16,12 @@ import {
   detectBaseBranch,
   treeSnapshot,
   changedFiles,
+  trackedFiles,
+  cleanUntracked,
 } from "../tools/git.js";
 import { findOpenPullRequest, openPullRequest } from "../tools/gh.js";
-import { addExact, install, outdated, readPinned, readScripts, runScript, uninstall } from "../tools/npm.js";
+import { readLocked } from "../tools/lockfile.js";
+import { addExact, install, outdated, readPinned, readScripts, runScript, uninstall, verifyLockfile } from "../tools/npm.js";
 import { packageInUse } from "../tools/usage.js";
 import { fingerprintTarget } from "./fingerprint.js";
 import { ensureLocalExcludes } from "../tools/exclude.js";
@@ -53,6 +56,10 @@ export interface Tools {
   readScripts: typeof readScripts;
   treeSnapshot: typeof treeSnapshot;
   changedFiles: typeof changedFiles;
+  trackedFiles: typeof trackedFiles;
+  cleanUntracked: typeof cleanUntracked;
+  readLocked: typeof readLocked;
+  verifyLockfile: typeof verifyLockfile;
   uninstall: typeof uninstall;
   packageInUse: typeof packageInUse;
   readScanDirs: typeof readScanDirs;
@@ -86,6 +93,10 @@ export const realTools: Tools = {
   readScripts,
   treeSnapshot,
   changedFiles,
+  trackedFiles,
+  cleanUntracked,
+  readLocked,
+  verifyLockfile,
   uninstall,
   packageInUse,
   readScanDirs,

@@ -28,6 +28,8 @@ import {
   isCodeFailure,
 } from "./failure-class.js";
 import { findDiagnosis, recordDiagnosis } from "../state/diagnoses.js";
+import { commitProblem } from "./integrity.js";
+import { ensureManager, managerOf } from "./manager.js";
 import { reviewUpgrade } from "./review.js";
 import { unusedDependency } from "./pr-body.js";
 import { testsTouched } from "./test-guard.js";
@@ -250,12 +252,17 @@ async function giveUp(ctx: RunContext, item: Item, kind: "skip" | "fail", reason
 async function prepareBranch(ctx: RunContext, item: Item): Promise<string | undefined> {
   const repo = ctx.config.TARGET_REPO_PATH;
   const { tools } = ctx;
+  await ensureManager(ctx);
+  const cleaned = await tools.cleanUntracked(repo, GIT_LIMITS);
+  if (!cleaned.ok) {
+    return `Could not clear leftover files before branching: ${outputOf(cleaned).slice(-300)}`;
+  }
   const branch = await tools.createBranch(repo, branchFor(item), ctx.baseBranch, GIT_LIMITS);
   if (!branch.ok) {
     return `Could not create the upgrade branch ${branchFor(item)}.`;
   }
-  const added = await tools.addExact(repo, item.pkg, item.to, INSTALL_LIMITS);
-  const installed = added.ok ? await tools.install(repo, INSTALL_LIMITS, { frozen: false }) : added;
+  const added = await tools.addExact(repo, item.pkg, item.to, INSTALL_LIMITS, managerOf(ctx));
+  const installed = added.ok ? await tools.install(repo, INSTALL_LIMITS, { frozen: false, manager: managerOf(ctx) }) : added;
   if (!installed.ok) {
     return describeFailure(classifyFailure("install", installed), item, outputOf(installed).slice(-500));
   }
@@ -339,7 +346,7 @@ export async function pruneUnused(ctx: RunContext, item: Item, scripts: readonly
   if (await ctx.tools.packageInUse(repo, item.pkg, [...dirs.sources, ...dirs.tests])) {
     return undefined;
   }
-  const removed = await ctx.tools.uninstall(repo, item.pkg, INSTALL_LIMITS);
+  const removed = await ctx.tools.uninstall(repo, item.pkg, INSTALL_LIMITS, managerOf(ctx));
   if (!removed.ok) {
     return `Could not remove the unused ${item.pkg}: ${outputOf(removed).slice(-300)}`;
   }
@@ -398,13 +405,17 @@ export async function runUpgrader(ctx: RunContext): Promise<void> {
   if (pruned !== undefined) {
     return giveUp(ctx, item, "skip", pruned);
   }
+  const unsafe = await commitProblem(ctx, item);
+  if (unsafe !== undefined) {
+    return giveUp(ctx, item, "fail", unsafe);
+  }
   const committed = await ctx.tools.commitAll(
     ctx.config.TARGET_REPO_PATH,
     ctx.flags.prTitle ?? `chore(deps): bump ${item.pkg} from ${item.from} to ${item.to}`,
     GIT_LIMITS,
   );
   if (!committed.ok) {
-    return giveUp(ctx, item, "fail", `Could not commit the upgrade of ${item.pkg}.`);
+    return giveUp(ctx, item, "fail", `Could not commit the upgrade of ${item.pkg}: ${outputOf(committed).slice(-500)}`);
   }
   ctx.flags.ready = true;
 }
