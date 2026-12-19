@@ -73,7 +73,7 @@ describe("isProcessAlive", () => {
 describe("acquireRunLock", () => {
   it("creates the lock with our pid and removes it on release", () => {
     const log = vi.fn();
-    const result = acquireRunLock(join(dir, "nested"), log);
+    const result = acquireRunLock(join(dir, "nested"), log, () => undefined);
     expect(result).toMatchObject({ ok: true, recovered: false });
     const path = join(dir, "nested", LOCK_FILE_NAME);
     expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({ pid: process.pid, children: [] });
@@ -123,8 +123,8 @@ describe("acquireRunLock", () => {
   });
 
   it("keeps the lock's child list current so orphans can be found after SIGKILL", () => {
-    const result = acquireRunLock(dir, vi.fn());
-    const listener = vi.mocked(onChildrenChanged).mock.calls[0]?.[0];
+    const result = acquireRunLock(dir, vi.fn(), () => undefined);
+    const listener = vi.mocked(onChildrenChanged).mock.calls.at(-1)?.[0];
     expect(listener).toBeDefined();
     listener?.([11, 12]);
     expect(JSON.parse(readFileSync(lockPath, "utf8"))).toEqual({
@@ -132,6 +132,45 @@ describe("acquireRunLock", () => {
       children: [11, 12],
     });
     if (result.ok) result.release();
+  });
+
+  it("records the start time of the owner and of each child when the platform reports one", () => {
+    const result = acquireRunLock(dir, vi.fn(), (pid) => (pid === 12 ? undefined : `t${pid}`));
+    vi.mocked(onChildrenChanged).mock.calls.at(-1)?.[0]([11, 12]);
+    expect(JSON.parse(readFileSync(lockPath, "utf8"))).toEqual({
+      pid: process.pid,
+      startTime: `t${process.pid}`,
+      children: [{ pid: 11, startTime: "t11" }, 12],
+    });
+    if (result.ok) result.release();
+  });
+
+  it("kills only the recorded children that are still the same process", () => {
+    const children = [
+      { pid: 999002, startTime: "100" },
+      { pid: 999003, startTime: "100" },
+      { pid: 999004, startTime: "100" },
+    ];
+    writeLock(JSON.stringify({ pid: 999001, startTime: "1", children }));
+    alive();
+    const starts: Record<number, string> = { 999002: "100", 999003: "250" };
+    const result = acquireRunLock(dir, vi.fn(), (pid) => starts[pid]);
+    expect(result).toMatchObject({ ok: true, recovered: true, reaped: [999002] });
+    expect(killProcessTree).toHaveBeenCalledTimes(1);
+    expect(killProcessTree).toHaveBeenCalledWith(999002);
+  });
+
+  it("takes over a lock whose owner pid now belongs to a different process", () => {
+    writeLock(JSON.stringify({ pid: 999001, startTime: "5", children: [] }));
+    alive(999001);
+    expect(acquireRunLock(dir, vi.fn(), () => "6")).toMatchObject({ ok: true, recovered: true });
+  });
+
+  it("refuses when the recorded owner is still the same live process, or cannot be told apart", () => {
+    writeLock(JSON.stringify({ pid: 999001, startTime: "5", children: [] }));
+    alive(999001);
+    expect(acquireRunLock(dir, vi.fn(), () => "5")).toMatchObject({ ok: false, reason: "already-running" });
+    expect(acquireRunLock(dir, vi.fn(), () => undefined)).toMatchObject({ ok: false, reason: "already-running" });
   });
 });
 
