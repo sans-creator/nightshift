@@ -227,6 +227,10 @@ export async function resetHard(cwd: string, ref: string, limits: Limits): Promi
   return git(cwd, ["reset", "--hard", ref], limits);
 }
 
+/**
+ * Idempotent: force-deletes a local branch, and succeeds when it does not exist (a rollback after a
+ * failed `createBranch`, or a re-run of one that already deleted it).
+ */
 export async function deleteBranch(
   cwd: string,
   name: string,
@@ -236,7 +240,8 @@ export async function deleteBranch(
   if (bad) {
     return bad;
   }
-  return git(cwd, ["branch", "-D", name], limits);
+  const result = await git(cwd, ["branch", "-D", name], limits);
+  return alreadyGone(result, (stderr) => stderr.includes(`branch '${name}' not found`)) ?? result;
 }
 
 /** Our own upgrade branches: the only ones a push may overwrite. */
@@ -255,9 +260,9 @@ export async function push(cwd: string, branch: string, limits: Limits): Promise
   return git(cwd, ["push", ...lease, "--set-upstream", "origin", branch], limits);
 }
 
-/** A deletion git refused because the remote branch is already gone counts as done. */
-function alreadyGone(result: RunResult): RunOk | undefined {
-  if (result.ok || result.reason !== "nonzero-exit" || !/remote ref does not exist/i.test(result.stderr)) {
+/** A deletion git refused because the branch is already gone counts as done. */
+function alreadyGone(result: RunResult, isMissing: (stderr: string) => boolean): RunOk | undefined {
+  if (result.ok || result.reason !== "nonzero-exit" || !isMissing(result.stderr)) {
     return undefined;
   }
   const { stdout, stderr, durationMs, truncated } = result;
@@ -275,7 +280,7 @@ export async function deleteRemoteBranch(
     return bad;
   }
   const result = await git(cwd, ["push", "origin", "--delete", name], limits);
-  return alreadyGone(result) ?? result;
+  return alreadyGone(result, (stderr) => /remote ref does not exist/i.test(stderr)) ?? result;
 }
 
 export type ChangesResult = (RunOk & { added: string; modified: string[]; deleted: string[]; patch: string }) | RunFailure;

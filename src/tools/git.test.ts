@@ -274,6 +274,20 @@ describe("deleteBranch", () => {
     expect(calledArgs()).toEqual([["branch", "-D", "nightshift/x"]]);
   });
 
+  it("succeeds when the branch does not exist, so a rollback can run twice", async () => {
+    run.mockResolvedValue(fail({ stderr: "error: branch 'nightshift/x' not found\n" }));
+    expect(await deleteBranch("/r", "nightshift/x", limits)).toMatchObject({ ok: true });
+  });
+
+  it("returns other failures, and a missing branch of another name, as data", async () => {
+    run.mockResolvedValue(fail({ stderr: "error: cannot delete branch 'nightshift/x' used by worktree" }));
+    expect(await deleteBranch("/r", "nightshift/x", limits)).toMatchObject({ ok: false });
+    run.mockResolvedValue(fail({ stderr: "error: branch 'nightshift/y' not found" }));
+    expect(await deleteBranch("/r", "nightshift/x", limits)).toMatchObject({ ok: false });
+    run.mockResolvedValue(fail({ reason: "timeout", exitCode: null, stderr: "error: branch 'nightshift/x' not found" }));
+    expect(await deleteBranch("/r", "nightshift/x", limits)).toMatchObject({ ok: false, reason: "timeout" });
+  });
+
   it.each(["main", "master", "refs/heads/master"])("refuses to delete %s", async (name) => {
     expect(await deleteBranch("/r", name, limits)).toMatchObject({ reason: "protected-branch" });
     expect(run).not.toHaveBeenCalled();
