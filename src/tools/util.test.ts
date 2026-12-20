@@ -37,6 +37,13 @@ describe("scrubSecrets", () => {
   });
 });
 
+describe("scrubSecrets accumulation", () => {
+  it("applies each secret to the running result, in order, and returns the input when none apply", () => {
+    expect(scrubSecrets("aaaaaaaa-bbbbbbbb-aaaaaaaa", ["aaaaaaaa", "bbbbbbbb"])).toBe("***-***-***");
+    expect(scrubSecrets("plain text", [])).toBe("plain text");
+  });
+});
+
 describe("scrubDeep", () => {
   it("scrubs strings inside arrays and objects, keeping keys, numbers and shape", () => {
     const value = { message: `failed with ${TOKEN}`, issueKeys: ["K1", TOKEN], diffs: [{ metric: "bugs", baseline: 0, regressed: false }], pid: 42, none: undefined };

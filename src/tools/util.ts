@@ -27,7 +27,7 @@ export const MIN_SECRET_LENGTH = 8;
 
 /** scrubSecret for each of several secrets; values shorter than MIN_SECRET_LENGTH are skipped. */
 export function scrubSecrets(text: string, secrets: readonly string[]): string {
-  return secrets.filter((secret) => secret.length >= MIN_SECRET_LENGTH).reduce(scrubSecret, text);
+  return secrets.filter((secret) => secret.length >= MIN_SECRET_LENGTH).reduce((scrubbed, secret) => scrubSecret(scrubbed, secret), text);
 }
 
 /** Scrubs every string in a JSON-like value (strings, arrays, plain objects); other values stay as they are. */

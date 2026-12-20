@@ -24,7 +24,48 @@ export function managerFromTracked(files: readonly string[]): PackageManager | u
 
 export type Versions = Record<string, string>;
 
-const VERSION = /\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/;
+const isDigit = (char: string | undefined): boolean => char !== undefined && char >= "0" && char <= "9";
+const isPrereleaseChar = (char: string): boolean => isDigit(char) || (char >= "a" && char <= "z") || (char >= "A" && char <= "Z") || char === "." || char === "-";
+
+/** The index just past the digit run starting at `from` (`from` itself when there is none). */
+function skipDigits(text: string, from: number): number {
+  let at = from;
+  while (isDigit(text[at])) at++;
+  return at;
+}
+
+/** Matches `d+.d+.d+` at `start`, plus an optional `-prerelease`; returns the end index or -1. */
+function versionEnd(text: string, start: number): number {
+  let at = start;
+  for (let part = 0; part < 3; part++) {
+    const next = skipDigits(text, at);
+    if (next === at) return -1;
+    at = next;
+    if (part < 2) {
+      if (text[at] !== ".") return -1;
+      at++;
+    }
+  }
+  if (text[at] !== "-") return at;
+  let end = at + 1;
+  while (end < text.length && isPrereleaseChar(text.charAt(end))) end++;
+  return end > at + 1 ? end : at;
+}
+
+/** The first `1.2.3` / `1.2.3-beta.1` in the text, found in a single linear scan. */
+export function findVersion(text: string): string | undefined {
+  let start = 0;
+  while (start < text.length) {
+    if (!isDigit(text[start])) {
+      start++;
+      continue;
+    }
+    const end = versionEnd(text, start);
+    if (end >= 0) return text.slice(start, end);
+    start = skipDigits(text, start);
+  }
+  return undefined;
+}
 
 const unquote = (text: string): string => text.trim().replace(/^["']|["']$/g, "");
 
@@ -76,10 +117,10 @@ export function parsePnpmLock(text: string): Versions {
       const at = trimmed.lastIndexOf(": ");
       const key = at < 0 ? trimmed.replace(/:$/, "") : trimmed.slice(0, at);
       name = unquote(key);
-      const inline = at < 0 ? undefined : VERSION.exec(trimmed.slice(at + 2))?.[0];
+      const inline = at < 0 ? undefined : findVersion(trimmed.slice(at + 2));
       if (inline !== undefined) out[name] = inline;
     } else if (name !== undefined && trimmed.startsWith("version:")) {
-      const found = VERSION.exec(trimmed.slice(8))?.[0];
+      const found = findVersion(trimmed.slice(8));
       if (found !== undefined) out[name] = found;
     }
   }

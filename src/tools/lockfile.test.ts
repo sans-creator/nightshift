@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { isLockfile, managerFromTracked, parseNpmLock, parsePnpmLock, parseYarnLock, readLocked } from "./lockfile.js";
+import { findVersion, isLockfile, managerFromTracked, parseNpmLock, parsePnpmLock, parseYarnLock, readLocked } from "./lockfile.js";
 
 let dir = "";
 afterEach(() => {
@@ -53,6 +53,31 @@ describe("lockfile parsing", () => {
     expect(await readLocked(dir, "npm", {})).toMatchObject({ ok: false });
     writeFileSync(join(dir, "package-lock.json"), "{bad");
     expect(await readLocked(dir, "npm", {})).toMatchObject({ ok: false });
+  });
+});
+
+describe("findVersion", () => {
+  it.each([
+    ["1.2.3", "1.2.3"],
+    ["1.2.3-beta.1", "1.2.3-beta.1"],
+    ["1.2.3-", "1.2.3"],
+    ["v10.20.30(react@18.0.0)", "10.20.30"],
+    ["1.2 then 4.5.6-rc.1)", "4.5.6-rc.1"],
+    ["1.2.x", undefined],
+    ["1..2.3", undefined],
+    ["", undefined],
+  ])("finds %j -> %j", (input, expected) => {
+    expect(findVersion(input)).toBe(expected);
+  });
+
+  it("stays fast on long adversarial input", () => {
+    const started = Date.now();
+    expect(findVersion("1.".repeat(50_000))).toBe("1.1.1");
+    expect(findVersion("1.1".repeat(50_000).replaceAll("1.1", "1."))).toBe("1.1.1");
+    expect(findVersion("1.".repeat(1) + "x1.".repeat(50_000))).toBeUndefined();
+    expect(findVersion("1".repeat(100_000) + ".1")).toBeUndefined();
+    expect(findVersion("1.1.1-" + "-".repeat(100_000))).toBe("1.1.1-" + "-".repeat(100_000));
+    expect(Date.now() - started).toBeLessThan(1000);
   });
 });
 
