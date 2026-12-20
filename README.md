@@ -134,6 +134,14 @@ A patrol job that fixes real Sonar issues on the fork's base branch, each fix pr
   [#42](https://github.com/sans-creator/node-express-boilerplate/pull/42). 4 fixes in run 15, and 6 janitor PRs in total with #37 and #38.
 - Fixes that change runtime behaviour (the CORS allowlist, TLS-only SMTP) get a `needs-human` label at the top of the PR.
 - The 5th issue stopped cleanly: Tirion reported a quota limit (`rate-limited`), the janitor stopped for the night, no crash.
+- Run 16, a second unattended 6h15m run (11:37 to 17:52 UTC on 19 Dec): the longest gap between two events was
+  5 minutes, with 75 heartbeats, 12 patrol cycles and 0 restarts. The janitor fixed 3 more issues:
+  [#43](https://github.com/sans-creator/node-express-boilerplate/pull/43) (S9383),
+  [#44](https://github.com/sans-creator/node-express-boilerplate/pull/44) (S6959) and
+  [#45](https://github.com/sans-creator/node-express-boilerplate/pull/45) (S7773, 4 issues in one file).
+  Every one of the fork's 12 open Sonar issues now has a verified fix PR (#37 to #45). The other 11 patrol
+  cycles found nothing new to do, and all 39 packages were left alone: 35 already had an open PR, 3 hit
+  peer-dependency conflicts and 1 was a deprecated release.
 
 ## Earlier runs on the fixture target
 
