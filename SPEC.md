@@ -7,7 +7,7 @@ In the morning, the dev opens a Morning Report instead of a wall of red Dependab
 ## Stack
 - Runtime: Node.js >= 22.18, TypeScript, pnpm
 - Agents: Omega (`@future-agi/omega`, `@future-agi/omega-core`) — crew + DurableRunController/DurableRunWorker
-- Coding: Tirion headless (`tirion --prompt ... --format result-json --prompt-permission-mode fail-on-ask --timeout N`)
+- Coding: Tirion headless (`tirion --prompt ... --format result-json --prompt-permission-mode allow-and-record --allow-network=registry.npmjs.org --timeout N`); see Safety for why
 - Quality: SonarQube Cloud (Web API + sonar-scanner / GitHub Action), Tirion Vortex checks if available
 - Git/PR: `git` + `gh` CLI
 - Morning Report: Next.js app (`/report`) reading `data/events.jsonl` + `data/state.json`
@@ -82,5 +82,18 @@ Heartbeat every 5 min (proves 6h unattended run in the log).
 ## Safety
 - Never push to main. Only `nightshift/*` branches.
 - Omega USD budget cap for the whole job.
-- Tirion in `fail-on-ask` mode; per-call timeout.
+- Tirion in `allow-and-record` mode with network limited to `registry.npmjs.org`; per-call timeout.
+  - Why not `fail-on-ask`: in that mode the first permission prompt (an install, a write, a command)
+    ends the call, so unattended runs stopped mid-repair with nobody there to answer. `allow-and-record`
+    grants the request and records it instead; the only network host allowed is the npm registry.
+  - The guard rails move to nightshift itself: a repair is refused when it touched tests, added a
+    suppression, changed a lockfile it should not, or reverted the upgrade, and nothing reaches a PR
+    before the checks and a staging Sonar scan pass.
+  - Recorded permissions: Tirion prints each grant as a `permission:` line. The wrapper parses them into
+    the call's result (`permissionLines`), and a failed call's `tirion_unavailable` event carries the
+    tail of Tirion's raw output (up to 8000 characters), with those lines in it. Events of successful
+    calls do not carry them as a field.
+- Secrets (`SONAR_TOKEN`, `OMEGA_STORE_KEY`) are never inherited by child processes and are masked in
+  every event field, Tirion prompt, PR title and body, commit message and item reason.
+- `data/` is 0700 and every file in it 0600; existing files are tightened on startup.
 - Hard timeout on install/test commands.
