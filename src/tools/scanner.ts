@@ -2,6 +2,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runCommand, type Limits, type RunFailure, type RunResult } from "./exec.js";
+import type { PackageManager } from "./npm.js";
 import { SONAR_HOST } from "./sonar.js";
 import { scrubSecret } from "./util.js";
 
@@ -22,7 +23,16 @@ export interface ScanOptions {
   host?: string;
   coverageLimits: Limits;
   scanLimits: Limits;
+  /** The run's package manager; the coverage run uses its form of `test --coverage` (npm when unknown). */
+  manager?: PackageManager | undefined;
 }
+
+/** `test` with `--coverage` passed on to the script: npm needs `--`, pnpm and yarn forward it as is. */
+export const COVERAGE_ARGS: Readonly<Record<PackageManager, readonly string[]>> = {
+  npm: ["test", "--", "--coverage"],
+  pnpm: ["test", "--coverage"],
+  yarn: ["test", "--coverage"],
+};
 
 export type ScanFailureReason = "coverage-failed" | "scanner-failed" | "no-task-id";
 export type ScanResult =
@@ -156,9 +166,11 @@ async function scanInto(options: ScanOptions, workDir: string): Promise<ScanResu
  * the target repo, removed afterwards. Returns the CE task to wait on.
  */
 export async function scanCandidate(options: ScanOptions): Promise<ScanResult> {
-  const coverage = await runCommand("npm", ["test", "--", "--coverage"], { cwd: options.repoPath, ...options.coverageLimits });
+  const manager = options.manager ?? "npm";
+  const args = COVERAGE_ARGS[manager];
+  const coverage = await runCommand(manager, args, { cwd: options.repoPath, ...options.coverageLimits });
   if (!coverage.ok) {
-    return failure("coverage-failed", "coverage run (npm test -- --coverage)", coverage, options.token);
+    return failure("coverage-failed", `coverage run (${manager} ${args.join(" ")})`, coverage, options.token);
   }
   const workDir = await mkdtemp(join(tmpdir(), "nightshift-scan-"));
   try {

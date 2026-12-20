@@ -120,6 +120,23 @@ describe("scanCandidate", () => {
     expect(opts).toEqual({ cwd: "/r", env: { SONAR_TOKEN: "squ_secret" }, timeoutMs: 222 });
   });
 
+  it.each([
+    ["npm", ["test", "--", "--coverage"]],
+    ["pnpm", ["test", "--coverage"]],
+    ["yarn", ["test", "--coverage"]],
+  ] as const)("runs the coverage step with %s's own form of test --coverage", async (manager, args) => {
+    run.mockResolvedValueOnce(ok()).mockResolvedValueOnce(ok("api/ce/task?id=T1"));
+    expect(await scanCandidate({ ...options, manager })).toEqual({ ok: true, taskId: "T1" });
+    expect(run).toHaveBeenNthCalledWith(1, manager, args, { cwd: "/r", timeoutMs: 111 });
+    expect(run.mock.calls[1]?.[0]).toBe("npx");
+  });
+
+  it("names the coverage command that failed", async () => {
+    run.mockResolvedValueOnce(fail({ stdout: "tests broke" }));
+    const result = await scanCandidate({ ...options, manager: "pnpm" });
+    expect(result.ok ? "" : result.message).toMatch(/^coverage run \(pnpm test --coverage\) exited with code 2/);
+  });
+
   it("uses a custom host when given", async () => {
     run.mockResolvedValueOnce(ok()).mockResolvedValueOnce(ok("api/ce/task?id=T1"));
     await scanCandidate({ ...options, host: "https://example.test" });

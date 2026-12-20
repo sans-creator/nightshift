@@ -10,6 +10,7 @@ import {
 } from "../tools/sonar.js";
 import { feedbackBlocked, feedbackRound } from "./feedback.js";
 import { groupDone } from "./group.js";
+import { managerOf } from "./manager.js";
 import { pullRequestBody } from "./pr-body.js";
 import {
   COVERAGE_LIMITS,
@@ -69,6 +70,7 @@ export async function verdictFor(ctx: RunContext): Promise<Outcome> {
     token: sonar.token,
     coverageLimits: COVERAGE_LIMITS,
     scanLimits: SCANNER_LIMITS,
+    manager: managerOf(ctx),
   });
   if (!scan.ok) {
     return refused(`sonar: ${scan.message}`);

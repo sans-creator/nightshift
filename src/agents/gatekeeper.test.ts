@@ -44,6 +44,7 @@ describe("runGatekeeper", () => {
         organization: "sans-creator",
         projectKey: "sans-creator_orders-api-staging",
         token: "tok",
+        manager: "npm",
       }),
     );
     expect(h.tools.waitForCeTask).toHaveBeenCalledWith("task-1", expect.anything(), { token: "tok" });
