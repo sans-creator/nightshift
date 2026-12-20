@@ -1,8 +1,9 @@
 import { createReadStream } from "node:fs";
-import { appendFile, mkdir } from "node:fs/promises";
+import { appendFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { z } from "zod";
+import { PRIVATE_FILE_MODE, makePrivateDir } from "./private.js";
 
 export const DEFAULT_EVENTS_PATH = join("data", "events.jsonl");
 
@@ -112,8 +113,8 @@ export async function appendEvent(
   if (!parsed.success) {
     return { ok: false, error: parsed.error.message };
   }
-  await mkdir(dirname(path), { recursive: true });
-  await appendFile(path, `${JSON.stringify(parsed.data)}\n`, { flag: "a" });
+  await makePrivateDir(dirname(path));
+  await appendFile(path, `${JSON.stringify(parsed.data)}\n`, { flag: "a", mode: PRIVATE_FILE_MODE });
   return { ok: true };
 }
 

@@ -5,12 +5,13 @@ import {
   DurableRunWorker,
   FileDurableRunStore,
 } from "@future-agi/omega-core";
-import { buildCrew, releaseInDoubtSteps, type Night as CrewParts } from "./agents/crew.js";
+import { buildCrew, JOURNAL_FILE, releaseInDoubtSteps, type Night as CrewParts } from "./agents/crew.js";
 import { GIT_LIMITS, realTools, type RunContext, type Tools } from "./agents/context.js";
 import { resumeMessage } from "./agents/patrol.js";
 import { reapOrphans } from "./agents/orphans.js";
 import { report } from "./agents/reporter.js";
 import { loadConfig, type Config } from "./config.js";
+import { secureDataDir } from "./state/private.js";
 import { loadOrCreate, readState, recover, saveState } from "./state/state.js";
 import { acquireRunLock, installSignalHandlers } from "./tools/lifecycle.js";
 
@@ -196,6 +197,9 @@ export async function main(options: MainOptions = {}): Promise<number> {
   let stopHeartbeat = (): void => {};
   const waiting = new AbortController();
   try {
+    // Owner-only data/: tightens what an older version or a `> data/run.log` redirect created, and
+    // pre-creates Omega's journal so its appends keep the 0600 mode.
+    await secureDataDir(dataDir, [JOURNAL_FILE]);
     const night = await buildNight({
       config,
       dataDir,
@@ -208,6 +212,8 @@ export async function main(options: MainOptions = {}): Promise<number> {
     if (await recoverOnStartup(night, lock.recovered)) {
       log(`resumed run ${night.runId}`);
     }
+    // Releasing in-doubt steps rewrites the journal with the default mode.
+    await secureDataDir(dataDir);
     stopHeartbeat = startHeartbeat(night);
     await submitOnce(night);
     await Promise.race([night.worker.run(), untilFinished(night, undefined, waiting.signal)]);

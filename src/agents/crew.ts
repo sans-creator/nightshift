@@ -14,6 +14,7 @@ import {
   type OmegaApp,
   type ToolDefinition,
 } from "@future-agi/omega-core";
+import { secureDataDir } from "../state/private.js";
 import { finishRun, saveState } from "../state/state.js";
 import { activeItem, type RunContext } from "./context.js";
 import { runGatekeeper } from "./gatekeeper.js";
@@ -132,6 +133,8 @@ async function finishJob(ctx: RunContext): Promise<string> {
     message: `${ctx.holder.state.items.length} package(s) processed`,
   });
   await generateSummary(ctx.dataDir, ctx.config.HEARTBEAT_INTERVAL_SEC, ctx.config.TARGET_REPO_SLUG);
+  // A journal compaction during the night (after a torn line) writes with the default mode.
+  await secureDataDir(ctx.dataDir);
   return "finished";
 }
 

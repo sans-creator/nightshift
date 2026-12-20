@@ -5,6 +5,9 @@ import { killAllChildren, killProcessTree, liveChildPids, onChildrenChanged } fr
 import { readStartTime } from "./orphan.js";
 
 export const LOCK_FILE_NAME = "nightshift.lock";
+/** Owner-only, like everything in data/ (a new lock file; the startup pass tightens an old one). */
+const LOCK_FILE_MODE = 0o600;
+const DATA_DIR_MODE = 0o700;
 
 export type Logger = (message: string) => void;
 
@@ -63,7 +66,7 @@ function writeLock(path: string, children: number[], startTimeOf: StartTimeOf): 
     ...(startTime === undefined ? {} : { startTime }),
     children: children.map((pid) => entryOf(pid, startTimeOf)),
   };
-  writeFileSync(path, JSON.stringify(content));
+  writeFileSync(path, JSON.stringify(content), { mode: LOCK_FILE_MODE });
 }
 
 /** True when the recorded child is still that very process, not a later one that reused its pid. */
@@ -104,7 +107,7 @@ function isOtherLiveOwner(lock: LockContent, startTimeOf: StartTimeOf): boolean 
  * start times, so a pid reused since the crash is never killed or mistaken for the owner.
  */
 export function acquireRunLock(dataDir: string, log: Logger, startTimeOf: StartTimeOf = readStartTime): AcquireResult {
-  mkdirSync(dataDir, { recursive: true });
+  mkdirSync(dataDir, { recursive: true, mode: DATA_DIR_MODE });
   const path = join(dataDir, LOCK_FILE_NAME);
   const previous = readLock(path);
   let reaped: number[] = [];

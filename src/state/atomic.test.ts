@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -33,5 +33,16 @@ describe("writeJsonAtomic", () => {
     await writeJsonAtomic(path, { v: 2 });
     expect(readFileSync(path, "utf8")).toBe('{\n  "v": 2\n}\n');
     expect(readdirSync(join(dir, "nested"))).toEqual(["state.json"]);
+  });
+
+  it("writes the file 0600 and creates a missing directory 0700, even over a 0644 file", async () => {
+    dir = mkdtempSync(join(tmpdir(), "ns-atomic-"));
+    const path = join(dir, "data", "summary.json");
+    await writeJsonAtomic(path, { v: 1 });
+    expect(statSync(join(dir, "data")).mode & 0o777).toBe(0o700);
+    expect(statSync(path).mode & 0o777).toBe(0o600);
+    chmodSync(path, 0o644);
+    await writeJsonAtomic(path, { v: 2 });
+    expect(statSync(path).mode & 0o777).toBe(0o600);
   });
 });

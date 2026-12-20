@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -77,6 +77,8 @@ describe("acquireRunLock", () => {
     expect(result).toMatchObject({ ok: true, recovered: false });
     const path = join(dir, "nested", LOCK_FILE_NAME);
     expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({ pid: process.pid, children: [] });
+    expect(statSync(join(dir, "nested")).mode & 0o777).toBe(0o700);
+    expect(statSync(path).mode & 0o777).toBe(0o600);
     if (result.ok) result.release();
     expect(existsSync(path)).toBe(false);
     expect(log).not.toHaveBeenCalled();

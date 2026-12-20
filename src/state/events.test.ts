@@ -1,4 +1,4 @@
-import { appendFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { appendFileSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -55,6 +55,12 @@ const allTypes: NightEvent[] = [
 ];
 
 describe("appendEvent", () => {
+  it("creates the log 0600 in a 0700 directory", async () => {
+    expect(await appendEvent(allTypes[0]!, path)).toEqual({ ok: true });
+    expect(statSync(join(dir, "nested")).mode & 0o777).toBe(0o700);
+    expect(statSync(path).mode & 0o777).toBe(0o600);
+  });
+
   it("accepts every event type, one newline-terminated line each", async () => {
     for (const event of allTypes) {
       expect(await appendEvent(event, path)).toEqual({ ok: true });

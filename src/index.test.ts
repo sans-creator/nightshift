@@ -1,5 +1,5 @@
 import { execFile, spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -205,6 +205,19 @@ describe("main startup", () => {
     const code = await main({ env: env(), dataDir: dir, now, tools: makeTools(), log: (line) => logs.push(line) });
     expect(code).toBe(0);
     expect(logs.some((line) => line.startsWith("resumed"))).toBe(false);
+  });
+
+  it("leaves data/ owner-only: 0700, and 0600 for every file, old ones included", async () => {
+    chmodSync(dir, 0o755);
+    writeFileSync(join(dir, "run.log"), "started\n", { mode: 0o644 });
+    chmodSync(join(dir, "run.log"), 0o644);
+    expect(await main({ env: env(), dataDir: dir, now, tools: makeTools(), log: () => undefined })).toBe(0);
+    expect(statSync(dir).mode & 0o777).toBe(0o700);
+    const files = readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => entry.name);
+    expect(files).toEqual(expect.arrayContaining(["run.log", "state.json", "events.jsonl", "journal.jsonl", "runs.jsonl", "summary.json"]));
+    for (const name of files) {
+      expect([name, statSync(join(dir, name)).mode & 0o777]).toEqual([name, 0o600]);
+    }
   });
 
   it("refuses to start while another live process holds the lock", async () => {
