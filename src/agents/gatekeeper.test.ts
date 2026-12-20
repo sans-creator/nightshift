@@ -178,6 +178,16 @@ describe("runGatekeeper", () => {
     expect(h.tools.push).not.toHaveBeenCalled();
   });
 
+  it("names only the project whose measures could not be read", async () => {
+    await ready();
+    h.tools.getMeasures.mockImplementation(async (key: string) =>
+      key === "sans-creator_orders-api" ? { ok: false as const, reason: "auth" as const, message: "HTTP 401" } : measures({}),
+    );
+    await runGatekeeper(h.ctx);
+    expectRejectedBeforeGitHub();
+    expect(item()?.reason).toBe("sonar: could not read measures of sans-creator_orders-api (auth): HTTP 401");
+  });
+
   it("rolls back when the push fails or gh pr create fails", async () => {
     await ready();
     h.tools.push.mockResolvedValue(failed);

@@ -48,6 +48,19 @@ describe("commitProblem", () => {
     expect(await commitProblem(h.ctx, item())).toBeUndefined();
   });
 
+  it("does not guess a revert when package.json or the lockfile cannot be read, but still verifies the lockfile", async () => {
+    h = await makeHarness();
+    h.tools.readPinned.mockResolvedValue({ ok: false, reason: "manifest-unreadable", message: "EACCES" });
+    expect(await commitProblem(h.ctx, item())).toBeUndefined();
+    expect(h.tools.readLocked).not.toHaveBeenCalled();
+    h.tools.readPinned.mockResolvedValue({ ok: true, versions: { axios: "1.7.9" } });
+    h.tools.readLocked.mockResolvedValue({ ok: false, message: "ENOENT" });
+    h.tools.verifyLockfile.mockResolvedValue({ ...failed, stdout: "", stderr: "package.json and package-lock.json are not in sync" });
+    expect(await commitProblem(h.ctx, item())).toBe(
+      "Lockfile integrity check failed: the lockfile does not satisfy package.json: package.json and package-lock.json are not in sync",
+    );
+  });
+
   it("works without a known manager (no stray check)", async () => {
     h = await makeHarness();
     h.ctx.holder.state = { ...h.ctx.holder.state, packageManager: undefined };

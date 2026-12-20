@@ -12,10 +12,10 @@ async function revertedReason(ctx: RunContext, item: Item): Promise<string | und
   const manager = managerOf(ctx);
   const pinned = await ctx.tools.readPinned(repo);
   const spec = pinned.ok ? pinned.versions[item.pkg] : undefined;
-  if (manager === undefined || spec === undefined) {
+  if (manager === undefined || !pinned.ok || spec === undefined) {
     return undefined; // not declared any more: removed or replaced on purpose, handled by the dead-dependency rule
   }
-  const locked = await ctx.tools.readLocked(repo, manager, pinned.ok ? pinned.versions : {});
+  const locked = await ctx.tools.readLocked(repo, manager, pinned.versions);
   const got = locked.ok ? locked.versions[item.pkg] : undefined;
   if (got === undefined || got === item.to) {
     return undefined;

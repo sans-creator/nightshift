@@ -50,13 +50,20 @@ export async function restoreDependencies(ctx: RunContext): Promise<string | und
   return wrong.length === 0 ? undefined : `node_modules does not match the ${ctx.baseBranch} lockfile after a clean install: ${wrong.slice(0, 5).join("; ")}`;
 }
 
-type Step = () => Promise<{ ok: true } | { ok: false; reason: string; message?: string; stderr?: string }>;
+type StepFailure = { ok: false; reason: string; message?: string; stderr?: string };
+type Step = () => Promise<{ ok: true } | StepFailure>;
+
+/** What went wrong: the refusal's message, git's stderr, or at least the reason (a timeout prints nothing). */
+function failureDetail(result: StepFailure): string {
+  const stderr = result.stderr?.trim() ?? "";
+  return result.message ?? (stderr === "" ? result.reason : stderr);
+}
 
 async function runSteps(label: string, steps: Step[]): Promise<void> {
   for (const step of steps) {
     const result = await step();
     if (!result.ok) {
-      throw new Error(`${label} failed: ${result.message ?? result.stderr ?? result.reason}`);
+      throw new Error(`${label} failed: ${failureDetail(result)}`);
     }
   }
 }

@@ -41,4 +41,14 @@ describe("rollback", () => {
     await rollback(h.ctx, "nightshift/x");
     expect(h.events()).toMatchObject([{ type: "warning", message: expect.stringContaining("Could not restore node_modules") }]);
   });
+
+  it("throws with git's stderr, a refusal's message, or the reason when git printed nothing", async () => {
+    h = await makeHarness();
+    h.tools.checkout.mockResolvedValueOnce({ ...failed, stdout: "", stderr: "error: pathspec 'main' did not match\n" });
+    await expect(rollback(h.ctx, "nightshift/x")).rejects.toThrow("rollback of nightshift/x failed: error: pathspec 'main' did not match");
+    h.tools.deleteBranch.mockResolvedValueOnce({ ok: false, reason: "protected-branch", message: "refusing to write to protected branch \"main\"" });
+    await expect(rollback(h.ctx, "main")).rejects.toThrow('rollback of main failed: refusing to write to protected branch "main"');
+    h.tools.deleteRemoteBranch.mockResolvedValueOnce({ ...failed, reason: "timeout", exitCode: null, stdout: "", stderr: "" });
+    await expect(rollback(h.ctx, "nightshift/x")).rejects.toThrow("rollback of nightshift/x failed: timeout");
+  });
 });
