@@ -24,10 +24,9 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Build the demo report
+      - name: Build the Morning Report
         env:
-          # Always the committed snapshot, never data/ from a real night.
-          SUMMARY_PATH: demo/summary.json
+          # Built from the committed evidence/*/summary.json, never data/ from a real night.
           BASE_PATH: /${{ github.event.repository.name }}
         run: pnpm build:web
       - uses: actions/upload-pages-artifact@v3

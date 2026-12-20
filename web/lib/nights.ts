@@ -1,0 +1,50 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import type { Summary } from "../../src/agents/summary.js";
+import { nightDate } from "./format";
+
+export interface Night {
+  /** Folder name under evidence/, used as the page path (/nights/<slug>/). */
+  slug: string;
+  summary: Summary;
+}
+
+/** NIGHTS_DIR (default ../evidence): one folder per night, each holding a summary.json. */
+export function nightsDir(env: NodeJS.ProcessEnv, cwd: string): string {
+  return resolve(cwd, env["NIGHTS_DIR"] ?? "../evidence");
+}
+
+/** Newest first by start time; ties keep a stable order by slug. */
+export function sortNights(nights: readonly Night[]): Night[] {
+  return [...nights].sort(
+    (a, b) => b.summary.night.startedAt.localeCompare(a.summary.night.startedAt) || b.slug.localeCompare(a.slug),
+  );
+}
+
+export function loadNights(env: NodeJS.ProcessEnv = process.env, cwd: string = process.cwd()): Night[] {
+  const dir = nightsDir(env, cwd);
+  if (!existsSync(dir)) throw new Error(`No nights directory at ${dir}`);
+  const nights = readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(resolve(dir, entry.name, "summary.json")))
+    .map((entry): Night => ({
+      slug: entry.name,
+      // summary.json is validated against summarySchema when it is written, so the UI only renders it.
+      summary: JSON.parse(readFileSync(resolve(dir, entry.name, "summary.json"), "utf8")) as Summary,
+    }));
+  if (nights.length === 0) throw new Error(`No summary.json found under ${dir}`);
+  return sortNights(nights);
+}
+
+export function findNight(nights: readonly Night[], slug: string): Night | undefined {
+  return nights.find((night) => night.slug === slug);
+}
+
+/** One line for the night list: date, what happened. */
+export function nightBlurb(summary: Summary): string {
+  const { hero } = summary;
+  const parts = [`${hero.prsOpened} PR${hero.prsOpened === 1 ? "" : "s"} opened`];
+  const fixed = (summary.janitor ?? []).filter((row) => row.status === "fixed").length;
+  if (fixed > 0) parts.push(`${fixed} Sonar issue${fixed === 1 ? "" : "s"} fixed`);
+  parts.push(`${hero.needsYou} need${hero.needsYou === 1 ? "s" : ""} you`);
+  return `${nightDate(summary.night.startedAt)}: ${parts.join(", ")}`;
+}

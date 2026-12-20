@@ -1,5 +1,8 @@
 # Dependency Night Shift
 
+[![CI](https://github.com/sans-creator/nightshift/actions/workflows/ci.yml/badge.svg)](https://github.com/sans-creator/nightshift/actions/workflows/ci.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=sans-creator_nightshift&metric=alert_status)](https://sonarcloud.io/dashboard?id=sans-creator_nightshift)
+
 An overnight agent crew that upgrades your outdated dependencies, repairs the breaking ones with
 Tirion, checks every change with SonarQube Cloud, and leaves a Morning Report instead of a wall of
 red PRs.
@@ -92,7 +95,7 @@ Real runs against [sans-creator/node-express-boilerplate](https://github.com/san
 a fork of a public Express starter. Every number comes from the archived `events.jsonl` and `summary.json`
 of the run. The live [Morning Report](https://sans-creator.github.io/nightshift/) is built from the
 overnight run below, and the fork's [pull requests](https://github.com/sans-creator/node-express-boilerplate/pulls?q=is%3Apr)
-are the artifacts.
+are the artifacts. Raw logs: [evidence/](evidence/).
 
 ### Overnight run (6h15m, unattended)
 

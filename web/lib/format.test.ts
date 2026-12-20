@@ -161,4 +161,13 @@ describe("janitorRows", () => {
     expect(janitorRows(s).map((r) => [r.title, r.status, r.glyph, r.note, r.issues.length])).toEqual([["Name in b.js", "fixed", "✓", "ok", 1], ["r in a.js", "failed", "✕", "no", 0]]);
     expect(janitorRows(summary)).toEqual([]);
   });
+
+  it("flags a fix that declares a behaviour change as needs-human", () => {
+    const s = { ...summary, janitor: [
+      { rule: "a", file: "a.js", status: "fixed", issues: [], explanation: "BEHAVIOUR CHANGE: exits with code 2\n\nbody" },
+      { rule: "b", file: "b.js", status: "fixed", issues: [], explanation: "BEHAVIOUR CHANGE: none\n\nbody" },
+      { rule: "c", file: "c.js", status: "failed", issues: [], reason: "BEHAVIOUR CHANGE: x" },
+    ] } as Summary;
+    expect(janitorRows(s).map((r) => r.needsHuman)).toEqual(["exits with code 2", undefined, undefined]);
+  });
 });
