@@ -1,0 +1,1713 @@
+{
+  "night": {
+    "runId": "night-2026-12-19",
+    "instanceId": "42350c7d",
+    "startedAt": "2026-12-19T11:37:32.991Z",
+    "finishedAt": "2026-12-19T17:52:50.065Z",
+    "durationMs": 22517074,
+    "status": "finished"
+  },
+  "hero": {
+    "packagesChecked": 39,
+    "prsOpened": 0,
+    "fixedByTirion": 0,
+    "rolledBack": 0,
+    "skipped": 39,
+    "needsYou": 4,
+    "tirionCalls": 3,
+    "costUsd": 0.248081
+  },
+  "items": [
+    {
+      "pkg": "cors",
+      "from": "2.8.5",
+      "to": "2.8.6",
+      "bump": "patch",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/1",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "passport-jwt",
+      "from": "4.0.0",
+      "to": "4.0.1",
+      "bump": "patch",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/2",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "xss-clean",
+      "from": "0.1.1",
+      "to": "0.1.4",
+      "bump": "patch",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/3",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "compression",
+      "from": "1.7.4",
+      "to": "1.8.2",
+      "bump": "minor",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/4",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "eslint-plugin-import",
+      "from": "2.23.4",
+      "to": "2.32.0",
+      "bump": "minor",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/5",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "express-mongo-sanitize",
+      "from": "2.1.0",
+      "to": "2.2.0",
+      "bump": "minor",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/6",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "moment",
+      "from": "2.29.1",
+      "to": "2.31.0",
+      "bump": "minor",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/7",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "morgan",
+      "from": "1.10.0",
+      "to": "1.12.1",
+      "bump": "minor",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/8",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "node-mocks-http",
+      "from": "1.10.1",
+      "to": "1.18.1",
+      "bump": "minor",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/9",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "passport",
+      "from": "0.4.1",
+      "to": "0.7.0",
+      "bump": "minor",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/10",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "swagger-jsdoc",
+      "from": "6.1.0",
+      "to": "6.3.0",
+      "bump": "minor",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/11",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "validator",
+      "from": "13.6.0",
+      "to": "13.15.35",
+      "bump": "minor",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/32",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "winston",
+      "from": "3.3.3",
+      "to": "3.19.0",
+      "bump": "minor",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/12",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "bcryptjs",
+      "from": "2.4.3",
+      "to": "3.0.3",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/13",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "cross-env",
+      "from": "7.0.3",
+      "to": "10.1.0",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/14",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "dotenv",
+      "from": "10.0.0",
+      "to": "18.0.10",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/15",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "eslint",
+      "from": "7.30.0",
+      "to": "10.17.0",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "Peer dependency conflict: eslint@10.17.0 cannot be installed together. While resolving: eslint-config-airbnb-base@14.2.1; Found: eslint@10.17.0; dev eslint@\"10.17.0\" from the root project; peer eslint@\"^6.0.0 || ^7.0.0 || >=8.0.0\" from @eslint-community/eslint-utils@4.10.1; Could not resolve dependency:; peer eslint@\"^5.16.0 || ^6.8.0 || ^7.2.0\" from eslint-config-airbnb-base@14.2.1; dev eslint-config-airbnb-base@\"^14.0.0\" from the root project; Conflicting peer dependency: eslint@7.32.0; peer eslint@\"^5.16.0 || ^6.8.0 || ^7.2.0\" from eslint-config-airbnb-base@14.2.1; dev eslint-config-airbnb-base@\"^14.0.0\" from the root project",
+      "needsYou": true,
+      "fixedByTirion": false,
+      "decision": "Upgrade together with eslint-config-airbnb-base or drop it.",
+      "rolledBack": false
+    },
+    {
+      "pkg": "eslint-config-airbnb-base",
+      "from": "14.2.1",
+      "to": "15.0.0",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/16",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "eslint-config-prettier",
+      "from": "8.3.0",
+      "to": "10.2.0",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/17",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "eslint-plugin-jest",
+      "from": "24.3.6",
+      "to": "29.18.2",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "Peer dependency conflict: eslint-plugin-jest@29.18.2 cannot be installed together. While resolving: create-nodejs-express-app@1.7.0; Found: eslint@7.32.0; dev eslint@\"^7.0.0\" from the root project; Could not resolve dependency:; peer eslint@\"^8.57.0 || ^9.0.0 || ^10.0.0\" from eslint-plugin-jest@29.18.2; dev eslint-plugin-jest@\"29.18.2\" from the root project",
+      "needsYou": true,
+      "fixedByTirion": false,
+      "decision": "Upgrade together with eslint, create-nodejs-express-app or drop it.",
+      "rolledBack": false
+    },
+    {
+      "pkg": "eslint-plugin-prettier",
+      "from": "3.4.0",
+      "to": "5.5.7",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "Peer dependency conflict: eslint-plugin-prettier@5.5.7 cannot be installed together. While resolving: create-nodejs-express-app@1.7.0; Found: eslint@7.32.0; dev eslint@\"^7.0.0\" from the root project; Could not resolve dependency:; peer eslint@\">=8.0.0\" from eslint-plugin-prettier@5.5.7; dev eslint-plugin-prettier@\"5.5.7\" from the root project",
+      "needsYou": true,
+      "fixedByTirion": false,
+      "decision": "Upgrade together with eslint, create-nodejs-express-app or drop it.",
+      "rolledBack": false
+    },
+    {
+      "pkg": "eslint-plugin-security",
+      "from": "1.4.0",
+      "to": "4.2.1",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/36",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "express",
+      "from": "4.17.1",
+      "to": "5.3.0",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/18",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "express-rate-limit",
+      "from": "5.3.0",
+      "to": "8.7.6",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/19",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "faker",
+      "from": "5.5.3",
+      "to": "6.6.6",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "Deprecated release: faker has been replaced by @faker-js/faker, so faker@6.6.6 is not a real upgrade. Nothing was attempted.",
+      "needsYou": true,
+      "fixedByTirion": false,
+      "decision": "Switch to @faker-js/faker.",
+      "rolledBack": false
+    },
+    {
+      "pkg": "helmet",
+      "from": "4.6.0",
+      "to": "9.0.0",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/20",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "http-status",
+      "from": "1.5.0",
+      "to": "2.1.0",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/21",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "husky",
+      "from": "7.0.4",
+      "to": "9.1.7",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/22",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "jest",
+      "from": "26.6.3",
+      "to": "30.5.2",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/33",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "joi",
+      "from": "17.4.0",
+      "to": "18.3.2",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/24",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "jsonwebtoken",
+      "from": "8.5.1",
+      "to": "9.0.3",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/25",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "lint-staged",
+      "from": "11.0.0",
+      "to": "17.7.0",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/26",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "mongoose",
+      "from": "5.13.20",
+      "to": "9.13.6",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/34",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "nodemailer",
+      "from": "6.6.2",
+      "to": "10.6.8",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/35",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "nodemon",
+      "from": "2.0.9",
+      "to": "3.1.14",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/27",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "pm2",
+      "from": "5.1.0",
+      "to": "7.1.4",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/28",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "prettier",
+      "from": "2.3.2",
+      "to": "3.10.3",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/29",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "supertest",
+      "from": "6.1.3",
+      "to": "7.3.2",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/30",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    },
+    {
+      "pkg": "swagger-ui-express",
+      "from": "4.1.6",
+      "to": "5.0.1",
+      "bump": "major",
+      "status": "skipped",
+      "reason": "PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/31",
+      "needsYou": false,
+      "fixedByTirion": false,
+      "rolledBack": false
+    }
+  ],
+  "janitor": [
+    {
+      "rule": "javascript:S9383",
+      "ruleName": "javascript:S9383",
+      "file": "src/index.js",
+      "status": "fixed",
+      "issues": [
+        {
+          "key": "AaKKDeDFLll5xRMmZbfx",
+          "url": "https://sonarcloud.io/project/issues?id=sans-creator_node-express-boilerplate&issues=AaKKDeDFLll5xRMmZbfx&open=AaKKDeDFLll5xRMmZbfx"
+        }
+      ],
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/43",
+      "explanation": "BEHAVIOUR CHANGE: none. A failed MongoDB connection, or a throw inside the `.then` callback, still logs the error and exits with code 1. It now does this through an explicit handler instead of the global `unhandledRejection` hook.\n\nThe `mongoose.connect(...).then(...)` promise in `src/index.js` had no rejection handler, which is what the rule flagged. I added `.catch(unexpectedErrorHandler)` to it.\n\nI moved the connect block below the handler definitions. It calls `unexpectedErrorHandler`, which is declared further down. Referencing it before its declaration could trip the `no-use-before-define` lint rule. I did not run that case; this was a precaution.\n\nESLint and Prettier pass on `src/index.js`. I did not run the test suite."
+    },
+    {
+      "rule": "javascript:S6959",
+      "ruleName": "javascript:S6959",
+      "file": "src/models/plugins/paginate.plugin.js",
+      "status": "fixed",
+      "issues": [
+        {
+          "key": "AaKKDeBILll5xRMmZbfr",
+          "url": "https://sonarcloud.io/project/issues?id=sans-creator_node-express-boilerplate&issues=AaKKDeBILll5xRMmZbfr&open=AaKKDeBILll5xRMmZbfr"
+        }
+      ],
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/44",
+      "explanation": "BEHAVIOUR CHANGE: none (the populate descriptor has a different shape but means the same thing to Mongoose).\n\nI added an explicit initial value to the `reduce()` call in `src/models/plugins/paginate.plugin.js:48`. It is now `.reduce((a, b) => ({ path: b, populate: a }), undefined)`. This fixes the Sonar issue, because an initial value means `reduce()` no longer throws on an empty array.\n\nThe old version seeded the reduction with the deepest path as a plain string. The new one wraps that last segment in its own `{ path, populate: undefined }` object. For `a.b.c`, the old result was `{path:'a', populate:{path:'b', populate:'c'}}`. The new one is `{path:'a', populate:{path:'b', populate:{path:'c', populate: undefined}}}`. I reasoned that Mongoose treats these as the same populate, but I didn't run it against a database.\n\nESLint on the file passes, and the 25 tests in `tests/unit` pass. I didn't run the integration tests."
+    },
+    {
+      "rule": "javascript:S7773",
+      "ruleName": "javascript:S7773",
+      "file": "src/models/plugins/paginate.plugin.js",
+      "status": "fixed",
+      "issues": [
+        {
+          "key": "AaKKDeBILll5xRMmZbfn",
+          "url": "https://sonarcloud.io/project/issues?id=sans-creator_node-express-boilerplate&issues=AaKKDeBILll5xRMmZbfn&open=AaKKDeBILll5xRMmZbfn"
+        },
+        {
+          "key": "AaKKDeBILll5xRMmZbfo",
+          "url": "https://sonarcloud.io/project/issues?id=sans-creator_node-express-boilerplate&issues=AaKKDeBILll5xRMmZbfo&open=AaKKDeBILll5xRMmZbfo"
+        },
+        {
+          "key": "AaKKDeBILll5xRMmZbfp",
+          "url": "https://sonarcloud.io/project/issues?id=sans-creator_node-express-boilerplate&issues=AaKKDeBILll5xRMmZbfp&open=AaKKDeBILll5xRMmZbfp"
+        },
+        {
+          "key": "AaKKDeBILll5xRMmZbfq",
+          "url": "https://sonarcloud.io/project/issues?id=sans-creator_node-express-boilerplate&issues=AaKKDeBILll5xRMmZbfq&open=AaKKDeBILll5xRMmZbfq"
+        }
+      ],
+      "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/45",
+      "explanation": "BEHAVIOUR CHANGE: none\n\nI replaced `parseInt` with `Number.parseInt` on lines 35–36 of `src/models/plugins/paginate.plugin.js`, which covers all four flagged calls. `Number.parseInt` is the same function as the global `parseInt`, so pagination parsing behaves as before.\n\nESLint and Prettier pass on the file, and the 25 unit tests in `tests/unit` pass. I did not run the integration tests or the full `npm test`."
+    }
+  ],
+  "timeline": [
+    {
+      "ts": "2026-12-19T11:37:32.991Z",
+      "lane": "system",
+      "type": "job_started",
+      "label": "Night started"
+    },
+    {
+      "ts": "2026-12-19T11:38:07.991Z",
+      "lane": "scout",
+      "type": "queue_built",
+      "label": "Queue built: 39 outdated, 0 unclassified, 39 queued, 0 over the cap"
+    },
+    {
+      "ts": "2026-12-19T11:38:08.255Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "cors",
+      "label": "Started cors 2.8.5 -> 2.8.6"
+    },
+    {
+      "ts": "2026-12-19T11:38:09.129Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "cors",
+      "label": "Skipped cors: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/1"
+    },
+    {
+      "ts": "2026-12-19T11:38:09.179Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "passport-jwt",
+      "label": "Started passport-jwt 4.0.0 -> 4.0.1"
+    },
+    {
+      "ts": "2026-12-19T11:38:10.000Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "passport-jwt",
+      "label": "Skipped passport-jwt: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/2"
+    },
+    {
+      "ts": "2026-12-19T11:38:10.049Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "xss-clean",
+      "label": "Started xss-clean 0.1.1 -> 0.1.4"
+    },
+    {
+      "ts": "2026-12-19T11:38:10.997Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "xss-clean",
+      "label": "Skipped xss-clean: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/3"
+    },
+    {
+      "ts": "2026-12-19T11:38:11.036Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "compression",
+      "label": "Started compression 1.7.4 -> 1.8.2"
+    },
+    {
+      "ts": "2026-12-19T11:38:11.833Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "compression",
+      "label": "Skipped compression: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/4"
+    },
+    {
+      "ts": "2026-12-19T11:38:11.902Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "eslint-plugin-import",
+      "label": "Started eslint-plugin-import 2.23.4 -> 2.32.0"
+    },
+    {
+      "ts": "2026-12-19T11:38:12.796Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "eslint-plugin-import",
+      "label": "Skipped eslint-plugin-import: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/5"
+    },
+    {
+      "ts": "2026-12-19T11:38:12.828Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "express-mongo-sanitize",
+      "label": "Started express-mongo-sanitize 2.1.0 -> 2.2.0"
+    },
+    {
+      "ts": "2026-12-19T11:38:13.635Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "express-mongo-sanitize",
+      "label": "Skipped express-mongo-sanitize: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/6"
+    },
+    {
+      "ts": "2026-12-19T11:38:13.666Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "moment",
+      "label": "Started moment 2.29.1 -> 2.31.0"
+    },
+    {
+      "ts": "2026-12-19T11:38:14.644Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "moment",
+      "label": "Skipped moment: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/7"
+    },
+    {
+      "ts": "2026-12-19T11:38:14.684Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "morgan",
+      "label": "Started morgan 1.10.0 -> 1.12.1"
+    },
+    {
+      "ts": "2026-12-19T11:38:16.999Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "morgan",
+      "label": "Skipped morgan: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/8"
+    },
+    {
+      "ts": "2026-12-19T11:38:17.034Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "node-mocks-http",
+      "label": "Started node-mocks-http 1.10.1 -> 1.18.1"
+    },
+    {
+      "ts": "2026-12-19T11:38:17.919Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "node-mocks-http",
+      "label": "Skipped node-mocks-http: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/9"
+    },
+    {
+      "ts": "2026-12-19T11:38:17.952Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "passport",
+      "label": "Started passport 0.4.1 -> 0.7.0"
+    },
+    {
+      "ts": "2026-12-19T11:38:18.968Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "passport",
+      "label": "Skipped passport: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/10"
+    },
+    {
+      "ts": "2026-12-19T11:38:18.997Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "swagger-jsdoc",
+      "label": "Started swagger-jsdoc 6.1.0 -> 6.3.0"
+    },
+    {
+      "ts": "2026-12-19T11:38:19.798Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "swagger-jsdoc",
+      "label": "Skipped swagger-jsdoc: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/11"
+    },
+    {
+      "ts": "2026-12-19T11:38:19.827Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "validator",
+      "label": "Started validator 13.6.0 -> 13.15.35"
+    },
+    {
+      "ts": "2026-12-19T11:38:20.599Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "validator",
+      "label": "Skipped validator: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/32"
+    },
+    {
+      "ts": "2026-12-19T11:38:20.629Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "winston",
+      "label": "Started winston 3.3.3 -> 3.19.0"
+    },
+    {
+      "ts": "2026-12-19T11:38:21.466Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "winston",
+      "label": "Skipped winston: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/12"
+    },
+    {
+      "ts": "2026-12-19T11:38:21.498Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "bcryptjs",
+      "label": "Started bcryptjs 2.4.3 -> 3.0.3"
+    },
+    {
+      "ts": "2026-12-19T11:38:22.348Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "bcryptjs",
+      "label": "Skipped bcryptjs: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/13"
+    },
+    {
+      "ts": "2026-12-19T11:38:22.400Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "cross-env",
+      "label": "Started cross-env 7.0.3 -> 10.1.0"
+    },
+    {
+      "ts": "2026-12-19T11:38:23.863Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "cross-env",
+      "label": "Skipped cross-env: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/14"
+    },
+    {
+      "ts": "2026-12-19T11:38:23.894Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "dotenv",
+      "label": "Started dotenv 10.0.0 -> 18.0.10"
+    },
+    {
+      "ts": "2026-12-19T11:38:24.717Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "dotenv",
+      "label": "Skipped dotenv: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/15"
+    },
+    {
+      "ts": "2026-12-19T11:38:24.768Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "eslint",
+      "label": "Started eslint 7.30.0 -> 10.17.0"
+    },
+    {
+      "ts": "2026-12-19T11:38:51.663Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "eslint",
+      "label": "Skipped eslint: Peer dependency conflict: eslint@10.17.0 cannot be installed together. While resolving: eslint-config-airbnb-base@14.2.1; Found: eslint@10.17.0; dev eslint@\"10.17.0\" from the root project; peer eslint@\"^6.0.0 || ^7.0.0 || >=8.0.0\" from @eslint-community/eslint-utils@4.10.1; Could not resolve dependency:; peer eslint@\"^5.16.0 || ^6.8.0 || ^7.2.0\" from eslint-config-airbnb-base@14.2.1; dev eslint-config-airbnb-base@\"^14.0.0\" from the root project; Conflicting peer dependency: eslint@7.32.0; peer eslint@\"^5.16.0 || ^6.8.0 || ^7.2.0\" from eslint-config-airbnb-base@14.2.1; dev eslint-config-airbnb-base@\"^14.0.0\" from the root project"
+    },
+    {
+      "ts": "2026-12-19T11:38:51.690Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "eslint-config-airbnb-base",
+      "label": "Started eslint-config-airbnb-base 14.2.1 -> 15.0.0"
+    },
+    {
+      "ts": "2026-12-19T11:38:52.976Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "eslint-config-airbnb-base",
+      "label": "Skipped eslint-config-airbnb-base: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/16"
+    },
+    {
+      "ts": "2026-12-19T11:38:53.003Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "eslint-config-prettier",
+      "label": "Started eslint-config-prettier 8.3.0 -> 10.2.0"
+    },
+    {
+      "ts": "2026-12-19T11:38:53.903Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "eslint-config-prettier",
+      "label": "Skipped eslint-config-prettier: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/17"
+    },
+    {
+      "ts": "2026-12-19T11:38:53.928Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "eslint-plugin-jest",
+      "label": "Started eslint-plugin-jest 24.3.6 -> 29.18.2"
+    },
+    {
+      "ts": "2026-12-19T11:39:09.925Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "eslint-plugin-jest",
+      "label": "Skipped eslint-plugin-jest: Peer dependency conflict: eslint-plugin-jest@29.18.2 cannot be installed together. While resolving: create-nodejs-express-app@1.7.0; Found: eslint@7.32.0; dev eslint@\"^7.0.0\" from the root project; Could not resolve dependency:; peer eslint@\"^8.57.0 || ^9.0.0 || ^10.0.0\" from eslint-plugin-jest@29.18.2; dev eslint-plugin-jest@\"29.18.2\" from the root project"
+    },
+    {
+      "ts": "2026-12-19T11:39:09.955Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "eslint-plugin-prettier",
+      "label": "Started eslint-plugin-prettier 3.4.0 -> 5.5.7"
+    },
+    {
+      "ts": "2026-12-19T11:39:25.527Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "eslint-plugin-prettier",
+      "label": "Skipped eslint-plugin-prettier: Peer dependency conflict: eslint-plugin-prettier@5.5.7 cannot be installed together. While resolving: create-nodejs-express-app@1.7.0; Found: eslint@7.32.0; dev eslint@\"^7.0.0\" from the root project; Could not resolve dependency:; peer eslint@\">=8.0.0\" from eslint-plugin-prettier@5.5.7; dev eslint-plugin-prettier@\"5.5.7\" from the root project"
+    },
+    {
+      "ts": "2026-12-19T11:39:25.559Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "eslint-plugin-security",
+      "label": "Started eslint-plugin-security 1.4.0 -> 4.2.1"
+    },
+    {
+      "ts": "2026-12-19T11:39:27.527Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "eslint-plugin-security",
+      "label": "Skipped eslint-plugin-security: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/36"
+    },
+    {
+      "ts": "2026-12-19T11:39:27.553Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "express",
+      "label": "Started express 4.17.1 -> 5.3.0"
+    },
+    {
+      "ts": "2026-12-19T11:39:28.369Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "express",
+      "label": "Skipped express: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/18"
+    },
+    {
+      "ts": "2026-12-19T11:39:28.409Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "express-rate-limit",
+      "label": "Started express-rate-limit 5.3.0 -> 8.7.6"
+    },
+    {
+      "ts": "2026-12-19T11:39:29.192Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "express-rate-limit",
+      "label": "Skipped express-rate-limit: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/19"
+    },
+    {
+      "ts": "2026-12-19T11:39:29.221Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "faker",
+      "label": "Started faker 5.5.3 -> 6.6.6"
+    },
+    {
+      "ts": "2026-12-19T11:39:31.230Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "faker",
+      "label": "Skipped faker: Deprecated release: faker has been replaced by @faker-js/faker, so faker@6.6.6 is not a real upgrade. Nothing was attempted."
+    },
+    {
+      "ts": "2026-12-19T11:39:31.258Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "helmet",
+      "label": "Started helmet 4.6.0 -> 9.0.0"
+    },
+    {
+      "ts": "2026-12-19T11:39:32.235Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "helmet",
+      "label": "Skipped helmet: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/20"
+    },
+    {
+      "ts": "2026-12-19T11:39:32.261Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "http-status",
+      "label": "Started http-status 1.5.0 -> 2.1.0"
+    },
+    {
+      "ts": "2026-12-19T11:39:33.032Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "http-status",
+      "label": "Skipped http-status: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/21"
+    },
+    {
+      "ts": "2026-12-19T11:39:33.080Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "husky",
+      "label": "Started husky 7.0.4 -> 9.1.7"
+    },
+    {
+      "ts": "2026-12-19T11:39:33.816Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "husky",
+      "label": "Skipped husky: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/22"
+    },
+    {
+      "ts": "2026-12-19T11:39:33.843Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "jest",
+      "label": "Started jest 26.6.3 -> 30.5.2"
+    },
+    {
+      "ts": "2026-12-19T11:39:34.648Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "jest",
+      "label": "Skipped jest: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/33"
+    },
+    {
+      "ts": "2026-12-19T11:39:34.680Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "joi",
+      "label": "Started joi 17.4.0 -> 18.3.2"
+    },
+    {
+      "ts": "2026-12-19T11:39:35.600Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "joi",
+      "label": "Skipped joi: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/24"
+    },
+    {
+      "ts": "2026-12-19T11:39:35.627Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "jsonwebtoken",
+      "label": "Started jsonwebtoken 8.5.1 -> 9.0.3"
+    },
+    {
+      "ts": "2026-12-19T11:39:36.526Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "jsonwebtoken",
+      "label": "Skipped jsonwebtoken: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/25"
+    },
+    {
+      "ts": "2026-12-19T11:39:36.552Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "lint-staged",
+      "label": "Started lint-staged 11.0.0 -> 17.7.0"
+    },
+    {
+      "ts": "2026-12-19T11:39:37.629Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "lint-staged",
+      "label": "Skipped lint-staged: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/26"
+    },
+    {
+      "ts": "2026-12-19T11:39:37.657Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "mongoose",
+      "label": "Started mongoose 5.13.20 -> 9.13.6"
+    },
+    {
+      "ts": "2026-12-19T11:39:38.745Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "mongoose",
+      "label": "Skipped mongoose: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/34"
+    },
+    {
+      "ts": "2026-12-19T11:39:38.770Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "nodemailer",
+      "label": "Started nodemailer 6.6.2 -> 10.6.8"
+    },
+    {
+      "ts": "2026-12-19T11:39:39.684Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "nodemailer",
+      "label": "Skipped nodemailer: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/35"
+    },
+    {
+      "ts": "2026-12-19T11:39:39.708Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "nodemon",
+      "label": "Started nodemon 2.0.9 -> 3.1.14"
+    },
+    {
+      "ts": "2026-12-19T11:39:40.774Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "nodemon",
+      "label": "Skipped nodemon: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/27"
+    },
+    {
+      "ts": "2026-12-19T11:39:40.804Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "pm2",
+      "label": "Started pm2 5.1.0 -> 7.1.4"
+    },
+    {
+      "ts": "2026-12-19T11:39:41.603Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "pm2",
+      "label": "Skipped pm2: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/28"
+    },
+    {
+      "ts": "2026-12-19T11:39:41.626Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "prettier",
+      "label": "Started prettier 2.3.2 -> 3.10.3"
+    },
+    {
+      "ts": "2026-12-19T11:39:42.378Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "prettier",
+      "label": "Skipped prettier: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/29"
+    },
+    {
+      "ts": "2026-12-19T11:39:42.405Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "supertest",
+      "label": "Started supertest 6.1.3 -> 7.3.2"
+    },
+    {
+      "ts": "2026-12-19T11:39:43.298Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "supertest",
+      "label": "Skipped supertest: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/30"
+    },
+    {
+      "ts": "2026-12-19T11:39:43.323Z",
+      "lane": "upgrader",
+      "type": "item_started",
+      "pkg": "swagger-ui-express",
+      "label": "Started swagger-ui-express 4.1.6 -> 5.0.1"
+    },
+    {
+      "ts": "2026-12-19T11:39:44.295Z",
+      "lane": "reporter",
+      "type": "item_skipped",
+      "pkg": "swagger-ui-express",
+      "label": "Skipped swagger-ui-express: PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/31"
+    },
+    {
+      "ts": "2026-12-19T11:42:32.966Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T11:47:32.966Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T11:52:32.965Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T11:57:32.966Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T12:02:32.965Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T12:07:32.965Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T12:09:44.322Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 1 started"
+    },
+    {
+      "ts": "2026-12-19T12:09:58.070Z",
+      "lane": "system",
+      "type": "janitor_issue_started",
+      "label": "Janitor started on javascript:S9383 in src/index.js"
+    },
+    {
+      "ts": "2026-12-19T12:12:05.577Z",
+      "lane": "system",
+      "type": "janitor_issue_fixed",
+      "label": "Janitor fixed javascript:S9383 in src/index.js: https://github.com/sans-creator/node-express-boilerplate/pull/43"
+    },
+    {
+      "ts": "2026-12-19T12:12:18.252Z",
+      "lane": "system",
+      "type": "janitor_issue_started",
+      "label": "Janitor started on javascript:S6959 in src/models/plugins/paginate.plugin.js"
+    },
+    {
+      "ts": "2026-12-19T12:12:32.966Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T12:14:09.122Z",
+      "lane": "system",
+      "type": "janitor_issue_fixed",
+      "label": "Janitor fixed javascript:S6959 in src/models/plugins/paginate.plugin.js: https://github.com/sans-creator/node-express-boilerplate/pull/44"
+    },
+    {
+      "ts": "2026-12-19T12:14:20.960Z",
+      "lane": "system",
+      "type": "janitor_issue_started",
+      "label": "Janitor started on javascript:S7773 in src/models/plugins/paginate.plugin.js"
+    },
+    {
+      "ts": "2026-12-19T12:16:02.318Z",
+      "lane": "system",
+      "type": "janitor_issue_fixed",
+      "label": "Janitor fixed javascript:S7773 in src/models/plugins/paginate.plugin.js: https://github.com/sans-creator/node-express-boilerplate/pull/45"
+    },
+    {
+      "ts": "2026-12-19T12:16:25.524Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 1 done: newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 3 fixed, 0 failed, 6 skipped"
+    },
+    {
+      "ts": "2026-12-19T12:17:32.966Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T12:22:32.967Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T12:27:32.968Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T12:32:32.968Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T12:37:32.969Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T12:42:32.969Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T12:46:25.533Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 2 started"
+    },
+    {
+      "ts": "2026-12-19T12:46:34.531Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 2 done: newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped"
+    },
+    {
+      "ts": "2026-12-19T12:47:32.969Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T12:52:32.969Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T12:57:32.970Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T13:02:32.971Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T13:07:32.972Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T13:12:32.972Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T13:16:34.539Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 3 started"
+    },
+    {
+      "ts": "2026-12-19T13:16:44.067Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 3 done: newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped"
+    },
+    {
+      "ts": "2026-12-19T13:17:32.973Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T13:22:32.973Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T13:27:32.973Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T13:32:32.973Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T13:37:32.974Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T13:42:32.975Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T13:46:44.075Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 4 started"
+    },
+    {
+      "ts": "2026-12-19T13:46:52.331Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 4 done: newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped"
+    },
+    {
+      "ts": "2026-12-19T13:47:32.976Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T13:52:32.976Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T13:57:32.977Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T14:02:32.978Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T14:07:32.979Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T14:12:32.979Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T14:16:52.336Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 5 started"
+    },
+    {
+      "ts": "2026-12-19T14:17:01.317Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 5 done: newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped"
+    },
+    {
+      "ts": "2026-12-19T14:17:32.980Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T14:22:32.981Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T14:27:32.981Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T14:32:32.982Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T14:37:32.982Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T14:42:32.983Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T14:47:01.330Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 6 started"
+    },
+    {
+      "ts": "2026-12-19T14:47:09.621Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 6 done: newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped"
+    },
+    {
+      "ts": "2026-12-19T14:47:32.983Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T14:52:32.983Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T14:57:32.984Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T15:02:32.985Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T15:07:32.985Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T15:12:32.986Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T15:17:09.627Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 7 started"
+    },
+    {
+      "ts": "2026-12-19T15:17:18.071Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 7 done: newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped"
+    },
+    {
+      "ts": "2026-12-19T15:17:32.986Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T15:22:32.986Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T15:27:32.986Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T15:32:32.986Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T15:37:32.987Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T15:42:32.988Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T15:47:18.077Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 8 started"
+    },
+    {
+      "ts": "2026-12-19T15:47:26.382Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 8 done: newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped"
+    },
+    {
+      "ts": "2026-12-19T15:47:32.989Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T15:52:32.990Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T15:57:32.990Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T16:02:32.991Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T16:07:32.992Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T16:12:32.993Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T16:17:26.393Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 9 started"
+    },
+    {
+      "ts": "2026-12-19T16:17:32.993Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T16:17:34.516Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 9 done: newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped"
+    },
+    {
+      "ts": "2026-12-19T16:22:32.992Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T16:27:32.992Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T16:32:32.993Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T16:37:32.994Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T16:42:32.994Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T16:47:32.994Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T16:47:34.522Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 10 started"
+    },
+    {
+      "ts": "2026-12-19T16:47:44.434Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 10 done: newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped"
+    },
+    {
+      "ts": "2026-12-19T16:52:32.995Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T16:57:32.995Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T17:02:32.996Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T17:07:32.997Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T17:12:32.998Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T17:17:32.998Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T17:17:44.440Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 11 started"
+    },
+    {
+      "ts": "2026-12-19T17:17:52.278Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 11 done: newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped"
+    },
+    {
+      "ts": "2026-12-19T17:22:32.998Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T17:27:32.998Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T17:32:32.998Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T17:37:32.999Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T17:42:32.999Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T17:47:33.000Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T17:47:52.285Z",
+      "lane": "system",
+      "type": "patrol_cycle_started",
+      "label": "Patrol cycle 12 started"
+    },
+    {
+      "ts": "2026-12-19T17:48:00.109Z",
+      "lane": "system",
+      "type": "patrol_cycle_done",
+      "label": "Patrol cycle 12 done: newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped"
+    },
+    {
+      "ts": "2026-12-19T17:52:33.000Z",
+      "lane": "system",
+      "type": "heartbeat",
+      "label": "Heartbeat"
+    },
+    {
+      "ts": "2026-12-19T17:52:50.065Z",
+      "lane": "system",
+      "type": "job_finished",
+      "label": "Night finished"
+    }
+  ],
+  "markers": [],
+  "beforeAfter": {
+    "outdatedBefore": 39,
+    "outdatedIfMerged": 4,
+    "sonarBaseline": {}
+  }
+}

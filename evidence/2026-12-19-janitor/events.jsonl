@@ -1,0 +1,186 @@
+{"ts":"2026-12-19T11:37:32.991Z","runId":"night-2026-12-19","agent":"system","message":"Night night-2026-12-19 started","type":"job_started"}
+{"ts":"2026-12-19T11:38:07.991Z","runId":"night-2026-12-19","agent":"scout","message":"39 outdated, 0 unclassified, 39 queued, 0 over the cap","type":"queue_built","count":39}
+{"ts":"2026-12-19T11:38:08.255Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"cors","from":"2.8.5","to":"2.8.6","bump":"patch","type":"item_started","index":1,"total":39}
+{"ts":"2026-12-19T11:38:09.129Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/1","pkg":"cors","from":"2.8.5","to":"2.8.6","bump":"patch","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:09.179Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"passport-jwt","from":"4.0.0","to":"4.0.1","bump":"patch","type":"item_started","index":2,"total":39}
+{"ts":"2026-12-19T11:38:10.000Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/2","pkg":"passport-jwt","from":"4.0.0","to":"4.0.1","bump":"patch","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:10.049Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"xss-clean","from":"0.1.1","to":"0.1.4","bump":"patch","type":"item_started","index":3,"total":39}
+{"ts":"2026-12-19T11:38:10.997Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/3","pkg":"xss-clean","from":"0.1.1","to":"0.1.4","bump":"patch","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:11.036Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"compression","from":"1.7.4","to":"1.8.2","bump":"minor","type":"item_started","index":4,"total":39}
+{"ts":"2026-12-19T11:38:11.833Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/4","pkg":"compression","from":"1.7.4","to":"1.8.2","bump":"minor","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:11.902Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"eslint-plugin-import","from":"2.23.4","to":"2.32.0","bump":"minor","type":"item_started","index":5,"total":39}
+{"ts":"2026-12-19T11:38:12.796Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/5","pkg":"eslint-plugin-import","from":"2.23.4","to":"2.32.0","bump":"minor","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:12.828Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"express-mongo-sanitize","from":"2.1.0","to":"2.2.0","bump":"minor","type":"item_started","index":6,"total":39}
+{"ts":"2026-12-19T11:38:13.635Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/6","pkg":"express-mongo-sanitize","from":"2.1.0","to":"2.2.0","bump":"minor","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:13.666Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"moment","from":"2.29.1","to":"2.31.0","bump":"minor","type":"item_started","index":7,"total":39}
+{"ts":"2026-12-19T11:38:14.644Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/7","pkg":"moment","from":"2.29.1","to":"2.31.0","bump":"minor","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:14.684Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"morgan","from":"1.10.0","to":"1.12.1","bump":"minor","type":"item_started","index":8,"total":39}
+{"ts":"2026-12-19T11:38:16.999Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/8","pkg":"morgan","from":"1.10.0","to":"1.12.1","bump":"minor","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:17.034Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"node-mocks-http","from":"1.10.1","to":"1.18.1","bump":"minor","type":"item_started","index":9,"total":39}
+{"ts":"2026-12-19T11:38:17.919Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/9","pkg":"node-mocks-http","from":"1.10.1","to":"1.18.1","bump":"minor","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:17.952Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"passport","from":"0.4.1","to":"0.7.0","bump":"minor","type":"item_started","index":10,"total":39}
+{"ts":"2026-12-19T11:38:18.968Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/10","pkg":"passport","from":"0.4.1","to":"0.7.0","bump":"minor","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:18.997Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"swagger-jsdoc","from":"6.1.0","to":"6.3.0","bump":"minor","type":"item_started","index":11,"total":39}
+{"ts":"2026-12-19T11:38:19.798Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/11","pkg":"swagger-jsdoc","from":"6.1.0","to":"6.3.0","bump":"minor","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:19.827Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"validator","from":"13.6.0","to":"13.15.35","bump":"minor","type":"item_started","index":12,"total":39}
+{"ts":"2026-12-19T11:38:20.599Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/32","pkg":"validator","from":"13.6.0","to":"13.15.35","bump":"minor","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:20.629Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"winston","from":"3.3.3","to":"3.19.0","bump":"minor","type":"item_started","index":13,"total":39}
+{"ts":"2026-12-19T11:38:21.466Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/12","pkg":"winston","from":"3.3.3","to":"3.19.0","bump":"minor","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:21.498Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"bcryptjs","from":"2.4.3","to":"3.0.3","bump":"major","type":"item_started","index":14,"total":39}
+{"ts":"2026-12-19T11:38:22.348Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/13","pkg":"bcryptjs","from":"2.4.3","to":"3.0.3","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:22.400Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"cross-env","from":"7.0.3","to":"10.1.0","bump":"major","type":"item_started","index":15,"total":39}
+{"ts":"2026-12-19T11:38:23.863Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/14","pkg":"cross-env","from":"7.0.3","to":"10.1.0","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:23.894Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"dotenv","from":"10.0.0","to":"18.0.10","bump":"major","type":"item_started","index":16,"total":39}
+{"ts":"2026-12-19T11:38:24.717Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/15","pkg":"dotenv","from":"10.0.0","to":"18.0.10","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:24.768Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"eslint","from":"7.30.0","to":"10.17.0","bump":"major","type":"item_started","index":17,"total":39}
+{"ts":"2026-12-19T11:38:51.663Z","runId":"night-2026-12-19","agent":"reporter","message":"Peer dependency conflict: eslint@10.17.0 cannot be installed together. While resolving: eslint-config-airbnb-base@14.2.1; Found: eslint@10.17.0; dev eslint@\"10.17.0\" from the root project; peer eslint@\"^6.0.0 || ^7.0.0 || >=8.0.0\" from @eslint-community/eslint-utils@4.10.1; Could not resolve dependency:; peer eslint@\"^5.16.0 || ^6.8.0 || ^7.2.0\" from eslint-config-airbnb-base@14.2.1; dev eslint-config-airbnb-base@\"^14.0.0\" from the root project; Conflicting peer dependency: eslint@7.32.0; peer eslint@\"^5.16.0 || ^6.8.0 || ^7.2.0\" from eslint-config-airbnb-base@14.2.1; dev eslint-config-airbnb-base@\"^14.0.0\" from the root project","pkg":"eslint","from":"7.30.0","to":"10.17.0","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:51.690Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"eslint-config-airbnb-base","from":"14.2.1","to":"15.0.0","bump":"major","type":"item_started","index":18,"total":39}
+{"ts":"2026-12-19T11:38:52.976Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/16","pkg":"eslint-config-airbnb-base","from":"14.2.1","to":"15.0.0","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:53.003Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"eslint-config-prettier","from":"8.3.0","to":"10.2.0","bump":"major","type":"item_started","index":19,"total":39}
+{"ts":"2026-12-19T11:38:53.903Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/17","pkg":"eslint-config-prettier","from":"8.3.0","to":"10.2.0","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:38:53.928Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"eslint-plugin-jest","from":"24.3.6","to":"29.18.2","bump":"major","type":"item_started","index":20,"total":39}
+{"ts":"2026-12-19T11:39:09.925Z","runId":"night-2026-12-19","agent":"reporter","message":"Peer dependency conflict: eslint-plugin-jest@29.18.2 cannot be installed together. While resolving: create-nodejs-express-app@1.7.0; Found: eslint@7.32.0; dev eslint@\"^7.0.0\" from the root project; Could not resolve dependency:; peer eslint@\"^8.57.0 || ^9.0.0 || ^10.0.0\" from eslint-plugin-jest@29.18.2; dev eslint-plugin-jest@\"29.18.2\" from the root project","pkg":"eslint-plugin-jest","from":"24.3.6","to":"29.18.2","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:09.955Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"eslint-plugin-prettier","from":"3.4.0","to":"5.5.7","bump":"major","type":"item_started","index":21,"total":39}
+{"ts":"2026-12-19T11:39:25.527Z","runId":"night-2026-12-19","agent":"reporter","message":"Peer dependency conflict: eslint-plugin-prettier@5.5.7 cannot be installed together. While resolving: create-nodejs-express-app@1.7.0; Found: eslint@7.32.0; dev eslint@\"^7.0.0\" from the root project; Could not resolve dependency:; peer eslint@\">=8.0.0\" from eslint-plugin-prettier@5.5.7; dev eslint-plugin-prettier@\"5.5.7\" from the root project","pkg":"eslint-plugin-prettier","from":"3.4.0","to":"5.5.7","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:25.559Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"eslint-plugin-security","from":"1.4.0","to":"4.2.1","bump":"major","type":"item_started","index":22,"total":39}
+{"ts":"2026-12-19T11:39:27.527Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/36","pkg":"eslint-plugin-security","from":"1.4.0","to":"4.2.1","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:27.553Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"express","from":"4.17.1","to":"5.3.0","bump":"major","type":"item_started","index":23,"total":39}
+{"ts":"2026-12-19T11:39:28.369Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/18","pkg":"express","from":"4.17.1","to":"5.3.0","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:28.409Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"express-rate-limit","from":"5.3.0","to":"8.7.6","bump":"major","type":"item_started","index":24,"total":39}
+{"ts":"2026-12-19T11:39:29.192Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/19","pkg":"express-rate-limit","from":"5.3.0","to":"8.7.6","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:29.221Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"faker","from":"5.5.3","to":"6.6.6","bump":"major","type":"item_started","index":25,"total":39}
+{"ts":"2026-12-19T11:39:31.230Z","runId":"night-2026-12-19","agent":"reporter","message":"Deprecated release: faker has been replaced by @faker-js/faker, so faker@6.6.6 is not a real upgrade. Nothing was attempted.","pkg":"faker","from":"5.5.3","to":"6.6.6","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:31.258Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"helmet","from":"4.6.0","to":"9.0.0","bump":"major","type":"item_started","index":26,"total":39}
+{"ts":"2026-12-19T11:39:32.235Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/20","pkg":"helmet","from":"4.6.0","to":"9.0.0","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:32.261Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"http-status","from":"1.5.0","to":"2.1.0","bump":"major","type":"item_started","index":27,"total":39}
+{"ts":"2026-12-19T11:39:33.032Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/21","pkg":"http-status","from":"1.5.0","to":"2.1.0","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:33.080Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"husky","from":"7.0.4","to":"9.1.7","bump":"major","type":"item_started","index":28,"total":39}
+{"ts":"2026-12-19T11:39:33.816Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/22","pkg":"husky","from":"7.0.4","to":"9.1.7","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:33.843Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"jest","from":"26.6.3","to":"30.5.2","bump":"major","type":"item_started","index":29,"total":39}
+{"ts":"2026-12-19T11:39:34.648Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/33","pkg":"jest","from":"26.6.3","to":"30.5.2","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:34.680Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"joi","from":"17.4.0","to":"18.3.2","bump":"major","type":"item_started","index":30,"total":39}
+{"ts":"2026-12-19T11:39:35.600Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/24","pkg":"joi","from":"17.4.0","to":"18.3.2","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:35.627Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"jsonwebtoken","from":"8.5.1","to":"9.0.3","bump":"major","type":"item_started","index":31,"total":39}
+{"ts":"2026-12-19T11:39:36.526Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/25","pkg":"jsonwebtoken","from":"8.5.1","to":"9.0.3","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:36.552Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"lint-staged","from":"11.0.0","to":"17.7.0","bump":"major","type":"item_started","index":32,"total":39}
+{"ts":"2026-12-19T11:39:37.629Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/26","pkg":"lint-staged","from":"11.0.0","to":"17.7.0","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:37.657Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"mongoose","from":"5.13.20","to":"9.13.6","bump":"major","type":"item_started","index":33,"total":39}
+{"ts":"2026-12-19T11:39:38.745Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/34","pkg":"mongoose","from":"5.13.20","to":"9.13.6","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:38.770Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"nodemailer","from":"6.6.2","to":"10.6.8","bump":"major","type":"item_started","index":34,"total":39}
+{"ts":"2026-12-19T11:39:39.684Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/35","pkg":"nodemailer","from":"6.6.2","to":"10.6.8","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:39.708Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"nodemon","from":"2.0.9","to":"3.1.14","bump":"major","type":"item_started","index":35,"total":39}
+{"ts":"2026-12-19T11:39:40.774Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/27","pkg":"nodemon","from":"2.0.9","to":"3.1.14","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:40.804Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"pm2","from":"5.1.0","to":"7.1.4","bump":"major","type":"item_started","index":36,"total":39}
+{"ts":"2026-12-19T11:39:41.603Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/28","pkg":"pm2","from":"5.1.0","to":"7.1.4","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:41.626Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"prettier","from":"2.3.2","to":"3.10.3","bump":"major","type":"item_started","index":37,"total":39}
+{"ts":"2026-12-19T11:39:42.378Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/29","pkg":"prettier","from":"2.3.2","to":"3.10.3","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:42.405Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"supertest","from":"6.1.3","to":"7.3.2","bump":"major","type":"item_started","index":38,"total":39}
+{"ts":"2026-12-19T11:39:43.298Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/30","pkg":"supertest","from":"6.1.3","to":"7.3.2","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:39:43.323Z","runId":"night-2026-12-19","agent":"upgrader","pkg":"swagger-ui-express","from":"4.1.6","to":"5.0.1","bump":"major","type":"item_started","index":39,"total":39}
+{"ts":"2026-12-19T11:39:44.295Z","runId":"night-2026-12-19","agent":"reporter","message":"PR already open: https://github.com/sans-creator/node-express-boilerplate/pull/31","pkg":"swagger-ui-express","from":"4.1.6","to":"5.0.1","bump":"major","type":"item_skipped"}
+{"ts":"2026-12-19T11:42:32.966Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T11:47:32.966Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T11:52:32.965Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T11:57:32.966Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T12:02:32.965Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T12:07:32.965Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T12:09:44.322Z","runId":"night-2026-12-19","agent":"system","type":"patrol_cycle_started","cycle":1}
+{"ts":"2026-12-19T12:09:58.070Z","runId":"night-2026-12-19","agent":"system","type":"janitor_issue_started","rule":"javascript:S9383","file":"src/index.js","issueKeys":["AaKKDeDFLll5xRMmZbfx"],"ruleName":"javascript:S9383","projectKey":"sans-creator_node-express-boilerplate"}
+{"ts":"2026-12-19T12:12:05.577Z","runId":"night-2026-12-19","agent":"system","message":"BEHAVIOUR CHANGE: none. A failed MongoDB connection, or a throw inside the `.then` callback, still logs the error and exits with code 1. It now does this through an explicit handler instead of the global `unhandledRejection` hook.\n\nThe `mongoose.connect(...).then(...)` promise in `src/index.js` had no rejection handler, which is what the rule flagged. I added `.catch(unexpectedErrorHandler)` to it.\n\nI moved the connect block below the handler definitions. It calls `unexpectedErrorHandler`, which is declared further down. Referencing it before its declaration could trip the `no-use-before-define` lint rule. I did not run that case; this was a precaution.\n\nESLint and Prettier pass on `src/index.js`. I did not run the test suite.","durationMs":19713,"costUsd":0.125115,"type":"janitor_issue_fixed","rule":"javascript:S9383","file":"src/index.js","issueKeys":["AaKKDeDFLll5xRMmZbfx"],"ruleName":"javascript:S9383","projectKey":"sans-creator_node-express-boilerplate","prUrl":"https://github.com/sans-creator/node-express-boilerplate/pull/43"}
+{"ts":"2026-12-19T12:12:18.252Z","runId":"night-2026-12-19","agent":"system","type":"janitor_issue_started","rule":"javascript:S6959","file":"src/models/plugins/paginate.plugin.js","issueKeys":["AaKKDeBILll5xRMmZbfr"],"ruleName":"javascript:S6959","projectKey":"sans-creator_node-express-boilerplate"}
+{"ts":"2026-12-19T12:12:32.966Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T12:14:09.122Z","runId":"night-2026-12-19","agent":"system","message":"BEHAVIOUR CHANGE: none (the populate descriptor has a different shape but means the same thing to Mongoose).\n\nI added an explicit initial value to the `reduce()` call in `src/models/plugins/paginate.plugin.js:48`. It is now `.reduce((a, b) => ({ path: b, populate: a }), undefined)`. This fixes the Sonar issue, because an initial value means `reduce()` no longer throws on an empty array.\n\nThe old version seeded the reduction with the deepest path as a plain string. The new one wraps that last segment in its own `{ path, populate: undefined }` object. For `a.b.c`, the old result was `{path:'a', populate:{path:'b', populate:'c'}}`. The new one is `{path:'a', populate:{path:'b', populate:{path:'c', populate: undefined}}}`. I reasoned that Mongoose treats these as the same populate, but I didn't run it against a database.\n\nESLint on the file passes, and the 25 tests in `tests/unit` pass. I didn't run the integration tests.","durationMs":22434,"costUsd":0.060163,"type":"janitor_issue_fixed","rule":"javascript:S6959","file":"src/models/plugins/paginate.plugin.js","issueKeys":["AaKKDeBILll5xRMmZbfr"],"ruleName":"javascript:S6959","projectKey":"sans-creator_node-express-boilerplate","prUrl":"https://github.com/sans-creator/node-express-boilerplate/pull/44"}
+{"ts":"2026-12-19T12:14:20.960Z","runId":"night-2026-12-19","agent":"system","type":"janitor_issue_started","rule":"javascript:S7773","file":"src/models/plugins/paginate.plugin.js","issueKeys":["AaKKDeBILll5xRMmZbfn","AaKKDeBILll5xRMmZbfo","AaKKDeBILll5xRMmZbfp","AaKKDeBILll5xRMmZbfq"],"ruleName":"javascript:S7773","projectKey":"sans-creator_node-express-boilerplate"}
+{"ts":"2026-12-19T12:16:02.318Z","runId":"night-2026-12-19","agent":"system","message":"BEHAVIOUR CHANGE: none\n\nI replaced `parseInt` with `Number.parseInt` on lines 35–36 of `src/models/plugins/paginate.plugin.js`, which covers all four flagged calls. `Number.parseInt` is the same function as the global `parseInt`, so pagination parsing behaves as before.\n\nESLint and Prettier pass on the file, and the 25 unit tests in `tests/unit` pass. I did not run the integration tests or the full `npm test`.","durationMs":20807,"costUsd":0.062803,"type":"janitor_issue_fixed","rule":"javascript:S7773","file":"src/models/plugins/paginate.plugin.js","issueKeys":["AaKKDeBILll5xRMmZbfn","AaKKDeBILll5xRMmZbfo","AaKKDeBILll5xRMmZbfp","AaKKDeBILll5xRMmZbfq"],"ruleName":"javascript:S7773","projectKey":"sans-creator_node-express-boilerplate","prUrl":"https://github.com/sans-creator/node-express-boilerplate/pull/45"}
+{"ts":"2026-12-19T12:16:25.524Z","runId":"night-2026-12-19","agent":"system","message":"newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 3 fixed, 0 failed, 6 skipped","type":"patrol_cycle_done","cycle":1,"queued":0}
+{"ts":"2026-12-19T12:17:32.966Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T12:22:32.967Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T12:27:32.968Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T12:32:32.968Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T12:37:32.969Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T12:42:32.969Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T12:46:25.533Z","runId":"night-2026-12-19","agent":"system","type":"patrol_cycle_started","cycle":2}
+{"ts":"2026-12-19T12:46:34.531Z","runId":"night-2026-12-19","agent":"system","message":"newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped","type":"patrol_cycle_done","cycle":2,"queued":0}
+{"ts":"2026-12-19T12:47:32.969Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T12:52:32.969Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T12:57:32.970Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T13:02:32.971Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T13:07:32.972Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T13:12:32.972Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T13:16:34.539Z","runId":"night-2026-12-19","agent":"system","type":"patrol_cycle_started","cycle":3}
+{"ts":"2026-12-19T13:16:44.067Z","runId":"night-2026-12-19","agent":"system","message":"newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped","type":"patrol_cycle_done","cycle":3,"queued":0}
+{"ts":"2026-12-19T13:17:32.973Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T13:22:32.973Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T13:27:32.973Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T13:32:32.973Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T13:37:32.974Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T13:42:32.975Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T13:46:44.075Z","runId":"night-2026-12-19","agent":"system","type":"patrol_cycle_started","cycle":4}
+{"ts":"2026-12-19T13:46:52.331Z","runId":"night-2026-12-19","agent":"system","message":"newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped","type":"patrol_cycle_done","cycle":4,"queued":0}
+{"ts":"2026-12-19T13:47:32.976Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T13:52:32.976Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T13:57:32.977Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T14:02:32.978Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T14:07:32.979Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T14:12:32.979Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T14:16:52.336Z","runId":"night-2026-12-19","agent":"system","type":"patrol_cycle_started","cycle":5}
+{"ts":"2026-12-19T14:17:01.317Z","runId":"night-2026-12-19","agent":"system","message":"newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped","type":"patrol_cycle_done","cycle":5,"queued":0}
+{"ts":"2026-12-19T14:17:32.980Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T14:22:32.981Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T14:27:32.981Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T14:32:32.982Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T14:37:32.982Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T14:42:32.983Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T14:47:01.330Z","runId":"night-2026-12-19","agent":"system","type":"patrol_cycle_started","cycle":6}
+{"ts":"2026-12-19T14:47:09.621Z","runId":"night-2026-12-19","agent":"system","message":"newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped","type":"patrol_cycle_done","cycle":6,"queued":0}
+{"ts":"2026-12-19T14:47:32.983Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T14:52:32.983Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T14:57:32.984Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T15:02:32.985Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T15:07:32.985Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T15:12:32.986Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T15:17:09.627Z","runId":"night-2026-12-19","agent":"system","type":"patrol_cycle_started","cycle":7}
+{"ts":"2026-12-19T15:17:18.071Z","runId":"night-2026-12-19","agent":"system","message":"newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped","type":"patrol_cycle_done","cycle":7,"queued":0}
+{"ts":"2026-12-19T15:17:32.986Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T15:22:32.986Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T15:27:32.986Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T15:32:32.986Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T15:37:32.987Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T15:42:32.988Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T15:47:18.077Z","runId":"night-2026-12-19","agent":"system","type":"patrol_cycle_started","cycle":8}
+{"ts":"2026-12-19T15:47:26.382Z","runId":"night-2026-12-19","agent":"system","message":"newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped","type":"patrol_cycle_done","cycle":8,"queued":0}
+{"ts":"2026-12-19T15:47:32.989Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T15:52:32.990Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T15:57:32.990Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T16:02:32.991Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T16:07:32.992Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T16:12:32.993Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T16:17:26.393Z","runId":"night-2026-12-19","agent":"system","type":"patrol_cycle_started","cycle":9}
+{"ts":"2026-12-19T16:17:32.993Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T16:17:34.516Z","runId":"night-2026-12-19","agent":"system","message":"newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped","type":"patrol_cycle_done","cycle":9,"queued":0}
+{"ts":"2026-12-19T16:22:32.992Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T16:27:32.992Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T16:32:32.993Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T16:37:32.994Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T16:42:32.994Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T16:47:32.994Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T16:47:34.522Z","runId":"night-2026-12-19","agent":"system","type":"patrol_cycle_started","cycle":10}
+{"ts":"2026-12-19T16:47:44.434Z","runId":"night-2026-12-19","agent":"system","message":"newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped","type":"patrol_cycle_done","cycle":10,"queued":0}
+{"ts":"2026-12-19T16:52:32.995Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T16:57:32.995Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T17:02:32.996Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T17:07:32.997Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T17:12:32.998Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T17:17:32.998Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T17:17:44.440Z","runId":"night-2026-12-19","agent":"system","type":"patrol_cycle_started","cycle":11}
+{"ts":"2026-12-19T17:17:52.278Z","runId":"night-2026-12-19","agent":"system","message":"newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped","type":"patrol_cycle_done","cycle":11,"queued":0}
+{"ts":"2026-12-19T17:22:32.998Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T17:27:32.998Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T17:32:32.998Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T17:37:32.999Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T17:42:32.999Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T17:47:33.000Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T17:47:52.285Z","runId":"night-2026-12-19","agent":"system","type":"patrol_cycle_started","cycle":12}
+{"ts":"2026-12-19T17:48:00.109Z","runId":"night-2026-12-19","agent":"system","message":"newer-versions: no newer versions; sonar-janitor: 12 open issue(s): 0 fixed, 0 failed, 9 skipped","type":"patrol_cycle_done","cycle":12,"queued":0}
+{"ts":"2026-12-19T17:52:33.000Z","runId":"night-2026-12-19","agent":"system","type":"heartbeat"}
+{"ts":"2026-12-19T17:52:50.065Z","runId":"night-2026-12-19","agent":"system","message":"39 package(s) processed","type":"job_finished"}
