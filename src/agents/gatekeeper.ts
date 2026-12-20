@@ -21,6 +21,7 @@ import {
   branchFor,
   findItem,
   itemFields,
+  redact,
   transition,
   type RunContext,
 } from "./context.js";
@@ -31,7 +32,8 @@ import { returnToMain, rollback } from "./rollback.js";
 async function reject(ctx: RunContext, item: Item, reasons: string[]): Promise<void> {
   ctx.flags.ready = false;
   await rollback(ctx, branchFor(item));
-  await transition(ctx, (state) => skipItem(state, item.pkg, reasons.join("; "), ctx.now()));
+  const reason = redact(ctx, reasons.join("; "));
+  await transition(ctx, (state) => skipItem(state, item.pkg, reason, ctx.now()));
 }
 
 type Read = { ok: true; measures: Measures } | { ok: false; reasons: string[] };
@@ -157,7 +159,7 @@ async function decide(ctx: RunContext, item: Item): Promise<Verdict> {
 
 async function openPr(ctx: RunContext, item: Item, diffs: MetricDiff[], fixed: string[]): Promise<void> {
   const branch = branchFor(item);
-  const title = ctx.flags.prTitle ?? `chore(deps): bump ${item.pkg} from ${item.from} to ${item.to}`;
+  const title = redact(ctx, ctx.flags.prTitle ?? `chore(deps): bump ${item.pkg} from ${item.from} to ${item.to}`);
   const pr = await ctx.tools.openPullRequest(
     ctx.config.TARGET_REPO_PATH,
     {
@@ -165,7 +167,7 @@ async function openPr(ctx: RunContext, item: Item, diffs: MetricDiff[], fixed: s
       branch,
       base: ctx.baseBranch,
       title,
-      body: pullRequestBody(item, diffs, ctx.flags.tirionSummary, ctx.flags.prNote, fixed, ctx.flags.review, ctx.flags.repaired),
+      body: redact(ctx, pullRequestBody(item, diffs, ctx.flags.tirionSummary, ctx.flags.prNote, fixed, ctx.flags.review, ctx.flags.repaired)),
     },
     NETWORK_GIT_LIMITS,
   );

@@ -1,9 +1,13 @@
 import { appendEvent, readEvents, type NightEvent } from "../state/events.js";
-import { findItem, type RunContext } from "./context.js";
+import { scrubDeep } from "../tools/util.js";
+import { findItem, secretsOf, type RunContext } from "./context.js";
 
 export type AgentName = "scout" | "upgrader" | "gatekeeper" | "reporter" | "system";
 
-/** Appends one event to the log. An invalid event is a bug, so it throws. */
+/**
+ * Appends one event to the log; every string in `fields` (test output, Tirion's raw output and
+ * notes, reasons) has the configured secrets masked first. An invalid event is a bug, so it throws.
+ */
 export async function report(
   ctx: RunContext,
   agent: AgentName,
@@ -15,7 +19,7 @@ export async function report(
     runId: ctx.runId,
     agent,
     type,
-    ...fields,
+    ...scrubDeep(fields, secretsOf(ctx)),
   } as NightEvent;
   const result = await appendEvent(event, ctx.eventsPath);
   if (!result.ok) {

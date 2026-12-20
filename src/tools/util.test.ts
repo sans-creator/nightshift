@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { errorMessage, parseJsonOrUndefined, scrubSecret, sleep } from "./util.js";
+import { errorMessage, parseJsonOrUndefined, scrubDeep, scrubSecret, scrubSecrets, sleep } from "./util.js";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -25,6 +25,23 @@ describe("scrubSecret", () => {
   it("masks every occurrence of the secret, and leaves text alone for an empty secret", () => {
     expect(scrubSecret("token squ_1 and squ_1 again", "squ_1")).toBe("token *** and *** again");
     expect(scrubSecret("nothing to hide", "")).toBe("nothing to hide");
+  });
+});
+
+const TOKEN = "squ_FAKE0123456789abcdef";
+const KEY = "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=";
+
+describe("scrubSecrets", () => {
+  it("masks every configured secret and ignores values too short to be one", () => {
+    expect(scrubSecrets(`Authorization: ${TOKEN} key=${KEY} token`, [TOKEN, KEY, "tok", ""])).toBe("Authorization: *** key=*** token");
+  });
+});
+
+describe("scrubDeep", () => {
+  it("scrubs strings inside arrays and objects, keeping keys, numbers and shape", () => {
+    const value = { message: `failed with ${TOKEN}`, issueKeys: ["K1", TOKEN], diffs: [{ metric: "bugs", baseline: 0, regressed: false }], pid: 42, none: undefined };
+    expect(scrubDeep(value, [TOKEN])).toEqual({ message: "failed with ***", issueKeys: ["K1", "***"], diffs: [{ metric: "bugs", baseline: 0, regressed: false }], pid: 42, none: undefined });
+    expect(scrubDeep(null, [TOKEN])).toBeNull();
   });
 });
 

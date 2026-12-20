@@ -15,6 +15,7 @@ import {
   branchFor,
   findItem,
   itemFields,
+  redact,
   serialTransitions,
   sessionScope,
   transition,
@@ -57,7 +58,7 @@ function fixOptions(ctx: RunContext, item: Item, output: string, prompt?: string
     ...itemFields(item),
     runId: sessionScope(ctx),
     repoPath: ctx.config.TARGET_REPO_PATH,
-    prompt: prompt ?? buildFixPrompt({ ...itemFields(item), testOutput: output }),
+    prompt: redact(ctx, prompt ?? buildFixPrompt({ ...itemFields(item), testOutput: output })),
     timeoutSec: ctx.config.TIRION_TIMEOUT_SEC,
     callsRemaining: remainingCalls(ctx),
   };
@@ -248,7 +249,9 @@ async function repairWithTirion(
   return unfixed(item, failed.failure, detail);
 }
 
-async function giveUp(ctx: RunContext, item: Item, kind: "skip" | "fail", reason: string): Promise<void> {
+async function giveUp(ctx: RunContext, item: Item, kind: "skip" | "fail", raw: string): Promise<void> {
+  // The reason often carries test output; it lands in state.json and so in summary.json.
+  const reason = redact(ctx, raw);
   await rollback(ctx, branchFor(item));
   const change = kind === "skip" ? skipItem : failItem;
   await transition(ctx, (state) => change(state, item.pkg, reason, ctx.now()));
@@ -356,7 +359,7 @@ async function rememberDiagnosis(ctx: RunContext, item: Item, reason: string): P
   }
   const sessionId = findItem(ctx, item.pkg)?.tirionSessionId;
   await recordDiagnosis(ctx.dataDir, item, {
-    reason,
+    reason: redact(ctx, reason),
     fingerprint: ctx.flags.fingerprint,
     now: ctx.now(),
     ...(sessionId === undefined ? {} : { sessionId }),
@@ -428,7 +431,7 @@ async function commitUpgrade(ctx: RunContext, item: Item): Promise<string | unde
   }
   const committed = await ctx.tools.commitAll(
     ctx.config.TARGET_REPO_PATH,
-    ctx.flags.prTitle ?? `chore(deps): bump ${item.pkg} from ${item.from} to ${item.to}`,
+    redact(ctx, ctx.flags.prTitle ?? `chore(deps): bump ${item.pkg} from ${item.from} to ${item.to}`),
     GIT_LIMITS,
   );
   return committed.ok ? undefined : `Could not commit the upgrade of ${item.pkg}: ${outputOf(committed).slice(-500)}`;
@@ -444,7 +447,7 @@ export async function runUpgrader(ctx: RunContext): Promise<void> {
   const item = await begin(ctx, queued);
   const skip = await preflightSkip(ctx, item);
   if (skip !== undefined) {
-    return transition(ctx, (state) => skipItem(state, item.pkg, skip, ctx.now()));
+    return transition(ctx, (state) => skipItem(state, item.pkg, redact(ctx, skip), ctx.now()));
   }
   const problem = await prepareBranch(ctx, item);
   if (problem) {

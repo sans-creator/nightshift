@@ -10,7 +10,7 @@ import {
   type FixOptions,
   type TirionResult,
 } from "../tools/tirion.js";
-import { GIT_LIMITS, INSTALL_LIMITS, NETWORK_GIT_LIMITS, sessionScope, transition, type RunContext } from "./context.js";
+import { GIT_LIMITS, INSTALL_LIMITS, NETWORK_GIT_LIMITS, redact, sessionScope, transition, type RunContext } from "./context.js";
 import { verdictFor } from "./gatekeeper.js";
 import { ensureManager, managerOf } from "./manager.js";
 import { behaviourChange, janitorBody } from "./pr-body.js";
@@ -232,7 +232,7 @@ async function ask(ctx: RunContext, job: Job, prompt: string, resume: boolean): 
     from: job.hash,
     to: "janitor",
     repoPath: ctx.config.TARGET_REPO_PATH,
-    prompt,
+    prompt: redact(ctx, prompt),
     timeoutSec: ctx.config.TIRION_TIMEOUT_SEC,
     callsRemaining: remainingCalls(ctx),
   };
@@ -250,7 +250,8 @@ async function ask(ctx: RunContext, job: Job, prompt: string, resume: boolean): 
   return result;
 }
 
-async function giveUp(ctx: RunContext, job: Job, reason: string, remember: "no-change" | "gave-up" | false, stop = false): Promise<Step> {
+async function giveUp(ctx: RunContext, job: Job, raw: string, remember: "no-change" | "gave-up" | false, stop = false): Promise<Step> {
+  const reason = redact(ctx, raw);
   await rollback(ctx, job.branch);
   await report(ctx, "system", "janitor_issue_failed", { ...fieldsOf(ctx, job), message: reason, costUsd: job.costUsd, durationMs: job.durationMs });
   if (remember !== false) {
@@ -283,7 +284,7 @@ async function publish(ctx: RunContext, job: Job, verified: Extract<Verified, { 
   });
   const pr = await ctx.tools.openPullRequest(
     repo,
-    { repoSlug: ctx.config.TARGET_REPO_SLUG, branch: job.branch, base: ctx.baseBranch, title: job.title, body },
+    { repoSlug: ctx.config.TARGET_REPO_SLUG, branch: job.branch, base: ctx.baseBranch, title: redact(ctx, job.title), body: redact(ctx, body) },
     NETWORK_GIT_LIMITS,
   );
   if (!pr.ok) {

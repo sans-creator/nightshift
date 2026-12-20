@@ -30,6 +30,7 @@ import { readScanDirs, scanCandidate } from "../tools/scanner.js";
 import { readSnippet } from "../tools/snippet.js";
 import { getHotspots, getIssues, getMeasures, getOpenIssues, getRule, getSourceLines, waitForCeTask, type SonarConfig } from "../tools/sonar.js";
 import { resumeFix, startFix } from "../tools/tirion.js";
+import { scrubSecrets } from "../tools/util.js";
 
 export const GIT_LIMITS = { timeoutMs: 120_000 };
 export const NETWORK_GIT_LIMITS = { timeoutMs: 180_000 };
@@ -209,6 +210,16 @@ export function serialTransitions(ctx: RunContext): SerialTransitions {
       }
     },
   };
+}
+
+/** Nightshift's own secrets, as configured: never in an event, a Tirion prompt, a PR or a commit. */
+export function secretsOf(ctx: Pick<RunContext, "config" | "sonar">): string[] {
+  return [ctx.config.SONAR_TOKEN, ctx.config.OMEGA_STORE_KEY, ctx.sonar.token];
+}
+
+/** Free text (test output, Tirion's notes, a skip reason) with every configured secret masked. */
+export function redact(ctx: Pick<RunContext, "config" | "sonar">, text: string): string {
+  return scrubSecrets(text, secretsOf(ctx));
 }
 
 /** Scope for Tirion session ids: the run plus its random instance, so reruns never share sessions. */
