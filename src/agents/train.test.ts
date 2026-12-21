@@ -307,7 +307,7 @@ describe("merge train", () => {
     expect((await runMergeTrain(h.ctx)).message).toBe("no PR could be added to the train, so no PR was opened");
   });
 
-  it("excludes a PR that moves a package another PR on the train already moved, and one it cannot read", async () => {
+  it("supersedes a PR another open PR moves higher, apart from the exclusions, and excludes one it cannot read", async () => {
     await harness();
     fakeRepo(h);
     MANIFESTS["origin/nightshift/a-3.0.0"] = { dependencies: { ...BASE.dependencies, a: "3.0.0" } };
@@ -316,10 +316,16 @@ describe("merge train", () => {
     await runMergeTrain(h.ctx);
     delete MANIFESTS["origin/nightshift/a-3.0.0"];
     const excluded = ofType("train_item_excluded");
-    expect(excluded.map((event) => [event["prNumber"], event["message"]])).toEqual([
-      [17, "could not fetch nightshift/e-1.0.0 (nonzero-exit)"],
-      [16, "conflict with #11: both change a (2.0.0 vs 3.0.0)"],
+    expect(excluded.map((event) => [event["prNumber"], event["message"], event["outcome"]])).toEqual([
+      [17, "could not fetch nightshift/e-1.0.0 (nonzero-exit)", undefined],
+      [11, "superseded by #16: it moves a to 3.0.0 (this PR: 2.0.0)", "superseded"],
     ]);
+    expect(ofType("train_item_added").map((event) => event["prNumber"])).toEqual([13, 12, 16]);
+    expect(ofType("train_done")[0]).toMatchObject({ included: 3, excluded: 1, superseded: 1, heldBack: 0 });
+    const body = h.tools.openPullRequest.mock.calls[0]?.[1].body ?? "";
+    expect(body).toContain("### Left out (1)");
+    expect(body).toContain("| [#11](https://github.com/o/r/pull/11) | a | superseded by #16: it moves a to 3.0.0 (this PR: 2.0.0) |");
+    expect((await readTrain(h.dir))?.entries.find((entry) => entry.number === 11)?.status).toBe("superseded");
   });
 
   it("stops adding PRs once its time box after the night window has passed", async () => {

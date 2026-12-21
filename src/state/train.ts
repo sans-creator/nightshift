@@ -20,8 +20,11 @@ const entrySchema = z.object({
   title: z.string(),
   url: z.string(),
   head: z.string(),
-  status: z.enum(["added", "excluded"]),
+  /** superseded: another open PR moves the same package higher; held: dropped by the Sonar bisection. */
+  status: z.enum(["added", "excluded", "superseded", "held"]),
   reason: z.string().optional(),
+  /** The train's commit once this PR was kept: the Sonar bisection resets to it. */
+  commit: z.string().optional(),
   packages: z.array(trainPackageSchema),
   severity: severitySchema.optional(),
   bump: z.enum(["patch", "minor", "major"]).optional(),
@@ -83,8 +86,14 @@ export function resumable(saved: TrainState | undefined, runId: string): saved i
 
 /** Pure: the entry recorded; a kept PR moves the head. */
 export function withEntry(train: TrainState, entry: TrainEntry, head?: string): TrainState {
-  return { ...train, entries: [...train.entries, entry], ...(head === undefined ? {} : { head }) };
+  const recorded = head === undefined || entry.status !== "added" ? entry : { ...entry, commit: head };
+  return { ...train, entries: [...train.entries, recorded], ...(head === undefined ? {} : { head }) };
 }
+
+export type EntryStatus = TrainEntry["status"];
+
+export const entriesWith = (train: Pick<TrainState, "entries">, status: EntryStatus): TrainEntry[] =>
+  train.entries.filter((entry) => entry.status === status);
 
 export function withTirionCall(train: TrainState, number: number): TrainState {
   return { ...train, tirionCalls: train.tirionCalls + 1, tirionTried: [...train.tirionTried, number] };

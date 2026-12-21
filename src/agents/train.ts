@@ -1,5 +1,5 @@
-import { readEvents } from "../state/events.js";
-import { countAudit, newTrain, readTrain, resumable, withEntry, type AuditCounts, type TrainEntry } from "../state/train.js";
+import { readEvents, type NightEvent } from "../state/events.js";
+import { countAudit, entriesWith, newTrain, readTrain, resumable, withEntry, type AuditCounts, type EntryStatus, type TrainEntry } from "../state/train.js";
 import type { OpenPullRequest } from "../tools/gh.js";
 import { managerFromTracked } from "../tools/lockfile.js";
 import type { MetricDiff } from "../tools/sonar.js";
@@ -11,6 +11,7 @@ import { managerOf } from "./manager.js";
 import { report } from "./reporter.js";
 import { returnToMain } from "./rollback.js";
 import { trainBody, trainTitle } from "./train-body.js";
+import { dedupeCandidates } from "./train-dedupe.js";
 import { eligiblePrs, excludedEntry, loadCandidate, orderCandidates, trainBranch, type Candidate } from "./train-candidates.js";
 import { tryCandidate } from "./train-pr.js";
 import { checkReason } from "./train-reasons.js";
@@ -67,7 +68,16 @@ async function reportEntry(ctx: RunContext, entry: TrainEntry): Promise<void> {
     await report(ctx, "system", "train_item_added", { ...itemFields(entry), byTirion: entry.byTirion, ...(entry.note === undefined ? {} : { note: entry.note }) });
     return;
   }
-  await report(ctx, "system", "train_item_excluded", { ...itemFields(entry), message: entry.reason ?? "no reason recorded" });
+  const outcome = entry.status === "excluded" ? {} : { outcome: entry.status };
+  await report(ctx, "system", "train_item_excluded", { ...itemFields(entry), message: entry.reason ?? "no reason recorded", ...outcome });
+}
+
+/** The status an event reported for its PR. */
+function reportedStatus(event: NightEvent): EntryStatus | undefined {
+  if (event.type === "train_item_added") {
+    return "added";
+  }
+  return event.type === "train_item_excluded" ? (event.outcome ?? "excluded") : undefined;
 }
 
 /** Saved first, then reported: a crash in between is repaired by reportMissing on resume. */
@@ -76,13 +86,19 @@ async function record(ctx: RunContext, run: TrainRun, entry: TrainEntry, head?: 
   await reportEntry(ctx, entry);
 }
 
-/** Entries saved before a crash whose event never reached the log. */
+/** Entries saved before a crash whose event (or latest change, such as a hold-back) never reached the log. */
 async function reportMissing(ctx: RunContext, run: TrainRun): Promise<void> {
   const { events } = await readEvents(ctx.eventsPath);
   const ours = events.filter((event) => event.runId === ctx.runId);
   const start = ours.map((event) => event.type).lastIndexOf("train_started");
-  const seen = new Set(ours.slice(Math.max(start, 0)).flatMap((event) => ("prNumber" in event ? [event.prNumber] : [])));
-  for (const entry of run.train.entries.filter((candidate) => !seen.has(candidate.number))) {
+  const seen = new Map<number, EntryStatus>();
+  for (const event of ours.slice(Math.max(start, 0))) {
+    const status = reportedStatus(event);
+    if (status !== undefined && "prNumber" in event) {
+      seen.set(event.prNumber, status);
+    }
+  }
+  for (const entry of run.train.entries.filter((candidate) => seen.get(candidate.number) !== candidate.status)) {
     await reportEntry(ctx, entry);
   }
 }
@@ -95,12 +111,13 @@ interface Finish {
 
 /** Reported first, then saved: a crash in between re-runs the (idempotent) publication. */
 async function finish(ctx: RunContext, run: TrainRun, message: string, extra: Finish = {}): Promise<TrainOutcome> {
-  const { entries } = run.train;
   const before = run.train.baseline?.audit;
   await report(ctx, "system", "train_done", {
     message,
-    included: entries.filter((entry) => entry.status === "added").length,
-    excluded: entries.filter((entry) => entry.status === "excluded").length,
+    included: entriesWith(run.train, "added").length,
+    excluded: entriesWith(run.train, "excluded").length,
+    superseded: entriesWith(run.train, "superseded").length,
+    heldBack: entriesWith(run.train, "held").length,
     branch: run.train.branch,
     ...(extra.prUrl === undefined ? {} : { prUrl: extra.prUrl }),
     ...(before === undefined ? {} : { auditBefore: before }),
@@ -146,7 +163,16 @@ async function loadAll(ctx: RunContext, run: TrainRun, prs: readonly OpenPullReq
       await record(ctx, run, excludedEntry(pr, loaded.reason));
     }
   }
-  return candidates;
+  return supersede(ctx, run, candidates);
+}
+
+/** Records every PR another open PR supersedes (same package, higher target); returns the rest. */
+async function supersede(ctx: RunContext, run: TrainRun, candidates: readonly Candidate[]): Promise<Candidate[]> {
+  const { kept, superseded } = dedupeCandidates(candidates);
+  for (const { candidate, reason } of superseded) {
+    await record(ctx, run, { ...excludedEntry(candidate, reason), status: "superseded" });
+  }
+  return kept;
 }
 
 /** The train branch at its last kept commit (the base branch the first time). */
@@ -221,8 +247,10 @@ async function publish(ctx: RunContext, run: TrainRun): Promise<TrainOutcome> {
   }
   const before = run.train.baseline?.audit;
   const title = trainTitle(included.length, before, after);
-  const excluded = run.train.entries.filter((entry) => entry.status === "excluded");
-  const body = trainBody({ base: ctx.baseBranch, included, excluded, before, after, diffs: verdict.diffs });
+  const body = trainBody({
+    base: ctx.baseBranch, included, excluded: entriesWith(run.train, "excluded"), superseded: entriesWith(run.train, "superseded"),
+    held: entriesWith(run.train, "held"), before, after, diffs: verdict.diffs,
+  });
   const pr = await upsertPr(ctx, run, title, body);
   if (!pr.ok) {
     return finish(ctx, run, `gh could not open or update the train PR (${pr.reason})`, measured);

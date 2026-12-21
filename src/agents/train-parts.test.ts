@@ -53,6 +53,8 @@ describe("train title and body", () => {
       base: "master",
       included: [entry({ number: 3, packages: [{ pkg: "a|b", from: "1", to: "2" }], severity: "high", byTirion: true, note: "Rounded\nthe totals." })],
       excluded: [entry({ number: 4, status: "excluded", reason: "tests fail: x" })],
+      superseded: [entry({ number: 5, status: "superseded", reason: "superseded by #3: it moves a to 2" })],
+      held: [entry({ number: 6, status: "held", reason: "held back: Sonar (sonar: bugs 0 -> 1)" })],
       before,
       after,
       diffs: [{ metric: "bugs", baseline: 0, candidate: 0, regressed: false }],
@@ -60,12 +62,18 @@ describe("train title and body", () => {
     expect(body).toContain("| [#3](u1) | a\\|b | 1 → 2 | high |");
     expect(body).toContain("Merging this PR is equivalent to merging the 1 PRs above; Night Shift merges nothing itself.");
     expect(body).toContain("| [#4](u1) | (no dependency change) | tests fail: x |");
+    expect(body).toContain("### Superseded (1)\n| PR | Package | Superseded by |");
+    expect(body).toContain("| [#5](u1) | (no dependency change) | superseded by #3: it moves a to 2 |");
+    expect(body).toContain("### Held back by SonarQube (1)");
+    expect(body).toContain("| [#6](u1) | (no dependency change) | held back: Sonar (sonar: bugs 0 -> 1) |");
     expect(body).toContain("| high | 2 | 0 |");
     expect(body).toContain("| bugs | 0 | 0 | ok |");
     expect(body).toContain("- #3: Rounded the totals.");
-    const empty = trainBody({ base: "m", included: [entry({})], excluded: [], before: undefined, after: undefined, diffs: [] });
+    const empty = trainBody({ base: "m", included: [entry({})], excluded: [], superseded: [], held: [], before: undefined, after: undefined, diffs: [] });
     expect(empty).toContain("None: every eligible PR is on the train.");
     expect(empty).toContain("No measures to compare.");
+    expect(empty).toContain("None: no two PRs bump the same package.");
+    expect(empty).toContain("None: SonarQube accepted every combined PR.");
     expect(empty).toContain("Every PR combined cleanly; Tirion changed nothing.");
   });
 });
@@ -115,6 +123,8 @@ describe("train state and budget", () => {
     const next = withTirionCall(withEntry(train, entry({}), "sha1"), 1);
     expect(next).toMatchObject({ head: "sha1", tirionCalls: 1, tirionTried: [1], entries: [{ number: 1 }] });
     expect(withEntry(next, entry({ number: 2 })).head).toBe("sha1");
+    expect(next.entries[0]?.commit).toBe("sha1");
+    expect(withEntry(train, entry({ status: "excluded" }), "sha2").entries[0]?.commit).toBeUndefined();
     expect(countAudit(["low", "low", "moderate"])).toEqual({ critical: 0, high: 0, moderate: 1, low: 2, total: 3 });
   });
 

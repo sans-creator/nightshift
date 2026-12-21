@@ -29,6 +29,10 @@ export interface TrainBodyInput {
   base: string;
   included: readonly TrainEntry[];
   excluded: readonly TrainEntry[];
+  /** PRs another open PR supersedes (same package, higher target). */
+  superseded: readonly TrainEntry[];
+  /** PRs the Sonar bisection dropped from the train. */
+  held: readonly TrainEntry[];
   before: AuditCounts | undefined;
   after: AuditCounts | undefined;
   diffs: readonly MetricDiff[];
@@ -39,12 +43,13 @@ function includedTable(included: readonly TrainEntry[]): string[] {
   return ["| PR | Package | Versions | Security |", "| --- | --- | --- | --- |", ...rows];
 }
 
-function excludedTable(excluded: readonly TrainEntry[]): string[] {
-  if (excluded.length === 0) {
-    return ["None: every eligible PR is on the train."];
+/** A table of PRs with one reason each, or `none` when there are none. */
+function reasonTable(entries: readonly TrainEntry[], heading: string, none: string): string[] {
+  if (entries.length === 0) {
+    return [none];
   }
-  const rows = excluded.map((entry) => `| [#${entry.number}](${entry.url}) | ${cell(packageNames(entry.packages))} | ${cell(entry.reason ?? "")} |`);
-  return ["| PR | Package | Why it was left out |", "| --- | --- | --- |", ...rows];
+  const rows = entries.map((entry) => `| [#${entry.number}](${entry.url}) | ${cell(packageNames(entry.packages))} | ${cell(entry.reason ?? "")} |`);
+  return [`| PR | Package | ${heading} |`, "| --- | --- | --- |", ...rows];
 }
 
 function auditTable(before: AuditCounts | undefined, after: AuditCounts | undefined): string[] {
@@ -85,7 +90,13 @@ export function trainBody(input: TrainBodyInput): string {
     `Merging this PR is equivalent to merging the ${n} PRs above; Night Shift merges nothing itself.`,
     "",
     `### Left out (${input.excluded.length})`,
-    ...excludedTable(input.excluded),
+    ...reasonTable(input.excluded, "Why it was left out", "None: every eligible PR is on the train."),
+    "",
+    `### Superseded (${input.superseded.length})`,
+    ...reasonTable(input.superseded, "Superseded by", "None: no two PRs bump the same package."),
+    "",
+    `### Held back by SonarQube (${input.held.length})`,
+    ...reasonTable(input.held, "Sonar reason", "None: SonarQube accepted every combined PR."),
     "",
     "### Audit before and after",
     ...auditTable(input.before, input.after),

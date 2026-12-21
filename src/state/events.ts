@@ -113,12 +113,20 @@ export const eventSchema = z.discriminatedUnion("type", [
   item.extend({ type: z.literal("tirion_session_resumed"), sessionId }),
   base.extend({ type: z.literal("train_started"), branch: text, base: text, count: z.number().int().nonnegative() }),
   base.extend({ type: z.literal("train_item_added"), ...trainItemFields, byTirion: z.boolean(), note: z.string().optional() }),
-  base.extend({ type: z.literal("train_item_excluded"), ...trainItemFields, message: text }),
+  base.extend({
+    type: z.literal("train_item_excluded"),
+    ...trainItemFields,
+    message: text,
+    /** Absent for a plain exclusion; superseded by a higher bump of the same package, or held back by Sonar. */
+    outcome: z.enum(["superseded", "held"]).optional(),
+  }),
   base.extend({
     type: z.literal("train_done"),
     message: text,
     included: z.number().int().nonnegative(),
     excluded: z.number().int().nonnegative(),
+    superseded: z.number().int().nonnegative().optional(),
+    heldBack: z.number().int().nonnegative().optional(),
     branch: z.string().optional(),
     prUrl: z.string().optional(),
     auditBefore: auditCountsSchema.optional(),
