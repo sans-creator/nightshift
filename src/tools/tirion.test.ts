@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   buildSonarPrompt,
   buildFixPrompt,
+  buildTrainPrompt,
   extractJson,
   isTerminalForRun,
   MAX_RAW_TEXT_CHARS,
@@ -15,6 +16,24 @@ import {
   truncateLog,
   type FixOptions,
 } from "./tirion.js";
+
+describe("buildTrainPrompt", () => {
+  it("names the PR, the train, the conflict files and the guard rails", () => {
+    const prompt = buildTrainPrompt({ pr: "#7 bump b", onTrain: ["#3 bump a"], conflicts: ["src/x.js"], output: "" });
+    expect(prompt).toContain("It already holds: #3 bump a.");
+    expect(prompt).toContain("Adding #7 bump b on top of them fails.");
+    expect(prompt).toContain("conflict markers in: src/x.js");
+    expect(prompt).toContain("no NOSONAR, no eslint-disable");
+    expect(prompt).toContain("Do not edit package.json or any lockfile");
+  });
+
+  it("carries the failing output when the change applied", () => {
+    const prompt = buildTrainPrompt({ pr: "#7 x", onTrain: [], conflicts: [], output: "● suite › breaks" });
+    expect(prompt).toContain("(none)");
+    expect(prompt).toContain("● suite › breaks");
+    expect(prompt).not.toContain("conflict markers");
+  });
+});
 
 interface Fake {
   stdout?: string;

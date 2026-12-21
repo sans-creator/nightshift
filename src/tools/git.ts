@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   runCommand,
@@ -281,6 +282,93 @@ export async function deleteRemoteBranch(
   }
   const result = await git(cwd, ["push", "origin", "--delete", name], limits);
   return alreadyGone(result, (stderr) => /remote ref does not exist/i.test(stderr)) ?? result;
+}
+
+/** Fetches one branch of origin into refs/remotes/origin/<branch> (the PR branches live only there). */
+export async function fetchBranch(cwd: string, branch: string, limits: Limits): Promise<GitResult> {
+  const bad = checkRef(branch);
+  if (bad) {
+    return bad;
+  }
+  return git(cwd, ["fetch", "origin", `+refs/heads/${branch}:refs/remotes/origin/${branch}`], limits);
+}
+
+/** The manifest and the lockfiles: the merge train takes their changes another way. */
+export const MANIFEST_FILES = ["package-lock.json", "yarn.lock", "pnpm-lock.yaml", "package.json"] as const;
+
+export type PatchResult = (RunOk & { patch: string; files: string[] }) | RunFailure | ArgumentFailure;
+
+/** What `ref` changed since it left `base` (`git diff base...ref`), without the manifest and lockfiles. */
+export async function branchPatch(cwd: string, base: string, ref: string, limits: Limits): Promise<PatchResult> {
+  const bad = checkRef(base) ?? checkRef(ref);
+  if (bad) {
+    return bad;
+  }
+  const scope = ["--", ".", ...MANIFEST_FILES.map((file) => `:!${file}`)];
+  const patch = await git(cwd, ["diff", "--binary", `${base}...${ref}`, ...scope], limits);
+  if (!patch.ok) {
+    return patch;
+  }
+  const names = await git(cwd, ["diff", "--name-only", `${base}...${ref}`, ...scope], limits);
+  if (!names.ok) {
+    return names;
+  }
+  return { ...patch, patch: patch.stdout, files: names.stdout.split("\n").filter((line) => line !== "") };
+}
+
+/** `git apply --3way`: a conflict leaves markers in the files and fails; the patch goes through a temp file. */
+export async function applyPatch(cwd: string, patch: string, limits: Limits): Promise<RunResult> {
+  const dir = await mkdtemp(join(tmpdir(), "nightshift-patch-"));
+  try {
+    const file = join(dir, "change.patch");
+    await writeFile(file, patch, { mode: 0o600 });
+    return await git(cwd, ["apply", "--3way", "--whitespace=nowarn", file], limits);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+export type ShowResult = (RunOk & { text: string }) | RunFailure | ArgumentFailure;
+
+/** A file's content at `ref` (`git show ref:path`). */
+export async function showFile(cwd: string, ref: string, path: string, limits: Limits): Promise<ShowResult> {
+  const bad = checkRef(ref) ?? (/^[\w./-]+$/.test(path) ? undefined : invalid(`invalid path "${path}"`));
+  if (bad) {
+    return bad;
+  }
+  const result = await git(cwd, ["show", `${ref}:${path}`], limits);
+  return result.ok ? { ...result, text: result.stdout } : result;
+}
+
+export type HeadResult = (RunOk & { sha: string }) | RunFailure;
+
+/** The commit where `ref` left `base`: a PR's manifest is compared with the one it started from. */
+export async function mergeBase(cwd: string, base: string, ref: string, limits: Limits): Promise<HeadResult | ArgumentFailure> {
+  const bad = checkRef(base) ?? checkRef(ref);
+  if (bad) {
+    return bad;
+  }
+  const result = await git(cwd, ["merge-base", base, ref], limits);
+  return result.ok ? { ...result, sha: result.stdout.trim() } : result;
+}
+
+export async function headCommit(cwd: string, limits: Limits): Promise<HeadResult> {
+  const result = await git(cwd, ["rev-parse", "HEAD"], limits);
+  return result.ok ? { ...result, sha: result.stdout.trim() } : result;
+}
+
+const CONFLICT_MARKER = /^(<{7}|>{7})( |$)/m;
+
+/** Which of `files` still hold merge conflict markers; an unreadable (deleted) file holds none. */
+export async function conflictMarkers(cwd: string, files: readonly string[]): Promise<string[]> {
+  const marked: string[] = [];
+  for (const file of files) {
+    const text = await readFile(join(cwd, file), "utf8").catch(() => "");
+    if (CONFLICT_MARKER.test(text)) {
+      marked.push(file);
+    }
+  }
+  return marked;
 }
 
 export type ChangesResult = (RunOk & { added: string; modified: string[]; deleted: string[]; patch: string }) | RunFailure;

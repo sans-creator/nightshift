@@ -72,6 +72,8 @@ interface ManagerCommands {
   run: string[];
   /** Checks that the lockfile satisfies package.json without changing it where the manager allows. */
   verify: string[];
+  /** Rewrites the lockfile from package.json, without installing where the manager allows. */
+  lockOnly: string[];
 }
 
 const COMMANDS: Record<PackageManager, ManagerCommands> = {
@@ -83,6 +85,7 @@ const COMMANDS: Record<PackageManager, ManagerCommands> = {
     remove: ["uninstall"],
     run: ["run"],
     verify: ["ci", "--dry-run", "--ignore-scripts"],
+    lockOnly: ["install", "--package-lock-only", "--ignore-scripts"],
   },
   pnpm: {
     outdated: ["outdated", "--format", "json"],
@@ -92,6 +95,7 @@ const COMMANDS: Record<PackageManager, ManagerCommands> = {
     remove: ["remove"],
     run: ["run"],
     verify: ["install", "--frozen-lockfile", "--lockfile-only", "--ignore-scripts"],
+    lockOnly: ["install", "--no-frozen-lockfile", "--lockfile-only", "--ignore-scripts"],
   },
   // Targets yarn classic (v1) output and flags.
   yarn: {
@@ -102,6 +106,8 @@ const COMMANDS: Record<PackageManager, ManagerCommands> = {
     remove: ["remove"],
     run: ["run"],
     verify: ["install", "--frozen-lockfile", "--ignore-scripts"],
+    // yarn classic has no lockfile-only mode: a plain install rewrites yarn.lock.
+    lockOnly: ["install", "--ignore-scripts"],
   },
 };
 
@@ -368,6 +374,11 @@ export async function uninstall(cwd: string, pkg: string, limits: Limits, manage
 /** Fails when package.json and the lockfile disagree (what CI's `npm ci` would reject). */
 export function verifyLockfile(cwd: string, limits: Limits, manager?: PackageManager): Promise<ManagedResult> {
   return runManaged(cwd, limits, (commands) => commands.verify, manager);
+}
+
+/** Re-resolves the lockfile from package.json (`npm install --package-lock-only` and the like). */
+export function updateLockfile(cwd: string, limits: Limits, manager?: PackageManager): Promise<ManagedResult> {
+  return runManaged(cwd, limits, (commands) => commands.lockOnly, manager);
 }
 
 export type PinnedResult = { ok: true; versions: Record<string, string> } | { ok: false; reason: "manifest-unreadable"; message: string };

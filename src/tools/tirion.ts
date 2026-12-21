@@ -146,6 +146,37 @@ export function buildJanitorFeedbackPrompt(lines: readonly string[]): string {
   ].join("\n");
 }
 
+export interface TrainPromptContext {
+  /** `#12 chore(deps): bump x` of the PR being added. */
+  pr: string;
+  /** The PRs already on the train, the same way. */
+  onTrain: readonly string[];
+  /** Files left with conflict markers; empty when the change applied. */
+  conflicts: readonly string[];
+  /** The failing check output; empty for a conflict. */
+  output: string;
+}
+
+/** Asks Tirion to make one more PR work on top of the merge train's PRs. */
+export function buildTrainPrompt(context: TrainPromptContext): string {
+  const problem =
+    context.conflicts.length > 0
+      ? [`Applying its changes left merge conflict markers in: ${context.conflicts.join(", ")}.`, "Resolve them so both sides' intent is kept."]
+      : ["With it added, the checks fail:", "```", truncateLog(context.output, DEFAULT_MAX_OUTPUT_CHARS), "```"];
+  return [
+    `This branch combines several dependency PRs (a merge train). It already holds: ${context.onTrain.join("; ") || "(none)"}.`,
+    `Adding ${context.pr} on top of them fails.`,
+    "",
+    ...problem,
+    "",
+    "Make the smallest source change that makes the combination work.",
+    "Do not modify, delete or skip tests; if a test is genuinely obsolete, stop and explain instead of changing it.",
+    "Do not suppress anything: no NOSONAR, no eslint-disable, no ignore comments.",
+    "Do not edit package.json or any lockfile, and do not upgrade, add or remove any dependency.",
+    "End with one paragraph saying what you changed and why.",
+  ].join("\n");
+}
+
 export interface SonarPromptContext {
   pkg: string;
   from: string;

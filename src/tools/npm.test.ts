@@ -15,6 +15,7 @@ import {
   addExactGroup,
   viewDeprecation,
   verifyLockfile,
+  updateLockfile,
 } from "./npm.js";
 
 vi.mock("./exec.js", () => ({ runCommand: vi.fn() }));
@@ -308,6 +309,18 @@ describe("verifyLockfile and a decided manager", () => {
     expect(run).toHaveBeenLastCalledWith("npm", ["install"], { cwd: "/r", ...limits });
     await addExact("/r", "a", "1.0.0", limits, "npm");
     expect(run).toHaveBeenLastCalledWith("npm", ["install", "--save-exact", "a@1.0.0"], { cwd: "/r", ...limits });
+  });
+});
+
+describe("updateLockfile", () => {
+  it("rewrites the lockfile without installing, in each manager's form", async () => {
+    run.mockResolvedValue(ok());
+    await updateLockfile("/r", limits, "npm");
+    expect(run).toHaveBeenLastCalledWith("npm", ["install", "--package-lock-only", "--ignore-scripts"], { cwd: "/r", ...limits });
+    await updateLockfile("/r", limits, "pnpm");
+    expect(run).toHaveBeenLastCalledWith("pnpm", ["install", "--no-frozen-lockfile", "--lockfile-only", "--ignore-scripts"], { cwd: "/r", ...limits });
+    await updateLockfile("/r", limits, "yarn");
+    expect(run).toHaveBeenLastCalledWith("yarn", ["install", "--ignore-scripts"], { cwd: "/r", ...limits });
   });
 });
 
