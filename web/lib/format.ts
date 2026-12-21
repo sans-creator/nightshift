@@ -45,8 +45,58 @@ export function headlineParts(summary: Summary): string[] {
   ];
 }
 
+/** "Merge 1 PR to land 31 upgrades: vulnerabilities 107 -> 23, critical 10 -> 0"; undefined unless a train PR was opened. */
+export function trainHeadline(summary: Summary): string | undefined {
+  const train = summary.train;
+  if (train?.prUrl === undefined || train.included.length === 0) return undefined;
+  const lead = `Merge 1 PR to land ${plural(train.included.length, "upgrade")}`;
+  const { auditBefore: before, auditAfter: after } = train;
+  if (before === undefined || after === undefined) return lead;
+  return `${lead}: vulnerabilities ${before.total} -> ${after.total}, critical ${before.critical} -> ${after.critical}`;
+}
+
+/** The night's headline; when a merge train PR exists, it leads. */
 export function heroSentence(summary: Summary): string {
-  return [`While you slept: ${formatDuration(summary.night.durationMs)}`, ...headlineParts(summary)].join(", ");
+  const night = [`While you slept: ${formatDuration(summary.night.durationMs)}`, ...headlineParts(summary)].join(", ");
+  const train = trainHeadline(summary);
+  return train === undefined ? night : `${train}. ${night}`;
+}
+
+type TrainPackage = NonNullable<Summary["train"]>["included"][number]["packages"][number];
+
+const packageList = (packages: readonly TrainPackage[]): string => packages.map((entry) => entry.pkg).join(", ") || "(no dependency change)";
+const versionList = (packages: readonly TrainPackage[]): string => packages.map((entry) => `${entry.from ?? "(new)"} → ${entry.to ?? "(removed)"}`).join(", ") || "-";
+
+export interface TrainView {
+  headline: string | undefined;
+  message: string | undefined;
+  prUrl: string | undefined;
+  running: boolean;
+  included: Array<{ number: number; url: string; packages: string; versions: string; security: string; byTirion: boolean; note: string | undefined }>;
+  excluded: Array<{ number: number; url: string; packages: string; reason: string }>;
+  /** Severity rows, before and after; empty when the audit never ran. */
+  audit: Array<{ severity: string; before: string; after: string }>;
+  diffs: DiffRow[];
+}
+
+const AUDIT_ROWS = ["critical", "high", "moderate", "low", "total"] as const;
+
+/** The Merge train section; undefined for nights (and older summaries) without a train. */
+export function trainView(summary: Summary): TrainView | undefined {
+  const train = summary.train;
+  if (train === undefined) return undefined;
+  const { auditBefore: before, auditAfter: after } = train;
+  const count = (value: number | undefined): string => (value === undefined ? "n/a" : String(value));
+  return {
+    headline: trainHeadline(summary),
+    message: train.message,
+    prUrl: train.prUrl,
+    running: train.status === "running",
+    included: train.included.map((row) => ({ number: row.number, url: row.url, packages: packageList(row.packages), versions: versionList(row.packages), security: row.severity ?? "-", byTirion: row.byTirion, note: row.note })),
+    excluded: train.excluded.map((row) => ({ number: row.number, url: row.url, packages: packageList(row.packages), reason: row.reason })),
+    audit: before === undefined && after === undefined ? [] : AUDIT_ROWS.map((severity) => ({ severity, before: count(before?.[severity]), after: count(after?.[severity]) })),
+    diffs: diffRows(train.diffs),
+  };
 }
 
 const STATUS_LABELS: Record<ItemView["status"], string> = {

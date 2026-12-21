@@ -3,14 +3,24 @@ import { conflictingPackages, installDetail } from "../tools/peer.js";
 import { failureLineOf } from "./summary.js";
 import type { FailedCheck } from "./verify.js";
 
-const ESLINT_ERROR = /^\s*(\d+:\d+)\s+error\s+(.+?)\s{2,}(\S+)\s*$/;
+const POSITION = /^\d+:\d+$/;
+
+/** ESLint's stylish line `  3:7  error  message  rule`, columns separated by two or more spaces. */
+function eslintError(line: string): string | undefined {
+  const columns = line.trim().split(/ {2,}/);
+  const [position = "", level, ...rest] = columns;
+  if (!POSITION.test(position) || level !== "error" || rest.length < 2) {
+    return undefined;
+  }
+  return `rule ${rest.at(-1) ?? ""} (${position} ${rest.slice(0, -1).join(" ")})`;
+}
 
 /** The first ESLint rule that failed, as `rule <id> (<line:col> <message>)`. */
 export function lintRule(output: string): string | undefined {
   for (const line of output.split("\n")) {
-    const match = ESLINT_ERROR.exec(line);
-    if (match !== null) {
-      return `rule ${match[3]} (${match[1]} ${match[2]})`;
+    const found = eslintError(line);
+    if (found !== undefined) {
+      return found;
     }
   }
   return undefined;

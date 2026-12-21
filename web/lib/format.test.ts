@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Summary } from "../../src/agents/summary.js";
 import {
   securityView, LANES, beforeAfterBars, beforeAfterHeadline, baselineRatings, clock, costLine, heroTiles, nightDate, ratingLetter, repoUrl, sections, sonarGlance, subtitle, waitingRows, diffRows, formatCost, formatDuration, formatMetric, groupByLane, heroSentence,
-  needsYouItems, reviewLine, janitorRows, nightBounds, positionPct, shortPr, sonarBadge, sortItems, statusLabel, type ItemView,
+  needsYouItems, reviewLine, janitorRows, nightBounds, positionPct, shortPr, sonarBadge, sortItems, statusLabel, trainHeadline, trainView, type ItemView,
 } from "./format.js";
 
 const item = (over: Partial<ItemView>): ItemView => ({ pkg: "a", from: "1", to: "2", bump: "patch", status: "pr_opened", needsYou: false, rolledBack: false, ...over });
@@ -35,6 +35,44 @@ describe("heroSentence with Sonar fixes", () => {
     expect(heroTiles(janitorNight).find((t) => t.label === "Sonar issues fixed")?.value).toBe("3");
     const both = { ...summary, janitor: fixed(1) } as Summary;
     expect(heroSentence(both)).toContain("3 PRs opened, 3 fixed by Tirion, 1 Sonar issue fixed by Tirion");
+  });
+});
+
+describe("merge train", () => {
+  const counts = (total: number, critical: number) => ({ critical, high: total - critical, moderate: 0, low: 0, total });
+  const row = (number: number) => ({ number, title: `t${number}`, url: `https://x/pull/${number}`, packages: [{ pkg: `p${number}`, from: "1.0.0", to: "2.0.0" }] });
+  const train: NonNullable<Summary["train"]> = {
+    status: "done",
+    prUrl: "https://x/pull/9",
+    message: "opened",
+    included: Array.from({ length: 31 }, (_, i) => ({ ...row(i + 10), byTirion: i === 0, ...(i === 0 ? { note: "Rounded." } : {}), ...(i === 1 ? { severity: "critical" as const } : {}) })),
+    excluded: [{ ...row(4), packages: [], reason: "tests fail: a › b" }],
+    auditBefore: counts(107, 10),
+    auditAfter: counts(23, 0),
+    diffs: [{ metric: "bugs", baseline: 0, candidate: 0, regressed: false }],
+  };
+  const withTrain = { ...summary, train } as Summary;
+
+  it("leads the headline with the train", () => {
+    expect(trainHeadline(withTrain)).toBe("Merge 1 PR to land 31 upgrades: vulnerabilities 107 -> 23, critical 10 -> 0");
+    expect(heroSentence(withTrain)).toBe("Merge 1 PR to land 31 upgrades: vulnerabilities 107 -> 23, critical 10 -> 0. While you slept: 33m, 14 packages checked, 3 PRs opened, 3 fixed by Tirion, 1 needs you");
+    const noAudit = { ...summary, train: { ...train, auditBefore: undefined, auditAfter: undefined } } as Summary;
+    expect(trainHeadline(noAudit)).toBe("Merge 1 PR to land 31 upgrades");
+    expect(trainHeadline({ ...summary, train: { ...train, prUrl: undefined } } as Summary)).toBeUndefined();
+  });
+
+  it("gives the section its tables, and nothing for nights without a train", () => {
+    const view = trainView(withTrain);
+    expect(view?.included[0]).toEqual({ number: 10, url: "https://x/pull/10", packages: "p10", versions: "1.0.0 → 2.0.0", security: "-", byTirion: true, note: "Rounded." });
+    expect(view?.included[1]?.security).toBe("critical");
+    expect(view?.excluded).toEqual([{ number: 4, url: "https://x/pull/4", packages: "(no dependency change)", reason: "tests fail: a › b" }]);
+    expect(view?.audit[0]).toEqual({ severity: "critical", before: "10", after: "0" });
+    expect(view?.diffs[0]).toMatchObject({ metric: "bugs", before: "0", after: "0" });
+    const running = trainView({ ...summary, train: { status: "running", included: [], excluded: [], auditBefore: counts(1, 0), diffs: [] } } as Summary);
+    expect(running).toMatchObject({ running: true, audit: expect.arrayContaining([{ severity: "total", before: "1", after: "n/a" }]) });
+    expect(trainView({ ...summary, train: { ...train, auditBefore: undefined, auditAfter: undefined } } as Summary)?.audit).toEqual([]);
+    expect(trainView(summary)).toBeUndefined();
+    expect(heroSentence(summary)).toBe("While you slept: 33m, 14 packages checked, 3 PRs opened, 3 fixed by Tirion, 1 needs you");
   });
 });
 

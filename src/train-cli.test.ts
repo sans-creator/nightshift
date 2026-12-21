@@ -1,10 +1,11 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CONFIG, failed, makeTools } from "./agents/test-support.js";
 import { readEvents } from "./state/events.js";
 import { saveState } from "./state/state.js";
+import { LOCK_FILE_NAME } from "./tools/lifecycle.js";
 import { run, trainContext } from "./train-cli.js";
 
 let dir = "";
@@ -35,6 +36,13 @@ describe("pnpm train", () => {
     expect(logs.at(-1)).toBe(`wrote ${join(dir, "summary.json")}`);
     const ctx = await trainContext(CONFIG, dir, now, makeTools());
     expect(ctx.runId).toBe("night-2026-12-18");
+  });
+
+  it("refuses to run beside a live night", async () => {
+    writeFileSync(join(dir, LOCK_FILE_NAME), JSON.stringify({ pid: process.ppid, children: [] }));
+    const logs: string[] = [];
+    expect(await run({ env: env(), dataDir: dir, now, tools: makeTools(), log: (line) => logs.push(line) })).toBe(1);
+    expect(logs).toEqual([`another nightshift run is active (pid ${process.ppid})`]);
   });
 
   it("reports a failure and exits 1", async () => {

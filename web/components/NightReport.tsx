@@ -6,10 +6,55 @@ import { ItemCard, PrLink } from "./ItemCard";
 import { Rich } from "./Rich";
 import { Timeline } from "./Timeline";
 import {
-  NIGHTSHIFT_REPO, baselineRatings, janitorRows, beforeAfterBars, beforeAfterHeadline, costLine, heroSentence, heroTiles, repoUrl, securityView, sections, subtitle,
+  NIGHTSHIFT_REPO, baselineRatings, janitorRows, beforeAfterBars, beforeAfterHeadline, costLine, heroSentence, heroTiles, repoUrl, securityView, sections, subtitle, trainView,
+  type TrainView,
 } from "../lib/format";
 import { cardText } from "../lib/text";
 
+
+function MergeTrain({ train }: { train: TrainView }) {
+  return (
+    <section aria-labelledby="train">
+      <h2 id="train">Merge train</h2>
+      <p>{train.headline ?? train.message ?? (train.running ? "The merge train is still running." : "")}</p>
+      {train.prUrl ? (
+        <p><PrLink url={train.prUrl} /> combines the {train.included.length} PRs below: merging it is equivalent to merging them. Night Shift merges nothing itself.</p>
+      ) : null}
+      {train.included.length > 0 ? (
+        <div className="scroll-x">
+          <table>
+            <thead><tr><th scope="col">PR</th><th scope="col">Package</th><th scope="col">Versions</th><th scope="col">Security</th></tr></thead>
+            <tbody>
+              {train.included.map((row) => (
+                <tr key={row.number}>
+                  <th scope="row"><PrLink url={row.url} /></th><td>{row.packages}</td><td>{row.versions}</td>
+                  <td>{row.security}{row.byTirion ? " · combined by Tirion" : ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      {train.included.filter((row) => row.note).map((row) => (
+        <details key={`note-${row.number}`}><summary>Tirion&apos;s note on #{row.number}</summary><Rich text={row.note ?? ""} /></details>
+      ))}
+      {train.excluded.length > 0 ? (
+        <>
+          <h3>Left out ({train.excluded.length})</h3>
+          <ul>
+            {train.excluded.map((row) => <li key={row.number}><PrLink url={row.url} /> {row.packages}: {row.reason}</li>)}
+          </ul>
+        </>
+      ) : null}
+      {train.audit.length > 0 ? (
+        <table>
+          <thead><tr><th scope="col">Severity</th><th scope="col">Base branch</th><th scope="col">With the train</th></tr></thead>
+          <tbody>{train.audit.map((row) => <tr key={row.severity}><th scope="row">{row.severity}</th><td>{row.before}</td><td>{row.after}</td></tr>)}</tbody>
+        </table>
+      ) : null}
+    </section>
+  );
+}
 
 export function NightReport({ summary, nights, home = false }: { summary: Summary; nights: readonly Night[]; home?: boolean }) {
   const { needs, opened, waiting, other } = sections(summary.items);
@@ -18,6 +63,7 @@ export function NightReport({ summary, nights, home = false }: { summary: Summar
   const target = repoUrl(summary.night.targetRepo);
   const ratings = baselineRatings(summary);
   const security = securityView(summary);
+  const train = trainView(summary);
   return (
     <main>
       <header className="masthead">
@@ -44,6 +90,7 @@ export function NightReport({ summary, nights, home = false }: { summary: Summar
         </ul>
         <p className="muted small">{costLine(summary)}</p>
       </section>
+      {train ? <MergeTrain train={train} /> : null}
       {security ? (
         <section aria-labelledby="security">
           <h2 id="security">Security</h2>

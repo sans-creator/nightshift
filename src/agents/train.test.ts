@@ -345,6 +345,140 @@ describe("merge train", () => {
   });
 });
 
+describe("merge train guards and failures", () => {
+  const excludedMessage = (): unknown => ofType("train_item_excluded")[0]?.["message"];
+  const tirionFixes = (repo: FakeRepo, inspect: { added?: string; modified?: string[]; patch?: string }) => {
+    h.tools.startFix.mockImplementation(async () => (repo.work.add("tirion-fix"), (repo.markers = []), tirionOk()));
+    h.tools.inspectChanges.mockResolvedValue({ ...ok, added: "+x", modified: ["src/orders.js"], deleted: [], patch: "fix", ...inspect });
+  };
+
+  it("excludes a PR whose dependencies do not install with the train's, naming the PR it conflicts with", async () => {
+    await harness();
+    const repo = fakeRepo(h);
+    h.tools.install.mockImplementation(async () =>
+      repo.work.has("a@2.0.0") ? { ...failed, stdout: "npm error code ERESOLVE\nnpm error While resolving: b@1.0.1\nnpm error   a@\"2.0.0\" from the root project" } : ok);
+    await runMergeTrain(h.ctx);
+    expect(excludedMessage()).toMatch(/^dependency conflict with #12: /);
+    expect(h.tools.startFix).not.toHaveBeenCalled();
+  });
+
+  it("excludes a PR whose changes do not apply at all, or whose versions cannot be written", async () => {
+    await harness();
+    fakeRepo(h, { patches: { "origin/nightshift/a-2.0.0": { patch: "patch-a", files: ["src/x.js"] } } });
+    h.tools.applyPatch.mockResolvedValue({ ...failed, stderr: "corrupt patch" });
+    const write = h.tools.applyDependencyChanges.getMockImplementation();
+    h.tools.applyDependencyChanges.mockImplementation(async (cwd, changes) => (changes[0]?.pkg === "b" ? { ok: false, message: "EACCES" } : (write?.(cwd, changes) ?? { ok: true })));
+    await runMergeTrain(h.ctx);
+    expect(ofType("train_item_excluded").map((event) => event["message"])).toEqual(["could not set its dependency versions: EACCES", "its changes do not apply: 3 tests failed\ncorrupt patch"]);
+  });
+
+  it("refuses a combination that changes another manager's lockfile, adds nothing, or leaves the lockfile out of sync", async () => {
+    await harness();
+    const repo = fakeRepo(h);
+    const real = h.tools.changedFiles.getMockImplementation();
+    h.tools.changedFiles.mockImplementation(async (...args) => {
+      const result = await real?.(...args);
+      return repo.work.has("c@1.1.0") && !repo.messages.some((m) => m.includes("#13")) ? { ...ok, files: ["yarn.lock"] } : (result ?? { ...ok, files: [] });
+    });
+    h.tools.verifyLockfile.mockImplementation(async () => (repo.work.has("a@2.0.0") ? { ...failed, stderr: "missing from lock" } : ok));
+    MANIFESTS["origin/nightshift/b-1.0.1"] = BASE;
+    await runMergeTrain(h.ctx);
+    MANIFESTS["origin/nightshift/b-1.0.1"] = { dependencies: { ...BASE.dependencies, b: "1.0.1" } };
+    expect(ofType("train_item_excluded").map((event) => event["message"])).toEqual([
+      "Lockfile integrity check failed: yarn.lock changed, but this repository's lockfile is package-lock.json",
+      "Lockfile integrity check failed: 3 tests failed\nmissing from lock",
+      // #12 now changes no dependency, so it sorts after the major and adds nothing.
+      "it adds nothing on top of the PRs already on the train",
+    ]);
+  });
+
+  it("lets Tirion resolve a conflict, and refuses a resolution that leaves markers", async () => {
+    await harness();
+    const repo = fakeRepo(h, { patches: { "origin/nightshift/a-2.0.0": { patch: "patch-a", files: ["src/x.js"] } }, conflicts: ["patch-a"] });
+    tirionFixes(repo, {});
+    await runMergeTrain(h.ctx);
+    expect(ofType("train_item_added").at(-1)).toMatchObject({ prNumber: 11, byTirion: true });
+    expect(h.tools.startFix.mock.calls[0]?.[0].prompt).toContain("conflict markers in: src/x.js");
+    await harness();
+    fakeRepo(h, { patches: { "origin/nightshift/a-2.0.0": { patch: "patch-a", files: ["src/x.js"] } }, conflicts: ["patch-a"] });
+    h.tools.inspectChanges.mockResolvedValue({ ...ok, added: "+x", modified: ["src/x.js"], deleted: [], patch: "fix" });
+    await runMergeTrain(h.ctx);
+    expect(excludedMessage()).toBe("conflict with main in src/x.js; Tirion's fix was refused: conflict markers remain in src/x.js");
+  });
+
+  it("refuses a Tirion fix that adds a suppression, touches dependencies, or still fails", async () => {
+    const cases: Array<[{ added?: string; modified?: string[] }, string | undefined, RegExp]> = [
+      [{ added: "+// eslint-disable-next-line" }, undefined, /it added "eslint-disable": a suppression is not a fix$/],
+      [{}, "package.json", /it changed package.json, package-lock.json; a combination fix must not touch dependencies$/],
+      [{}, "still", /tests fail: orders › totals add up \(still\)$/],
+    ];
+    for (const [inspect, extra, expected] of cases) {
+      await harness();
+      const repo = fakeRepo(h, { testsFail: extra === "still" ? (work) => (work.has("a@2.0.0") && work.has("b@1.0.1") ? "  ● orders › totals add up" : undefined) : BOTH_A_AND_B });
+      tirionFixes(repo, inspect);
+      if (extra === "package.json") h.tools.startFix.mockImplementation(async () => (repo.work.add("x@1"), tirionOk()));
+      await runMergeTrain(h.ctx);
+      expect(excludedMessage()).toMatch(expected);
+      h.cleanup();
+    }
+    await harness();
+  });
+
+  it("handles Tirion failing, rate limits, a session collision and an uninspectable change", async () => {
+    await harness();
+    fakeRepo(h, { testsFail: BOTH_A_AND_B });
+    h.tools.startFix.mockResolvedValue({ ...tirionOk(), ok: false, reason: "rate-limited", message: "slow down", rawText: "raw" });
+    await runMergeTrain(h.ctx);
+    expect(excludedMessage()).toBe("tests fail: orders › totals add up; Tirion could not fix it (rate-limited)");
+    expect(h.ctx.flags.tirionDisabled).toBe(true);
+    expect(ofType("tirion_unavailable")[0]).toMatchObject({ pkg: "merge-train" });
+    await harness();
+    fakeRepo(h, { testsFail: BOTH_A_AND_B });
+    h.tools.startFix.mockResolvedValue({ ...tirionOk(), ok: false, reason: "session-collision", message: "exists" });
+    h.tools.inspectChanges.mockResolvedValue(failed);
+    await runMergeTrain(h.ctx);
+    expect(h.tools.resumeFix).toHaveBeenCalledTimes(1);
+    expect(excludedMessage()).toMatch(/Tirion's fix was refused: could not inspect it: /);
+  });
+
+  it("says why when the PR cannot even be committed for Tirion, and throws when it cannot reset", async () => {
+    await harness();
+    const repo = fakeRepo(h, { testsFail: BOTH_A_AND_B });
+    const commit = h.tools.commitAll.getMockImplementation();
+    h.tools.commitAll.mockImplementation(async (...args) => (repo.work.has("a@2.0.0") ? failed : (commit?.(...args) ?? ok)));
+    await runMergeTrain(h.ctx);
+    expect(excludedMessage()).toBe("tests fail: orders › totals add up (could not commit it for Tirion: 3 tests failed)");
+    await harness();
+    const again = fakeRepo(h, { testsFail: BOTH_A_AND_B });
+    h.tools.resetHard.mockImplementation(async (_cwd, ref) => (ref === again.head || ref === "HEAD" || ref === "main" ? ok : failed));
+    h.tools.inspectChanges.mockResolvedValue({ ...ok, added: "", modified: [], deleted: [], patch: "" });
+    await expect(runMergeTrain(h.ctx)).rejects.toThrow(/could not reset to c2/);
+  });
+
+  it("stops on an unreadable manifest, a missing test script, a branch it cannot create, a final lockfile failure and a gh failure", async () => {
+    await harness();
+    fakeRepo(h);
+    h.tools.readScripts.mockResolvedValue({ ok: false, reason: "manifest-unreadable", message: "ENOENT" });
+    expect((await runMergeTrain(h.ctx)).message).toBe("could not read the target's package.json: ENOENT");
+    await harness();
+    fakeRepo(h);
+    h.tools.readScripts.mockResolvedValue({ ok: true, scripts: ["lint"] });
+    expect((await runMergeTrain(h.ctx)).message).toMatch(/no test script/);
+    await harness();
+    fakeRepo(h);
+    h.tools.createBranch.mockResolvedValue(failed);
+    await expect(runMergeTrain(h.ctx)).rejects.toThrow(/could not create nightshift\/merge-train-2026-12-17/);
+    await harness();
+    const repo = fakeRepo(h);
+    h.tools.verifyLockfile.mockImplementation(async () => (repo.messages.length === 3 ? failed : ok));
+    expect((await runMergeTrain(h.ctx)).message).toMatch(/^Lockfile integrity check failed for the train: /);
+    await harness();
+    fakeRepo(h);
+    h.tools.findOpenPullRequest.mockResolvedValue(failed);
+    expect((await runMergeTrain(h.ctx)).message).toBe("gh could not open or update the train PR (nonzero-exit)");
+  });
+});
+
 async function makeHarnessTools(): Promise<Pick<Harness, "tools">> {
   const other = await makeHarness([]);
   other.cleanup();
