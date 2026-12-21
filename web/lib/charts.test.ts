@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ItemView, Summary, TimelineEvent } from "./format.js";
 import {
-  activityBuckets, activityLevel, activitySummary, bentoTiles, chartLane, donutSegments, evidenceUrl, featureKeys, heatmapColumns, maxGapMs, navSections, nightCard, outcomeCounts, pullsUrl,
-  severityBars, sparklinePoints, statusPill, timelineChart,
+  activityBuckets, activityLevel, activitySummary, bentoTiles, chartLane, donutSegments, evidenceUrl, featureKeys, hasPulls, hasSecurity, hasSonar, hasTrain, heatmapColumns, isQuiet,
+  labelStride, maxGapMs, navSections, nightCard, outcomeCounts, pullsCount, pullsUrl, severityBars, sparklinePoints, statusPill, timelineChart,
 } from "./charts.js";
 
 const item = (over: Partial<ItemView>): ItemView => ({ pkg: "a", from: "1", to: "2", bump: "patch", status: "pr_opened", needsYou: false, fixedByTirion: false, rolledBack: false, ...over });
@@ -66,6 +66,8 @@ describe("activity", () => {
     expect(buckets.at(-1)).toMatchObject({ label: "18:10–18:20", count: 1, col: 1, row: 1 });
     expect(buckets).toHaveLength(8);
     expect(heatmapColumns(buckets)).toEqual([{ col: 0, label: "17:00" }, { col: 1, label: "18:00" }]);
+    expect(heatmapColumns(buckets, 2)).toEqual([{ col: 0, label: "17:00" }]);
+    expect(heatmapColumns(buckets, 0)).toHaveLength(2);
     expect(activitySummary(buckets)).toBe("5 events across 8 ten-minute windows; busiest 17:10–17:20 UTC with 3 events.");
   });
 
@@ -119,6 +121,26 @@ describe("featureKeys", () => {
     expect([...featureKeys(tiles.slice(0, 4))]).toEqual([]);
     expect([...featureKeys([...tiles, { key: "x", label: "", value: "", context: "" }])]).toEqual(["prs"]);
   });
+
+  it("never widens a zero tile, falling back to the next tile with a number", () => {
+    const tiles = bentoTiles({ ...base, hero: { ...base.hero, prsOpened: 0, fixedByTirion: 0 } });
+    expect([...featureKeys(tiles)]).toEqual(["checked", "duration"]);
+  });
+
+  it("treats zero values as quiet", () => {
+    const tile = (value: string) => ({ key: "k", label: "", value, context: "" });
+    expect(["0", "$0.00", "$0"].map((value) => isQuiet(tile(value)))).toEqual([true, true, true]);
+    expect(["10", "$0.47", "1h 8m", "0m"].map((value) => isQuiet(tile(value)))).toEqual([false, false, false, false]);
+  });
+});
+
+describe("labelStride", () => {
+  it("skips columns until a label fits", () => {
+    expect(labelStride(16, 30)).toBe(2);
+    expect(labelStride(40, 30)).toBe(1);
+    expect(labelStride(8, 30)).toBe(4);
+    expect(labelStride(0, 30)).toBe(1);
+  });
 });
 
 describe("outcomes", () => {
@@ -165,9 +187,22 @@ describe("links and nav", () => {
     expect(evidenceUrl(undefined)).toBe("https://github.com/sans-creator/nightshift/tree/main/evidence");
   });
 
-  it("lists only the sections the night has", () => {
-    expect(navSections(base).map((entry) => entry.id)).toEqual(["tonight", "needs", "prs", "timeline", "nights"]);
+  it("lists exactly the sections the page renders", () => {
+    expect(navSections(base).map((entry) => entry.id)).toEqual(["tonight", "train", "security", "needs", "prs", "timeline", "nights"]);
+    expect(navSections(base, { overview: true, sonarElsewhere: true }).map((entry) => entry.id)).toEqual(["all", "tonight", "train", "security", "needs", "sonar", "prs", "timeline", "nights"]);
     const full = navSections({ ...base, items: [], security: { resolved: 1, mayResolve: 0, waiting: [] }, janitor: [{ rule: "r", file: "f", status: "fixed", issues: [] }], train: { status: "done", included: [], excluded: [], diffs: [] } });
     expect(full.map((entry) => entry.id)).toEqual(["tonight", "train", "security", "needs", "sonar", "timeline", "nights"]);
+  });
+
+  it("knows which data sections a night has", () => {
+    expect([hasTrain(base), hasSecurity(base), hasSonar(base), hasPulls(base)]).toEqual([false, false, false, true]);
+    const full = { ...base, items: [], security: { resolved: 1, mayResolve: 0, waiting: [] }, janitor: [{ rule: "r", file: "f", status: "fixed" as const, issues: [] }], train: { status: "done" as const, included: [], excluded: [], diffs: [] } };
+    expect([hasTrain(full), hasSecurity(full), hasSonar(full), hasPulls(full)]).toEqual([true, true, true, false]);
+  });
+
+  it("counts the PRs the table lists, new and already open", () => {
+    expect(pullsCount(base)).toBe("2 new · 1 open");
+    expect(pullsCount({ ...base, items: [item({ pkg: "x" })] })).toBe("1");
+    expect(pullsCount({ ...base, items: [item({ pkg: "d", status: "skipped", reason: "PR already open: https://github.com/o/r/pull/7" })] })).toBe("0 new · 1 open");
   });
 });

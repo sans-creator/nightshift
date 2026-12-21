@@ -1,5 +1,5 @@
 import type { ItemView, Marker, Summary, TimelineEvent } from "./format";
-import { NIGHTSHIFT_REPO, clock, formatCost, formatDuration, headlineParts, nightBounds, nightDate, sections, sonarFixed } from "./format";
+import { NIGHTSHIFT_REPO, clock, formatCost, formatDuration, headlineParts, janitorRows, nightBounds, nightDate, sections, securityView, sonarFixed, trainView } from "./format";
 import { eventKind, layoutTimeline, markerLabel, type Band, type Kind } from "./timeline";
 
 const MINUTE = 60_000;
@@ -109,13 +109,19 @@ export function activityBuckets(summary: Summary): Bucket[] {
   return buckets;
 }
 
-/** One label per hour column ("17:00"). */
-export function heatmapColumns(buckets: readonly Bucket[]): Array<{ col: number; label: string }> {
+/** One label per hour column ("17:00"), or per `every` columns when labels would not fit. */
+export function heatmapColumns(buckets: readonly Bucket[], every = 1): Array<{ col: number; label: string }> {
   const columns = new Map<number, string>();
   for (const bucket of buckets) {
     if (!columns.has(bucket.col)) columns.set(bucket.col, `${hhmm(bucket.start).slice(0, 2)}:00`);
   }
-  return [...columns].map(([col, label]) => ({ col, label }));
+  const step = Math.max(1, Math.floor(every));
+  return [...columns].filter(([col]) => col % step === 0).map(([col, label]) => ({ col, label }));
+}
+
+/** How many columns one axis label needs, so labels `labelWidth` wide never overlap at `pitch` per column. */
+export function labelStride(pitch: number, labelWidth: number): number {
+  return pitch <= 0 ? 1 : Math.max(1, Math.ceil(labelWidth / pitch));
 }
 
 /** The heatmap's text alternative. */
@@ -174,12 +180,17 @@ export function bentoTiles(summary: Summary): Tile[] {
   ];
 }
 
-const FEATURE_ORDER = ["prs", "tirion", "checked"];
+/** A tile whose number is zero ("0", "$0.00"): shown muted and small, never as a hero number. */
+export function isQuiet(tile: Tile): boolean {
+  return /^\$?0(\.0+)?$/.test(tile.value);
+}
 
-/** Tiles shown double-width, so a four-column bento grid has no holes (cells = tiles + features, a multiple of 4). */
+const FEATURE_ORDER = ["prs", "tirion", "checked", "sonar", "advisories", "duration", "cost"];
+
+/** Tiles shown double-width, so a four-column bento grid has no holes (cells = tiles + features, a multiple of 4); never a quiet tile. */
 export function featureKeys(tiles: readonly Tile[]): Set<string> {
   const wanted = (4 - (tiles.length % 4)) % 4;
-  return new Set(FEATURE_ORDER.filter((key) => tiles.some((tile) => tile.key === key)).slice(0, wanted));
+  return new Set(FEATURE_ORDER.filter((key) => tiles.some((tile) => tile.key === key && !isQuiet(tile))).slice(0, wanted));
 }
 
 export type OutcomeKey = "opened" | "fixed" | "needs" | "waiting" | "skipped";
@@ -280,16 +291,38 @@ export function evidenceUrl(slug: string | undefined): string {
   return `${NIGHTSHIFT_REPO}/tree/main/evidence${slug === undefined ? "" : `/${slug}`}`;
 }
 
-/** Section anchors for the sticky nav, only for sections the night has. */
-export function navSections(summary: Summary): Array<{ id: string; label: string }> {
+export const hasTrain = (summary: Summary): boolean => trainView(summary) !== undefined;
+export const hasSecurity = (summary: Summary): boolean => securityView(summary) !== undefined || severityBars(summary).length > 0;
+export const hasSonar = (summary: Summary): boolean => janitorRows(summary).length > 0;
+
+export function hasPulls(summary: Summary): boolean {
   const { opened, waiting, other } = sections(summary.items);
+  return opened.length + waiting.length + other.length > 0;
+}
+
+/** The pull requests heading count: PRs listed, split into new and already open when both kinds exist ("0 new · 35 open"). */
+export function pullsCount(summary: Summary): string {
+  const { opened, waiting } = sections(summary.items);
+  return waiting.length === 0 ? String(opened.length) : `${opened.length} new · ${waiting.length} open`;
+}
+
+export interface NavOptions {
+  /** The page starts with the all-nights band. */
+  overview?: boolean;
+  /** Another night has Sonar fixes, so this night shows an empty state that links there. */
+  sonarElsewhere?: boolean;
+}
+
+/** Section anchors for the sticky nav, exactly the sections the page renders (merge train and security always render, empty or not). */
+export function navSections(summary: Summary, options: NavOptions = {}): Array<{ id: string; label: string }> {
   return [
+    ...(options.overview === true ? [{ id: "all", label: "all nights" }] : []),
     { id: "tonight", label: "tonight" },
-    ...(summary.train === undefined ? [] : [{ id: "train", label: "merge train" }]),
-    ...(summary.security === undefined && severityBars(summary).length === 0 ? [] : [{ id: "security", label: "security" }]),
+    { id: "train", label: "merge train" },
+    { id: "security", label: "security" },
     { id: "needs", label: "needs you" },
-    ...((summary.janitor ?? []).length === 0 ? [] : [{ id: "sonar", label: "sonar fixes" }]),
-    ...(opened.length + waiting.length + other.length === 0 ? [] : [{ id: "prs", label: "pull requests" }]),
+    ...(hasSonar(summary) || options.sonarElsewhere === true ? [{ id: "sonar", label: "sonar fixes" }] : []),
+    ...(hasPulls(summary) ? [{ id: "prs", label: "pull requests" }] : []),
     { id: "timeline", label: "timeline" },
     { id: "nights", label: "nights" },
   ];
