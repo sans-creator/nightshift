@@ -166,6 +166,11 @@ Night Shift leaves one PR per package, and every one changes the lockfile, so pl
 conflict. The merge train (`src/agents/train.ts`) combines them into one PR. It runs once at the end of the
 night, just before `job_finished` (unless `MERGE_TRAIN=off`), and `pnpm train` runs it on its own.
 
+**Merge train result (21 Dec, 22:25 to 22:57 UTC, on the fork):** train PR
+[#50](https://github.com/sans-creator/node-express-boilerplate/pull/50) combines 10 PRs (5 left out for conflicts,
+2 superseded, 28 held back by the Sonar bisection). npm audit went from 174 to 122 (critical 9 -> 6, high 74 -> 50),
+and the SonarCloud check on the PR passed. Raw data: [evidence/2026-12-21-merge-train](evidence/2026-12-21-merge-train/).
+
 - Takes the open `nightshift/*` PRs on the base branch whose checks are green. The train's own PR is never
   included. When two of them bump the same package, the one with the higher target version stays and the
   other is marked `superseded by #N` before anything is merged (equal targets: the PR that changes more
