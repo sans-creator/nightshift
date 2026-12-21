@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { countAudit, newTrain, resumable, withEntry, withTirionCall, type TrainEntry } from "../state/train.js";
 import { CONFIG, makeHarness, type Harness } from "./test-support.js";
 import { trainBody, trainTitle, versionText } from "./train-body.js";
-import { bumpOf, eligiblePrs, orderCandidates, severityFor } from "./train-candidates.js";
+import { bumpOf, eligiblePrs, isTestTooling, orderCandidates, severityFor } from "./train-candidates.js";
 import { checkReason, conflictReason, failingTest, installReason, lintRule, versionClash } from "./train-reasons.js";
 import { trainDeadline, trainTirionBlocked, type TrainRun } from "./train-run.js";
 
@@ -99,6 +99,22 @@ describe("train candidates", () => {
       { number: 8, bump: "major" as const, severity: "critical" as const },
     ];
     expect(orderCandidates(list).map((c) => c.number)).toEqual([8, 5, 4, 9, 2, 7]);
+  });
+
+  it("puts test tooling (jest, jest-*, test config files) before everything else", () => {
+    const dep = (pkg: string) => [{ section: "devDependencies" as const, pkg, from: "1.0.0", to: "2.0.0" }];
+    const list = [
+      { number: 1, severity: "critical" as const, changes: dep("express") },
+      { number: 2, bump: "major" as const, changes: dep("jest-environment-node") },
+      { number: 3, bump: "patch" as const, changes: dep("cors"), files: ["jest.setup.js"] },
+      { number: 4, bump: "patch" as const, changes: dep("cors-x"), files: ["src/app.js"] },
+      { number: 5, bump: "major" as const, changes: dep("@jest/globals") },
+    ];
+    expect(orderCandidates(list).map((c) => c.number)).toEqual([3, 2, 5, 1, 4]);
+    expect(isTestTooling({ changes: dep("jest") })).toBe(true);
+    expect(isTestTooling({ files: ["config/jest.config.js", "src/x.js"] })).toBe(true);
+    expect(isTestTooling({ changes: dep("jestful"), files: ["src/jest.js"] })).toBe(false);
+    expect(isTestTooling({})).toBe(false);
   });
 
   it("takes the largest bump and the recorded severity", async () => {

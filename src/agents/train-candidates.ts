@@ -33,11 +33,25 @@ export function eligiblePrs(prs: readonly OpenPullRequest[]): OpenPullRequest[] 
 const BUMP_RANK: Readonly<Record<Bump, number>> = { patch: 0, minor: 1, major: 2 };
 const LAST = 9;
 
-/** Security first (most severe first), then patch, minor, major, then PR number. */
-export function orderCandidates<T extends Pick<Candidate, "number" | "severity" | "bump">>(list: readonly T[]): T[] {
+const TEST_PACKAGE = /^(jest|jest-.+|@jest\/.+|babel-jest|ts-jest|@types\/jest|vitest|@vitest\/.+|mocha|@types\/mocha|chai|sinon|nyc|c8|supertest|ava|jasmine)$/;
+const TEST_CONFIG = /(^|\/)(jest|vitest|karma|ava)\.(config|setup)[^/]*$|(^|\/)\.(mocharc|nycrc|c8rc)[^/]*$|(^|\/)setupTests\.[^/]+$/;
+
+/** A PR that upgrades a test runner or its plugins, or changes test configuration. */
+export function isTestTooling(candidate: Partial<Pick<Candidate, "changes" | "files">>): boolean {
+  return (candidate.changes ?? []).some((change) => TEST_PACKAGE.test(change.pkg)) || (candidate.files ?? []).some((file) => TEST_CONFIG.test(file));
+}
+
+type Orderable = Pick<Candidate, "number" | "severity" | "bump"> & Partial<Pick<Candidate, "changes" | "files">>;
+
+/**
+ * Test tooling first (later PRs then build on the new test config and conflict less), then security
+ * (most severe first), then patch, minor, major, then PR number.
+ */
+export function orderCandidates<T extends Orderable>(list: readonly T[]): T[] {
+  const tooling = (entry: T): number => (isTestTooling(entry) ? 0 : 1);
   const severity = (entry: T): number => (entry.severity === undefined ? LAST : SEVERITY_RANK[entry.severity]);
   const bump = (entry: T): number => (entry.bump === undefined ? LAST : BUMP_RANK[entry.bump]);
-  return [...list].sort((a, b) => severity(a) - severity(b) || bump(a) - bump(b) || a.number - b.number);
+  return [...list].sort((a, b) => tooling(a) - tooling(b) || severity(a) - severity(b) || bump(a) - bump(b) || a.number - b.number);
 }
 
 /** The largest bump among the changed dependencies; undefined when none is a plain upgrade. */
