@@ -160,6 +160,29 @@ A patrol job that fixes real Sonar issues on the fork's base branch, each fix pr
   cycles found nothing new to do, and all 39 packages were left alone: 35 already had an open PR, 3 hit
   peer-dependency conflicts and 1 was a deprecated release.
 
+### Merge train
+
+Night Shift leaves one PR per package, and every one changes the lockfile, so plain git merges always
+conflict. The merge train (`src/agents/train.ts`) combines them into one PR. It runs once at the end of the
+night, just before `job_finished` (unless `MERGE_TRAIN=off`), and `pnpm train` runs it on its own.
+
+- Takes the open `nightshift/*` PRs on the base branch whose checks are green, security first, then
+  patch, minor and major, then by PR number. The train's own PR is never included.
+- The base branch must pass lint and tests first, and its audit is recorded.
+- Adds the PRs one at a time on `nightshift/merge-train-<date>`. For each PR, its non-lockfile changes are
+  applied with `git apply --3way`, its dependency specs are set in `package.json`, and the lockfile is
+  regenerated (lockfile-only install, then a clean install). Lint and tests must pass. If they do not,
+  Tirion gets one try (at most `MERGE_TRAIN_MAX_TIRION`, default 3, per train) under the usual guard rails:
+  no test edits, no suppressions, no dependency edits, lockfile integrity. If Tirion cannot fix it, the PR
+  is left out and the train resets to its previous commit. The exact reason is recorded: `conflict with
+  #12 in src/x.js`, `tests fail: orders › totals`, or `lint fails: rule no-unused-vars`.
+- At the end: a lockfile integrity check, a staging Sonar scan against the baseline (no metric may get
+  worse), and the audit again. Then one PR is opened, or updated:
+  `merge train: N PRs, vulnerabilities B -> A (critical b -> a)`. Night Shift never merges or closes a PR
+  and never pushes the base branch.
+- `data/train.json` is saved after each PR, so a kill -9 resumes without redoing a PR. The train stops
+  adding PRs `MERGE_TRAIN_MAX_MINUTES` (default 120) after the later of the window's end and its own start.
+
 ## Earlier runs on the fixture target
 
 Target: [sans-creator/orders-api](https://github.com/sans-creator/orders-api). Event logs are archived
@@ -200,6 +223,7 @@ SONAR_PROJECT_KEY  TARGET_SONAR_PROJECT_KEY  STAGING_SONAR_PROJECT_KEY
 TIRION_TIMEOUT_SEC  MAX_TIRION_CALLS_PER_RUN  MAX_TIRION_ATTEMPTS_PER_PKG
 RUN_BUDGET_USD  HEARTBEAT_INTERVAL_SEC  OMEGA_STORE_KEY  WORKER_IDLE_TIMEOUT_SEC
 optional: COVERAGE_TOLERANCE_PCT  MAX_ITEMS_PER_RUN  OMEGA_HOME  TARGET_BASE_BRANCH
+          MERGE_TRAIN  MERGE_TRAIN_MAX_TIRION  MERGE_TRAIN_MAX_MINUTES
 ```
 
 `TARGET_BASE_BRANCH` defaults to the remote default branch (`git symbolic-ref refs/remotes/origin/HEAD`).
@@ -212,6 +236,7 @@ pnpm install
 pnpm build
 pnpm night                          # runs the night
 pnpm report -- --data data          # rebuild data/summary.json from an events/state dir
+pnpm train                          # build (or resume) the merge train now, then refresh summary.json
 pnpm build:web                      # static Morning Report into web/out
 ```
 

@@ -52,7 +52,11 @@ nightshift/
    3. **Gatekeeper**: run Sonar analysis on the branch; check quality gate + no new vulnerabilities/hotspots.
    4. Pass -> push + `gh pr create` with summary. Fail -> reset branch, mark `skipped` with reason.
    5. **Reporter**: append event(s).
-3. After queue: Reporter writes `data/summary.json` (morning report data).
+3. After the queue and the patrol window: the **merge train** (unless `MERGE_TRAIN=off`; also `pnpm train`)
+   combines the open green `nightshift/*` PRs, one at a time, into `nightshift/merge-train-<date>`, keeps
+   each only when lint and tests pass (one guarded Tirion fix per combination), and opens or updates ONE PR.
+   It never merges, closes or pushes to the base branch; `data/train.json` makes it resumable.
+4. Reporter writes `data/summary.json` (morning report data).
 
 ## Pull-the-plug requirement
 - Every step boundary is checkpointed by Omega's durable store.
@@ -67,7 +71,8 @@ nightshift/
  "message":"3 tests failed in src/api/client.test.ts","durationMs":41200,"costUsd":0.012}
 ```
 Types: `job_started, queue_built, item_started, installed, tests_passed, tests_failed, tirion_fix_started,
-tirion_fix_done, sonar_passed, sonar_failed, pr_opened, item_skipped, item_failed, resumed, job_finished, heartbeat`.
+tirion_fix_done, sonar_passed, sonar_failed, pr_opened, item_skipped, item_failed, resumed, job_finished, heartbeat`,
+and for the merge train `train_started, train_item_added, train_item_excluded, train_done` (summary: optional `train` block).
 Heartbeat every 5 min (proves 6h unattended run in the log).
 
 ## Morning Report (UI focus)
