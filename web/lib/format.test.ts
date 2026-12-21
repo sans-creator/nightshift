@@ -27,6 +27,17 @@ describe("formatDuration / formatCost", () => {
   });
 });
 
+describe("heroSentence with Sonar fixes", () => {
+  const fixed = (n: number) => Array.from({ length: n }, () => ({ status: "fixed" }));
+  it("counts janitor fixes in headline and tile", () => {
+    const janitorNight = { ...summary, hero: { ...summary.hero, packagesChecked: 39, prsOpened: 0, fixedByTirion: 0, needsYou: 4 }, night: { ...summary.night, durationMs: 22_500_000 }, janitor: [...fixed(3), { status: "failed" }] } as Summary;
+    expect(heroSentence(janitorNight)).toBe("While you slept: 6h 15m, 39 packages checked, 3 Sonar issues fixed by Tirion, 4 need you");
+    expect(heroTiles(janitorNight).find((t) => t.label === "Sonar issues fixed")?.value).toBe("3");
+    const both = { ...summary, janitor: fixed(1) } as Summary;
+    expect(heroSentence(both)).toContain("3 PRs opened, 3 fixed by Tirion, 1 Sonar issue fixed by Tirion");
+  });
+});
+
 describe("heroSentence", () => {
   it("matches the spec sentence, pluralising", () => {
     expect(heroSentence(summary)).toBe("While you slept: 33m, 14 packages checked, 3 PRs opened, 3 fixed by Tirion, 1 needs you");
@@ -111,7 +122,7 @@ describe("report header, tiles and sections", () => {
     expect(repoUrl(undefined)).toBeUndefined();
     expect(nightDate("2026-01-05T00:00:00Z")).toBe("5 Jan 2026");
     expect(nightDate("2026-13-05")).toBe("5 ? 2026");
-    expect(heroTiles(summary).map((t) => t.value)).toEqual(["14", "3", "3", "1", "33m"]);
+    expect(heroTiles(summary).map((t) => t.value)).toEqual(["14", "3", "3", "0", "1", "33m"]);
     expect(costLine(summary)).toBe("est. model cost $0.47 · 3 Tirion calls");
     expect(costLine({ ...summary, hero: { ...summary.hero, tirionCalls: 1 } } as Summary)).toContain("1 Tirion call");
   });

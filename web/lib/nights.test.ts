@@ -59,11 +59,14 @@ describe("loadNights", () => {
 });
 
 describe("nightBlurb", () => {
-  const base = { night: { startedAt: "2026-12-19T10:00:00Z" }, hero: { prsOpened: 1, needsYou: 1 } } as Summary;
-  it("pluralises and mentions Sonar fixes only when there are some", () => {
-    expect(nightBlurb(base)).toBe("19 Dec 2026: 1 PR opened, 1 needs you");
-    const many = { ...base, hero: { prsOpened: 29, needsYou: 8 }, janitor: [{ status: "fixed" }, { status: "fixed" }, { status: "failed" }] } as Summary;
-    expect(nightBlurb(many)).toBe("19 Dec 2026: 29 PRs opened, 2 Sonar issues fixed, 8 need you");
-    expect(nightBlurb({ ...many, janitor: [{ status: "fixed" }] } as Summary)).toContain("1 Sonar issue fixed");
+  const base = { night: { startedAt: "2026-12-19T10:00:00Z", durationMs: 33 * 60_000 }, hero: { packagesChecked: 1, prsOpened: 1, fixedByTirion: 1, needsYou: 1 } } as Summary;
+  it("gives date, duration and the night's own headline", () => {
+    expect(nightBlurb(base)).toBe("19 Dec 2026 · 33m: 1 package checked, 1 PR opened, 1 fixed by Tirion, 1 needs you");
+    const many = { ...base, hero: { ...base.hero, prsOpened: 29, needsYou: 8 } } as Summary;
+    expect(nightBlurb(many)).toContain("29 PRs opened");
+  });
+  it("leads with Sonar fixes on a janitor-only night", () => {
+    const janitor = { ...base, hero: { packagesChecked: 39, prsOpened: 0, fixedByTirion: 0, needsYou: 4 }, night: { ...base.night, durationMs: 22_500_000 }, janitor: [{ status: "fixed" }, { status: "fixed" }, { status: "fixed" }, { status: "failed" }] } as Summary;
+    expect(nightBlurb(janitor)).toBe("19 Dec 2026 · 6h 15m: 39 packages checked, 3 Sonar issues fixed by Tirion, 4 need you");
   });
 });

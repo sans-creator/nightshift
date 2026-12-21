@@ -11,7 +11,7 @@ import {
 import { cardText } from "../lib/text";
 
 
-export function NightReport({ summary, nights }: { summary: Summary; nights: readonly Night[] }) {
+export function NightReport({ summary, nights, home = false }: { summary: Summary; nights: readonly Night[]; home?: boolean }) {
   const { needs, opened, waiting, other } = sections(summary.items);
   const blockers = summary.blockers ?? [];
   const janitor = janitorRows(summary);
@@ -28,6 +28,14 @@ export function NightReport({ summary, nights }: { summary: Summary; nights: rea
           <a href={NIGHTSHIFT_REPO} target="_blank" rel="noopener noreferrer">Nightshift repo</a>
         </nav>
       </header>
+      {home && nights.length > 0 ? (
+        <section aria-labelledby="nights">
+          <h2 id="nights">Nights</h2>
+          <ul>
+            {nights.map((night) => <li key={night.slug}><Link href={`/nights/${night.slug}/`}>{nightBlurb(night.summary)}</Link></li>)}
+          </ul>
+        </section>
+      ) : null}
       <section className="hero" aria-label="Summary">
         <h1>{heroSentence(summary)}</h1>
         <ul className="tiles">
@@ -114,14 +122,6 @@ export function NightReport({ summary, nights }: { summary: Summary; nights: rea
         </ul>
         {ratings.length > 0 ? <p className="muted">Sonar baseline on main: {ratings.map((r) => `${r.label} ${r.letter}`).join(" · ")}</p> : null}
       </section>
-      {nights.length > 1 ? (
-        <section aria-labelledby="nights">
-          <h2 id="nights">All nights</h2>
-          <ul>
-            {nights.map((night) => <li key={night.slug}><Link href={`/nights/${night.slug}/`}>{nightBlurb(night.summary)}</Link></li>)}
-          </ul>
-        </section>
-      ) : null}
     </main>
   );
 }

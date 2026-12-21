@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Summary } from "../../src/agents/summary.js";
-import { nightDate } from "./format";
+import { formatDuration, headlineParts, nightDate } from "./format";
 
 export interface Night {
   /** Folder name under evidence/, used as the page path (/nights/<slug>/). */
@@ -39,12 +39,7 @@ export function findNight(nights: readonly Night[], slug: string): Night | undef
   return nights.find((night) => night.slug === slug);
 }
 
-/** One line for the night list: date, what happened. */
+/** One line for the night list: date, duration, and that night's own headline. */
 export function nightBlurb(summary: Summary): string {
-  const { hero } = summary;
-  const parts = [`${hero.prsOpened} PR${hero.prsOpened === 1 ? "" : "s"} opened`];
-  const fixed = (summary.janitor ?? []).filter((row) => row.status === "fixed").length;
-  if (fixed > 0) parts.push(`${fixed} Sonar issue${fixed === 1 ? "" : "s"} fixed`);
-  parts.push(`${hero.needsYou} need${hero.needsYou === 1 ? "s" : ""} you`);
-  return `${nightDate(summary.night.startedAt)}: ${parts.join(", ")}`;
+  return `${nightDate(summary.night.startedAt)} · ${formatDuration(summary.night.durationMs)}: ${headlineParts(summary).join(", ")}`;
 }

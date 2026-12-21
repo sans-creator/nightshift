@@ -27,15 +27,26 @@ function plural(count: number, one: string, many: string = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-export function heroSentence(summary: Summary): string {
-  const { hero, night } = summary;
+/** Sonar issues the janitor fixed tonight (derived from summary.janitor; the contract is unchanged). */
+export function sonarFixed(summary: Summary): number {
+  return (summary.janitor ?? []).filter((row) => row.status === "fixed").length;
+}
+
+/** The headline without the duration: what was checked, opened, fixed and what needs you. */
+export function headlineParts(summary: Summary): string[] {
+  const { hero } = summary;
+  const sonar = sonarFixed(summary);
+  const quiet = sonar > 0 && hero.prsOpened === 0 && hero.fixedByTirion === 0;
   return [
-    `While you slept: ${formatDuration(night.durationMs)}`,
     `${plural(hero.packagesChecked, "package")} checked`,
-    `${plural(hero.prsOpened, "PR")} opened`,
-    `${hero.fixedByTirion} fixed by Tirion`,
+    ...(quiet ? [] : [`${plural(hero.prsOpened, "PR")} opened`, `${hero.fixedByTirion} fixed by Tirion`]),
+    ...(sonar > 0 ? [`${plural(sonar, "Sonar issue")} fixed by Tirion`] : []),
     `${hero.needsYou} ${hero.needsYou === 1 ? "needs" : "need"} you`,
-  ].join(", ");
+  ];
+}
+
+export function heroSentence(summary: Summary): string {
+  return [`While you slept: ${formatDuration(summary.night.durationMs)}`, ...headlineParts(summary)].join(", ");
 }
 
 const STATUS_LABELS: Record<ItemView["status"], string> = {
@@ -143,6 +154,7 @@ export function heroTiles(summary: Summary): Array<{ label: string; value: strin
     { label: "checked", value: String(hero.packagesChecked) },
     { label: "PRs opened", value: String(hero.prsOpened) },
     { label: "fixed by Tirion", value: String(hero.fixedByTirion) },
+    { label: "Sonar issues fixed", value: String(sonarFixed(summary)) },
     { label: "needs you", value: String(hero.needsYou) },
     { label: "duration", value: formatDuration(night.durationMs) },
   ];
