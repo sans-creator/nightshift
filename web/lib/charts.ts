@@ -1,6 +1,6 @@
-import type { ItemView, Marker, Summary, TimelineEvent } from "./format.js";
-import { NIGHTSHIFT_REPO, clock, formatCost, formatDuration, headlineParts, nightBounds, nightDate, sections, sonarFixed } from "./format.js";
-import { eventKind, layoutTimeline, markerLabel, type Band, type Kind } from "./timeline.js";
+import type { ItemView, Marker, Summary, TimelineEvent } from "./format";
+import { NIGHTSHIFT_REPO, clock, formatCost, formatDuration, headlineParts, nightBounds, nightDate, sections, sonarFixed } from "./format";
+import { eventKind, layoutTimeline, markerLabel, type Band, type Kind } from "./timeline";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -172,6 +172,14 @@ export function bentoTiles(summary: Summary): Tile[] {
     { key: "duration", label: "duration", value: formatDuration(night.durationMs), context: `${clock(start)}–${clock(end)} UTC` },
     { key: "cost", label: "Tirion cost", value: formatCost(hero.costUsd), context: `est. model cost · ${plural(hero.tirionCalls, "call")}` },
   ];
+}
+
+const FEATURE_ORDER = ["prs", "tirion", "checked"];
+
+/** Tiles shown double-width, so a four-column bento grid has no holes (cells = tiles + features, a multiple of 4). */
+export function featureKeys(tiles: readonly Tile[]): Set<string> {
+  const wanted = (4 - (tiles.length % 4)) % 4;
+  return new Set(FEATURE_ORDER.filter((key) => tiles.some((tile) => tile.key === key)).slice(0, wanted));
 }
 
 export type OutcomeKey = "opened" | "fixed" | "needs" | "waiting" | "skipped";

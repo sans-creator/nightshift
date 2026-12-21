@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ItemView, Summary, TimelineEvent } from "./format.js";
 import {
-  activityBuckets, activityLevel, activitySummary, bentoTiles, chartLane, donutSegments, evidenceUrl, heatmapColumns, maxGapMs, navSections, nightCard, outcomeCounts, pullsUrl,
+  activityBuckets, activityLevel, activitySummary, bentoTiles, chartLane, donutSegments, evidenceUrl, featureKeys, heatmapColumns, maxGapMs, navSections, nightCard, outcomeCounts, pullsUrl,
   severityBars, sparklinePoints, statusPill, timelineChart,
 } from "./charts.js";
 
@@ -109,6 +109,15 @@ describe("bentoTiles", () => {
     expect(tiles[1]?.context).toContain("2 need you");
     const plain = bentoTiles({ ...base, security: { resolved: 1, mayResolve: 0, waiting: [] } });
     expect(plain.find((tile) => tile.key === "advisories")?.context).toBe("by the PRs opened tonight");
+  });
+});
+
+describe("featureKeys", () => {
+  it("widens just enough tiles to fill rows of four", () => {
+    const tiles = bentoTiles(base);
+    expect([...featureKeys(tiles)]).toEqual(["prs", "tirion"]);
+    expect([...featureKeys(tiles.slice(0, 4))]).toEqual([]);
+    expect([...featureKeys([...tiles, { key: "x", label: "", value: "", context: "" }])]).toEqual(["prs"]);
   });
 });
 
