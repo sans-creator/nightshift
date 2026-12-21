@@ -57,15 +57,19 @@ writes `data/summary.json`, which the static site in [`web/`](web) renders.
 
 ### Omega (Future AGI)
 
-- Orchestration: a four-task crew (scout, upgrader, gatekeeper, reporter) built with `createOmega`
-  and `defineCrew` in [`src/agents/crew.ts`](src/agents/crew.ts).
-- Durability: `DurableRunController`, `DurableRunWorker` and a `FileDurableRunStore` in
-  [`src/index.ts`](src/index.ts), plus a file-backed Omega journal under `data/`.
-  The run id is deterministic per date, and the kickoff `executionId` is the run id.
-- Crash-resume: completed steps replay from the journal, in-doubt steps are released and re-run, and
-  every step is written to be idempotent. A test kills the app mid-upgrader and checks that a fresh
-  app skips the scout and re-runs the upgrader
-  ([`crew.journal.test.ts`](src/agents/crew.journal.test.ts)).
+The `@future-agi/omega-core` APIs this repo uses, and what each does here:
+
+| API | What it does here |
+| --- | --- |
+| `createOmega` | Builds the Omega app (runtime, orchestrator agent, journal) in [`src/agents/crew.ts`](src/agents/crew.ts). |
+| `defineCrew` | Defines the four-task crew: scout, upgrader, gatekeeper, reporter ([`crew.ts`](src/agents/crew.ts)). Each task runs one idempotent step. |
+| `FileOmegaDurableTaskJournalStore` (the journal) | File-backed journal under `data/` that records each completed crew step, so a resumed kickoff replays it instead of re-running it. After a crash, `releaseInDoubtSteps` ([`crew.ts`](src/agents/crew.ts)) clears steps journaled as started or failed so they run again. Test: [`crew.journal.test.ts`](src/agents/crew.journal.test.ts). |
+| `FileDurableRunStore` | Run store on `data/runs.jsonl` ([`src/index.ts`](src/index.ts)), so a run survives a restart. |
+| `DurableRunController` | Submits and tracks the kickoff, with a heartbeat ([`src/index.ts`](src/index.ts)). The run id is deterministic per date and is the kickoff `executionId`. |
+| `DurableRunWorker` | Executes queued runs and recovers stale ones; its idle timeout is at least the night window ([`src/index.ts`](src/index.ts)). |
+
+Beyond Omega, in this repo's own code:
+
 - The Tirion session id is persisted before the call
   ([`upgrader.ts`](src/agents/upgrader.ts)), so after a `kill -9` the same session is resumed.
 - A Tirion child survives its parent (it has its own process group). Its pid and `/proc` start time
@@ -210,6 +214,20 @@ pnpm night                          # runs the night
 pnpm report -- --data data          # rebuild data/summary.json from an events/state dir
 pnpm build:web                      # static Morning Report into web/out
 ```
+
+## Trust model
+
+Guards that exist in the code today, and where:
+
+- **Staging Sonar scan before any PR.** The gatekeeper scans the candidate into a staging project and compares it with main; only an accepted candidate is pushed and gets a PR, otherwise it is rolled back ([`gatekeeper.ts`](src/agents/gatekeeper.ts), [`scanner.ts`](src/tools/scanner.ts)).
+- **Test-weakening guard.** A Tirion change that touches test files is rejected, in upgrades ([`upgrader.ts`](src/agents/upgrader.ts), [`test-guard.ts`](src/agents/test-guard.ts)) and in the Sonar janitor ([`janitor.ts`](src/agents/janitor.ts)).
+- **No NOSONAR / eslint-disable.** Tirion's prompt forbids them ([`tirion.ts`](src/tools/tirion.ts)). The janitor also rejects any fix that adds either marker ([`janitor.ts`](src/agents/janitor.ts)). In the upgrade path there is no marker check in code; the staging Sonar scan is what catches regressions.
+- **Lockfile integrity.** Before a commit, only the run's lockfile may change, the upgrade must still be what the lockfile resolves, and the lockfile must satisfy `package.json` ([`integrity.ts`](src/agents/integrity.ts), [`lockfile.ts`](src/tools/lockfile.ts)).
+- **Deprecated-release skip.** A deprecated target version, or a package known to be replaced, is never attempted and becomes a needs-you item ([`deprecation.ts`](src/agents/deprecation.ts)).
+- **Secrets stay out of child processes, prompts and events.** `SONAR_TOKEN` and `OMEGA_STORE_KEY` are removed from every child's environment ([`exec.ts`](src/tools/exec.ts)); prompts and PR text are redacted ([`context.ts`](src/agents/context.ts)); every event string is scrubbed before it is written ([`reporter.ts`](src/agents/reporter.ts), [`util.ts`](src/tools/util.ts)).
+- **`data/` is 0700, its files 0600.** ([`private.ts`](src/state/private.ts))
+- **Nothing merges itself.** The code only pushes `nightshift/*` branches (with `--force-with-lease`) and opens or looks up PRs ([`git.ts`](src/tools/git.ts), [`gh.ts`](src/tools/gh.ts)); it has no merge call.
+- **Fork ruleset `master-quality-gate`** (GitHub setting, not code in this repo): the fork only accepts merges through a PR with the `sonar` check passing. See the [rules page](https://github.com/sans-creator/node-express-boilerplate/rules).
 
 ## Honest limits
 
