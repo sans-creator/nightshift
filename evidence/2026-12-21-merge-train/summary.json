@@ -1,0 +1,1135 @@
+{
+  "night": {
+    "runId": "night-2026-12-21",
+    "startedAt": "2026-12-21T22:25:24.409Z",
+    "durationMs": 1940670,
+    "status": "finished"
+  },
+  "hero": {
+    "packagesChecked": 0,
+    "prsOpened": 0,
+    "fixedByTirion": 0,
+    "rolledBack": 0,
+    "skipped": 0,
+    "needsYou": 0,
+    "tirionCalls": 0,
+    "costUsd": 0.56056
+  },
+  "items": [],
+  "train": {
+    "status": "done",
+    "branch": "nightshift/merge-train-2026-12-21",
+    "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/50",
+    "message": "merge train: 10 PRs, vulnerabilities 174 -> 122 (critical 9 -> 6): https://github.com/sans-creator/node-express-boilerplate/pull/50; vulnerabilities before -> after: npm audit 174 -> 122 (critical 9 -> 6, high 74 -> 50, moderate 73 -> 56, low 18 -> 10); Sonar 6 -> 6",
+    "included": [
+      {
+        "number": 48,
+        "title": "security: chore(deps): bump nodemailer from 6.6.2 to 10.6.9",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/48",
+        "packages": [
+          {
+            "pkg": "nodemailer",
+            "from": "^6.3.1",
+            "to": "10.6.9"
+          }
+        ],
+        "severity": "high",
+        "bump": "major",
+        "byTirion": false
+      },
+      {
+        "number": 18,
+        "title": "chore(deps): bump express from 4.17.1 to 5.3.0",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/18",
+        "packages": [
+          {
+            "pkg": "express",
+            "from": "^4.17.1",
+            "to": "5.3.0"
+          }
+        ],
+        "bump": "major",
+        "byTirion": true,
+        "note": "I resolved the conflict in `jest.config.js` by keeping `resolver: '<rootDir>/jest.resolver.js'` and dropping the `moduleNameMapper` side. Both sides existed so that Jest 26 can load `node:`-prefixed core modules, which nodemailer and the Express 5 dependencies use. The mapper only has shims for 10 …"
+      },
+      {
+        "number": 19,
+        "title": "chore(deps): bump express-rate-limit from 5.0.0 to 8.7.6",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/19",
+        "packages": [
+          {
+            "pkg": "express-rate-limit",
+            "from": "^5.0.0",
+            "to": "8.7.6"
+          }
+        ],
+        "bump": "major",
+        "byTirion": true,
+        "note": "I resolved the conflict in `jest.config.js` by keeping both sides. The `resolver: '<rootDir>/jest.resolver.js'` line stays, and so does the `moduleNameMapper` block for `node:(util|net|buffer|crypto)`. The two settings don't overlap. The mapper covers those four core modules, and the resolver shims…"
+      },
+      {
+        "number": 20,
+        "title": "chore(deps): bump helmet from 4.1.0 to 9.0.0",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/20",
+        "packages": [
+          {
+            "pkg": "helmet",
+            "from": "^4.1.0",
+            "to": "9.0.0"
+          }
+        ],
+        "bump": "major",
+        "byTirion": true,
+        "note": "I resolved the conflict in `jest.config.js` by keeping both sides. The config keeps `resolver: '<rootDir>/jest.resolver.js'` and the `^node:(util|net|buffer|crypto)$` mapping to `jest-node-core/$1.js`. It also adds helmet's `^node:util/types$` mapping to `jest.util-types.js`, placed first so the br…"
+      },
+      {
+        "number": 27,
+        "title": "chore(deps): bump nodemon from 2.0.0 to 3.1.14",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/27",
+        "packages": [
+          {
+            "pkg": "nodemon",
+            "from": "^2.0.0",
+            "to": "3.1.14"
+          }
+        ],
+        "bump": "major",
+        "byTirion": false
+      },
+      {
+        "number": 33,
+        "title": "chore(deps): bump jest from 26.6.3 to 30.5.2",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/33",
+        "packages": [
+          {
+            "pkg": "jest",
+            "from": "^26.0.1",
+            "to": "30.5.2"
+          }
+        ],
+        "bump": "major",
+        "byTirion": false
+      },
+      {
+        "number": 47,
+        "title": "security: chore(deps): bump compression from 1.7.4 to 1.8.2",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/47",
+        "packages": [
+          {
+            "pkg": "compression",
+            "from": "^1.7.4",
+            "to": "1.8.2"
+          }
+        ],
+        "severity": "high",
+        "bump": "minor",
+        "byTirion": false
+      },
+      {
+        "number": 1,
+        "title": "chore(deps): bump cors from 2.8.5 to 2.8.6",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/1",
+        "packages": [
+          {
+            "pkg": "cors",
+            "from": "^2.8.5",
+            "to": "2.8.6"
+          }
+        ],
+        "bump": "patch",
+        "byTirion": false
+      },
+      {
+        "number": 2,
+        "title": "chore(deps): bump passport-jwt from 4.0.0 to 4.0.1",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/2",
+        "packages": [
+          {
+            "pkg": "passport-jwt",
+            "from": "^4.0.0",
+            "to": "4.0.1"
+          }
+        ],
+        "bump": "patch",
+        "byTirion": false
+      },
+      {
+        "number": 5,
+        "title": "chore(deps): bump eslint-plugin-import from 2.18.2 to 2.32.0",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/5",
+        "packages": [
+          {
+            "pkg": "eslint-plugin-import",
+            "from": "^2.18.2",
+            "to": "2.32.0"
+          }
+        ],
+        "bump": "minor",
+        "byTirion": false
+      }
+    ],
+    "excluded": [
+      {
+        "number": 26,
+        "title": "chore(deps): bump lint-staged from 11.0.0 to 17.7.0",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/26",
+        "packages": [
+          {
+            "pkg": "lint-staged",
+            "from": "^11.0.0",
+            "to": "17.7.0"
+          }
+        ],
+        "bump": "major",
+        "reason": "superseded by #49: it moves lint-staged to 17.7.1 (this PR: 17.7.0)"
+      },
+      {
+        "number": 35,
+        "title": "chore(deps): bump nodemailer from 6.6.2 to 10.6.8",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/35",
+        "packages": [
+          {
+            "pkg": "nodemailer",
+            "from": "^6.3.1",
+            "to": "10.6.8"
+          }
+        ],
+        "bump": "major",
+        "reason": "superseded by #48: it moves nodemailer to 10.6.9 (this PR: 10.6.8)"
+      },
+      {
+        "number": 21,
+        "title": "chore(deps): bump http-status from 1.4.0 to 2.1.0",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/21",
+        "packages": [
+          {
+            "pkg": "http-status",
+            "from": "^1.4.0",
+            "to": "2.1.0"
+          }
+        ],
+        "bump": "major",
+        "reason": "conflict with #48, #18, #19, #20 in jest.config.js (Tirion not asked: the train's 3 Tirion call(s) are spent)"
+      },
+      {
+        "number": 30,
+        "title": "chore(deps): bump supertest from 6.0.1 to 7.3.2",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/30",
+        "packages": [
+          {
+            "pkg": "supertest",
+            "from": "^6.0.1",
+            "to": "7.3.2"
+          }
+        ],
+        "bump": "major",
+        "reason": "conflict with #48, #18, #19, #20 in jest.config.js (Tirion not asked: the train's 3 Tirion call(s) are spent)"
+      },
+      {
+        "number": 34,
+        "title": "chore(deps): bump mongoose from 5.13.20 to 9.13.6",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/34",
+        "packages": [
+          {
+            "pkg": "mongoose",
+            "from": "^5.7.7",
+            "to": "9.13.6"
+          }
+        ],
+        "bump": "major",
+        "reason": "conflict with #27 in jest.setup.js (Tirion not asked: the train's 3 Tirion call(s) are spent)"
+      },
+      {
+        "number": 6,
+        "title": "chore(deps): bump express-mongo-sanitize from 2.0.0 to 2.2.0",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/6",
+        "packages": [
+          {
+            "pkg": "express-mongo-sanitize",
+            "from": "^2.0.0",
+            "to": "2.2.0"
+          }
+        ],
+        "bump": "minor",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 7,
+        "title": "chore(deps): bump moment from 2.24.0 to 2.31.0",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/7",
+        "packages": [
+          {
+            "pkg": "moment",
+            "from": "^2.24.0",
+            "to": "2.31.0"
+          }
+        ],
+        "bump": "minor",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 8,
+        "title": "chore(deps): bump morgan from 1.9.1 to 1.12.1",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/8",
+        "packages": [
+          {
+            "pkg": "morgan",
+            "from": "^1.9.1",
+            "to": "1.12.1"
+          }
+        ],
+        "bump": "minor",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 9,
+        "title": "chore(deps): bump node-mocks-http from 1.8.0 to 1.18.1",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/9",
+        "packages": [
+          {
+            "pkg": "node-mocks-http",
+            "from": "^1.8.0",
+            "to": "1.18.1"
+          }
+        ],
+        "bump": "minor",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 10,
+        "title": "chore(deps): bump passport from 0.4.0 to 0.7.0",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/10",
+        "packages": [
+          {
+            "pkg": "passport",
+            "from": "^0.4.0",
+            "to": "0.7.0"
+          }
+        ],
+        "bump": "minor",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 11,
+        "title": "chore(deps): bump swagger-jsdoc from 6.0.8 to 6.3.0",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/11",
+        "packages": [
+          {
+            "pkg": "swagger-jsdoc",
+            "from": "^6.0.8",
+            "to": "6.3.0"
+          }
+        ],
+        "bump": "minor",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 12,
+        "title": "chore(deps): bump winston from 3.2.1 to 3.19.0",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/12",
+        "packages": [
+          {
+            "pkg": "winston",
+            "from": "^3.2.1",
+            "to": "3.19.0"
+          }
+        ],
+        "bump": "minor",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 32,
+        "title": "chore(deps): bump validator from 13.6.0 to 13.15.35",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/32",
+        "packages": [
+          {
+            "pkg": "validator",
+            "from": "^13.0.0",
+            "to": "13.15.35"
+          }
+        ],
+        "bump": "minor",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 13,
+        "title": "chore(deps): bump bcryptjs from 2.4.3 to 3.0.3",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/13",
+        "packages": [
+          {
+            "pkg": "bcryptjs",
+            "from": "^2.4.3",
+            "to": "3.0.3"
+          }
+        ],
+        "bump": "major",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 14,
+        "title": "chore(deps): bump cross-env from 7.0.0 to 10.1.0",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/14",
+        "packages": [
+          {
+            "pkg": "cross-env",
+            "from": "^7.0.0",
+            "to": "10.1.0"
+          }
+        ],
+        "bump": "major",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 15,
+        "title": "chore(deps): bump dotenv from 10.0.0 to 18.0.10",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/15",
+        "packages": [
+          {
+            "pkg": "dotenv",
+            "from": "^10.0.0",
+            "to": "18.0.10"
+          }
+        ],
+        "bump": "major",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 16,
+        "title": "chore(deps): bump eslint-config-airbnb-base from 14.0.0 to 15.0.0",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/16",
+        "packages": [
+          {
+            "pkg": "eslint-config-airbnb-base",
+            "from": "^14.0.0",
+            "to": "15.0.0"
+          }
+        ],
+        "bump": "major",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 17,
+        "title": "chore(deps): bump eslint-config-prettier from 8.1.0 to 10.2.0",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/17",
+        "packages": [
+          {
+            "pkg": "eslint-config-prettier",
+            "from": "^8.1.0",
+            "to": "10.2.0"
+          }
+        ],
+        "bump": "major",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 22,
+        "title": "chore(deps): bump husky from 7.0.4 to 9.1.7",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/22",
+        "packages": [
+          {
+            "pkg": "husky",
+            "from": "7.0.4",
+            "to": "9.1.7"
+          }
+        ],
+        "bump": "major",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 24,
+        "title": "chore(deps): bump joi from 17.3.0 to 18.3.2",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/24",
+        "packages": [
+          {
+            "pkg": "joi",
+            "from": "^17.3.0",
+            "to": "18.3.2"
+          }
+        ],
+        "bump": "major",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 25,
+        "title": "chore(deps): bump jsonwebtoken from 8.5.1 to 9.0.3",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/25",
+        "packages": [
+          {
+            "pkg": "jsonwebtoken",
+            "from": "^8.5.1",
+            "to": "9.0.3"
+          }
+        ],
+        "bump": "major",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 28,
+        "title": "chore(deps): bump pm2 from 5.1.0 to 7.1.4",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/28",
+        "packages": [
+          {
+            "pkg": "pm2",
+            "from": "^5.1.0",
+            "to": "7.1.4"
+          }
+        ],
+        "bump": "major",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 29,
+        "title": "chore(deps): bump prettier from 2.0.5 to 3.10.3",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/29",
+        "packages": [
+          {
+            "pkg": "prettier",
+            "from": "^2.0.5",
+            "to": "3.10.3"
+          }
+        ],
+        "bump": "major",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 31,
+        "title": "chore(deps): bump swagger-ui-express from 4.1.6 to 5.0.1",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/31",
+        "packages": [
+          {
+            "pkg": "swagger-ui-express",
+            "from": "^4.1.6",
+            "to": "5.0.1"
+          }
+        ],
+        "bump": "major",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 36,
+        "title": "chore(deps): bump eslint-plugin-security from 1.4.0 to 4.2.1",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/36",
+        "packages": [
+          {
+            "pkg": "eslint-plugin-security",
+            "from": "^1.4.0",
+            "to": "4.2.1"
+          }
+        ],
+        "bump": "major",
+        "reason": "conflict with #29 in .eslintrc.json (Tirion not asked: the train's 3 Tirion call(s) are spent)"
+      },
+      {
+        "number": 49,
+        "title": "chore(deps): bump lint-staged from 11.0.0 to 17.7.1",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/49",
+        "packages": [
+          {
+            "pkg": "lint-staged",
+            "from": "^11.0.0",
+            "to": "17.7.1"
+          }
+        ],
+        "bump": "major",
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 37,
+        "title": "fix(sonar): jssecurity:S4684 in src/services/user.service.js",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/37",
+        "packages": [],
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 38,
+        "title": "fix(sonar): javascript:S5122 in src/app.js",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/38",
+        "packages": [],
+        "reason": "conflict with #18 in src/app.js (Tirion not asked: the train's 3 Tirion call(s) are spent)"
+      },
+      {
+        "number": 39,
+        "title": "fix(sonar): jssecurity:S5147 in src/services/auth.service.js",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/39",
+        "packages": [],
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 40,
+        "title": "fix(sonar): jssecurity:S5147 in src/services/token.service.js",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/40",
+        "packages": [],
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 41,
+        "title": "fix(sonar): jssecurity:S5147 in src/services/user.service.js",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/41",
+        "packages": [],
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 42,
+        "title": "fix(sonar): javascript:S5332 in src/services/email.service.js",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/42",
+        "packages": [],
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 43,
+        "title": "fix(sonar): javascript:S9383 in src/index.js",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/43",
+        "packages": [],
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 44,
+        "title": "fix(sonar): javascript:S6959 in src/models/plugins/paginate.plugin.js",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/44",
+        "packages": [],
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      },
+      {
+        "number": 45,
+        "title": "fix(sonar): javascript:S7773 in src/models/plugins/paginate.plugin.js",
+        "url": "https://github.com/sans-creator/node-express-boilerplate/pull/45",
+        "packages": [],
+        "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)"
+      }
+    ],
+    "auditBefore": {
+      "critical": 9,
+      "high": 74,
+      "moderate": 73,
+      "low": 18,
+      "total": 174
+    },
+    "auditAfter": {
+      "critical": 6,
+      "high": 50,
+      "moderate": 56,
+      "low": 10,
+      "total": 122
+    },
+    "diffs": [
+      {
+        "metric": "bugs",
+        "baseline": 2,
+        "candidate": 2,
+        "regressed": false
+      },
+      {
+        "metric": "vulnerabilities",
+        "baseline": 6,
+        "candidate": 6,
+        "regressed": false
+      },
+      {
+        "metric": "security_hotspots",
+        "baseline": 0,
+        "candidate": 0,
+        "regressed": false
+      },
+      {
+        "metric": "code_smells",
+        "baseline": 4,
+        "candidate": 4,
+        "regressed": false
+      },
+      {
+        "metric": "reliability_rating",
+        "baseline": 3,
+        "candidate": 3,
+        "regressed": false
+      },
+      {
+        "metric": "security_rating",
+        "baseline": 5,
+        "candidate": 5,
+        "regressed": false
+      },
+      {
+        "metric": "sqale_rating",
+        "baseline": 1,
+        "candidate": 1,
+        "regressed": false
+      },
+      {
+        "metric": "coverage",
+        "baseline": 82.7,
+        "candidate": 81.9,
+        "regressed": false
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "ts": "2026-12-21T22:25:24.409Z",
+      "lane": "system",
+      "type": "train_started",
+      "label": "Merge train started on nightshift/merge-train-2026-12-21: 45 eligible PR(s)"
+    },
+    {
+      "ts": "2026-12-21T22:26:45.183Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #26: superseded by #49: it moves lint-staged to 17.7.1 (this PR: 17.7.0)"
+    },
+    {
+      "ts": "2026-12-21T22:26:45.196Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #35: superseded by #48: it moves nodemailer to 10.6.9 (this PR: 10.6.8)"
+    },
+    {
+      "ts": "2026-12-21T22:27:21.102Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #48"
+    },
+    {
+      "ts": "2026-12-21T22:28:22.977Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #18 (fixed by Tirion)"
+    },
+    {
+      "ts": "2026-12-21T22:29:25.297Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #19 (fixed by Tirion)"
+    },
+    {
+      "ts": "2026-12-21T22:30:23.871Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #20 (fixed by Tirion)"
+    },
+    {
+      "ts": "2026-12-21T22:30:44.915Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #21: conflict with #48, #18, #19, #20 in jest.config.js (Tirion not asked: the train's 3 Tirion call(s) are spent)"
+    },
+    {
+      "ts": "2026-12-21T22:31:30.936Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #27"
+    },
+    {
+      "ts": "2026-12-21T22:31:53.310Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #30: conflict with #48, #18, #19, #20 in jest.config.js (Tirion not asked: the train's 3 Tirion call(s) are spent)"
+    },
+    {
+      "ts": "2026-12-21T22:32:52.043Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #33"
+    },
+    {
+      "ts": "2026-12-21T22:33:13.851Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #34: conflict with #27 in jest.setup.js (Tirion not asked: the train's 3 Tirion call(s) are spent)"
+    },
+    {
+      "ts": "2026-12-21T22:33:48.754Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #47"
+    },
+    {
+      "ts": "2026-12-21T22:34:22.989Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #1"
+    },
+    {
+      "ts": "2026-12-21T22:34:57.859Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #2"
+    },
+    {
+      "ts": "2026-12-21T22:35:36.623Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #5"
+    },
+    {
+      "ts": "2026-12-21T22:36:17.412Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #6"
+    },
+    {
+      "ts": "2026-12-21T22:36:53.964Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #7"
+    },
+    {
+      "ts": "2026-12-21T22:37:29.608Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #8"
+    },
+    {
+      "ts": "2026-12-21T22:38:07.356Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #9"
+    },
+    {
+      "ts": "2026-12-21T22:38:43.640Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #10"
+    },
+    {
+      "ts": "2026-12-21T22:39:22.803Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #11"
+    },
+    {
+      "ts": "2026-12-21T22:40:00.728Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #12"
+    },
+    {
+      "ts": "2026-12-21T22:40:37.541Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #32"
+    },
+    {
+      "ts": "2026-12-21T22:41:14.294Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #13"
+    },
+    {
+      "ts": "2026-12-21T22:41:54.906Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #14"
+    },
+    {
+      "ts": "2026-12-21T22:42:30.136Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #15"
+    },
+    {
+      "ts": "2026-12-21T22:43:08.605Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #16"
+    },
+    {
+      "ts": "2026-12-21T22:43:45.169Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #17"
+    },
+    {
+      "ts": "2026-12-21T22:44:20.809Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #22"
+    },
+    {
+      "ts": "2026-12-21T22:44:57.330Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #24"
+    },
+    {
+      "ts": "2026-12-21T22:45:33.435Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #25"
+    },
+    {
+      "ts": "2026-12-21T22:46:09.607Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #28"
+    },
+    {
+      "ts": "2026-12-21T22:46:42.595Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #29"
+    },
+    {
+      "ts": "2026-12-21T22:47:19.723Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #31"
+    },
+    {
+      "ts": "2026-12-21T22:47:41.301Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #36: conflict with #29 in .eslintrc.json (Tirion not asked: the train's 3 Tirion call(s) are spent)"
+    },
+    {
+      "ts": "2026-12-21T22:48:15.818Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #49"
+    },
+    {
+      "ts": "2026-12-21T22:48:49.991Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #37"
+    },
+    {
+      "ts": "2026-12-21T22:49:09.828Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #38: conflict with #18 in src/app.js (Tirion not asked: the train's 3 Tirion call(s) are spent)"
+    },
+    {
+      "ts": "2026-12-21T22:49:44.052Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #39"
+    },
+    {
+      "ts": "2026-12-21T22:50:18.884Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #40"
+    },
+    {
+      "ts": "2026-12-21T22:50:52.130Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #41"
+    },
+    {
+      "ts": "2026-12-21T22:51:27.493Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #42"
+    },
+    {
+      "ts": "2026-12-21T22:52:05.971Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #43"
+    },
+    {
+      "ts": "2026-12-21T22:52:40.183Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #44"
+    },
+    {
+      "ts": "2026-12-21T22:53:13.544Z",
+      "lane": "system",
+      "type": "train_item_added",
+      "label": "Merge train: added #45"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.165Z",
+      "lane": "system",
+      "type": "warning",
+      "label": "Warning: merge train: Tirion was not asked for coverage tests: the train's 3 Tirion call(s) are spent"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.187Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #14: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.189Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #15: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.190Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #16: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.191Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #17: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.192Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #22: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.193Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #24: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.195Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #25: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.196Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #28: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.197Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #29: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.197Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #31: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.199Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #49: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.200Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #37: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.201Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #39: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.202Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #40: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.203Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #41: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.204Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #42: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.205Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #43: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.206Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #44: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:54:37.207Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #45: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:56:04.897Z",
+      "lane": "system",
+      "type": "warning",
+      "label": "Warning: merge train: Tirion was not asked for coverage tests: the train's 3 Tirion call(s) are spent"
+    },
+    {
+      "ts": "2026-12-21T22:56:04.909Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #6: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:56:04.911Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #7: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:56:04.912Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #8: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:56:04.913Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #9: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:56:04.917Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #10: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:56:04.919Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #11: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:56:04.920Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #12: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:56:04.920Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #32: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:56:04.921Z",
+      "lane": "system",
+      "type": "train_item_excluded",
+      "label": "Merge train: left out #13: held back: Sonar (sonar: coverage 82.7 -> 81)"
+    },
+    {
+      "ts": "2026-12-21T22:57:45.079Z",
+      "lane": "system",
+      "type": "train_done",
+      "label": "Merge train done: 10 in, 5 out, https://github.com/sans-creator/node-express-boilerplate/pull/50"
+    }
+  ],
+  "markers": [],
+  "beforeAfter": {
+    "outdatedBefore": 0,
+    "outdatedIfMerged": 0,
+    "sonarBaseline": {}
+  }
+}

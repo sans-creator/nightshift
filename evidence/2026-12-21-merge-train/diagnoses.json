@@ -1,0 +1,16 @@
+{
+  "nodemailer@6.3.1->10.6.7": {
+    "verdict": "no-change",
+    "reason": "Tirion examined the failure and made no changes: I fixed both lint errors in `jest.setup.js`, and `npm run lint` now passes. I didn't run the test suite.\n\n- **`global-require`:** I moved `require('crypto')` to the top of the file as `const { webcrypto } = require('crypto');`.\n- **`new-cap`:** I renamed the proxy's `apply` parameter from `target` to `Target`.\n\nNo tests or dependencies were changed.",
+    "firstSeen": "2026-12-18T18:07:56.510Z",
+    "sessionId": "ns-night-2026-12-18-7eade0be-nodemailer-6.3.1-10.6.7",
+    "fingerprint": "adf55e65eed367cc9f1610ac09e663d2f13528f506e7acdeb1f9c9aa918bd9ca"
+  },
+  "faker@5.5.3->6.6.6": {
+    "verdict": "no-change",
+    "reason": "Tirion examined the failure and made no changes: I made no changes. The `faker@6.6.6` release can't be fixed from the source code.\n\n- **What the package contains:** The installed `node_modules/faker` has only `Readme.md` and `package.json`. There is no `index.js`, even though `package.json` says `\"main\": \"index.js\"`. The Readme reads \"What really happened with Aaron Swartz?\". This is the emptied release the maintainer published in January 2022 as a protest, so nothing in it can be imported.\n- **Why lint fails:** `import/no-unresolved` is correct, because `faker` resolves to nothing. All four failing files are tests or fixtures that import `faker`, and no source file uses it.\n- **Why I stopped:** Both ways out conflict with your constraints:\n  - Moving to `@faker-js/faker` (the community fork) means adding a dependency and changing the imports in the tests and fixtures.\n  - Pinning back to `faker@5.5.3` (or `5.5.x`) restores everything, but it undoes the upgrade.\n\nI'd recommend pinning back to `5.5.3`, which means reverting the `packa",
+    "firstSeen": "2026-12-19T05:50:00.100Z",
+    "sessionId": "ns-night-2026-12-19-8ebe1abe-faker-5.5.3-6.6.6",
+    "fingerprint": "e716708923de3183465de932d348810bce22987f64a45ab223d9138714a8cf3b"
+  }
+}

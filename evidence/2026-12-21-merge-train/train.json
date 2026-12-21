@@ -1,0 +1,954 @@
+{
+  "runId": "night-2026-12-21",
+  "date": "2026-12-21",
+  "branch": "nightshift/merge-train-2026-12-21",
+  "base": "master",
+  "startedAt": "2026-12-21T22:25:22.472Z",
+  "status": "done",
+  "baseline": {
+    "audit": {
+      "critical": 9,
+      "high": 74,
+      "moderate": 73,
+      "low": 18,
+      "total": 174
+    }
+  },
+  "head": "b3cc9ad25fbbc09510aa543c0d2514d4c5d9b739",
+  "tirionCalls": 3,
+  "tirionTried": [
+    18,
+    19,
+    20
+  ],
+  "costUsd": 0.56056,
+  "entries": [
+    {
+      "number": 26,
+      "title": "chore(deps): bump lint-staged from 11.0.0 to 17.7.0",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/26",
+      "head": "nightshift/lint-staged-17.7.0",
+      "status": "superseded",
+      "reason": "superseded by #49: it moves lint-staged to 17.7.1 (this PR: 17.7.0)",
+      "packages": [
+        {
+          "pkg": "lint-staged",
+          "from": "^11.0.0",
+          "to": "17.7.0"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 35,
+      "title": "chore(deps): bump nodemailer from 6.6.2 to 10.6.8",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/35",
+      "head": "nightshift/nodemailer-10.6.8",
+      "status": "superseded",
+      "reason": "superseded by #48: it moves nodemailer to 10.6.9 (this PR: 10.6.8)",
+      "packages": [
+        {
+          "pkg": "nodemailer",
+          "from": "^6.3.1",
+          "to": "10.6.8"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": [
+        "jest.config.js",
+        "jest.node-prefix-transformer.js"
+      ]
+    },
+    {
+      "number": 48,
+      "title": "security: chore(deps): bump nodemailer from 6.6.2 to 10.6.9",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/48",
+      "head": "nightshift/nodemailer-10.6.9",
+      "status": "added",
+      "commit": "717af536d2f114619cf044b13966c2c6af135a92",
+      "packages": [
+        {
+          "pkg": "nodemailer",
+          "from": "^6.3.1",
+          "to": "10.6.9"
+        }
+      ],
+      "severity": "high",
+      "bump": "major",
+      "byTirion": false,
+      "files": [
+        "jest.config.js",
+        "jest.resolver.js"
+      ]
+    },
+    {
+      "number": 18,
+      "title": "chore(deps): bump express from 4.17.1 to 5.3.0",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/18",
+      "head": "nightshift/express-5.3.0",
+      "status": "added",
+      "commit": "b3c373f3bfaaabaf8ce50c9efbe6dddb9c0377d4",
+      "packages": [
+        {
+          "pkg": "express",
+          "from": "^4.17.1",
+          "to": "5.3.0"
+        }
+      ],
+      "bump": "major",
+      "byTirion": true,
+      "note": "I resolved the conflict in `jest.config.js` by keeping `resolver: '<rootDir>/jest.resolver.js'` and dropping the `moduleNameMapper` side. Both sides existed so that Jest 26 can load `node:`-prefixed core modules, which nodemailer and the Express 5 dependencies use. The mapper only has shims for 10 modules, and `node:url` isn't one of them. The resolver generates a shim for any `node:` module on demand, so it covers every case. When I kept both earlier, three suites failed with \"Could not locate module node:url\". I left the unused `jest-node-shims/` directory in place. I didn't touch tests, `package.json`, lockfiles or dependencies, and I added no suppressions. `npx jest -i` (serial) passes all 7 suites and 113 tests. I didn't run the parallel `npx jest` this time. In the earlier session it failed 29 tests with 401 and 404 responses. I think the cause is parallel suites sharing one test database, but I haven't checked.",
+      "costUsd": 0.258918,
+      "files": [
+        "jest-node-shims/buffer.js",
+        "jest-node-shims/diagnostics_channel.js",
+        "jest-node-shims/events.js",
+        "jest-node-shims/fs.js",
+        "jest-node-shims/http.js",
+        "jest-node-shims/https.js",
+        "jest-node-shims/net.js",
+        "jest-node-shims/path.js",
+        "jest-node-shims/querystring.js",
+        "jest-node-shims/zlib.js",
+        "jest.config.js",
+        "src/app.js"
+      ]
+    },
+    {
+      "number": 19,
+      "title": "chore(deps): bump express-rate-limit from 5.0.0 to 8.7.6",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/19",
+      "head": "nightshift/express-rate-limit-8.7.6",
+      "status": "added",
+      "commit": "690db01d4a657c65d73e98d1b2e7536f67d0575c",
+      "packages": [
+        {
+          "pkg": "express-rate-limit",
+          "from": "^5.0.0",
+          "to": "8.7.6"
+        }
+      ],
+      "bump": "major",
+      "byTirion": true,
+      "note": "I resolved the conflict in `jest.config.js` by keeping both sides. The `resolver: '<rootDir>/jest.resolver.js'` line stays, and so does the `moduleNameMapper` block for `node:(util|net|buffer|crypto)`. The two settings don't overlap. The mapper covers those four core modules, and the resolver shims any other `node:`-prefixed import, which Jest 26 can't load. I removed only the conflict markers. I made no changes to tests, `package.json`, the lockfile or dependencies, and added no suppressions. `npx jest -i` (serial) passes: 7 suites, 113 tests. I only ran it serially. In the earlier pass, a plain parallel `npx jest` failed 39 tests, mostly 401s in the integration suites, and I never found the cause. My guess is that the suites collide on a shared database when run in parallel, but I didn't confirm that or check whether those failures predate this change.",
+      "costUsd": 0.152426,
+      "files": [
+        "jest-node-core/buffer.js",
+        "jest-node-core/crypto.js",
+        "jest-node-core/net.js",
+        "jest-node-core/util.js",
+        "jest.config.js",
+        "src/middlewares/rateLimiter.js"
+      ]
+    },
+    {
+      "number": 20,
+      "title": "chore(deps): bump helmet from 4.1.0 to 9.0.0",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/20",
+      "head": "nightshift/helmet-9.0.0",
+      "status": "added",
+      "commit": "5d84648814d99808edd8cf15984b346533e9234e",
+      "packages": [
+        {
+          "pkg": "helmet",
+          "from": "^4.1.0",
+          "to": "9.0.0"
+        }
+      ],
+      "bump": "major",
+      "byTirion": true,
+      "note": "I resolved the conflict in `jest.config.js` by keeping both sides. The config keeps `resolver: '<rootDir>/jest.resolver.js'` and the `^node:(util|net|buffer|crypto)$` mapping to `jest-node-core/$1.js`. It also adds helmet's `^node:util/types$` mapping to `jest.util-types.js`, placed first so the broader `util` pattern can't catch it. I dropped helmet's catch-all `'^node:(.*)$': '$1'` mapping. The custom resolver already shims the other `node:` prefixes, and the catch-all would have conflicted with it and with the `jest-node-core` mappings. With `jest -i`, which is what `npm test` runs, all 113 tests pass. I didn't touch tests, `package.json`, the lockfile or any dependencies, and I added no suppressions.",
+      "costUsd": 0.149216,
+      "files": [
+        "jest.config.js",
+        "jest.util-types.js"
+      ]
+    },
+    {
+      "number": 21,
+      "title": "chore(deps): bump http-status from 1.4.0 to 2.1.0",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/21",
+      "head": "nightshift/http-status-2.1.0",
+      "status": "excluded",
+      "reason": "conflict with #48, #18, #19, #20 in jest.config.js (Tirion not asked: the train's 3 Tirion call(s) are spent)",
+      "packages": [
+        {
+          "pkg": "http-status",
+          "from": "^1.4.0",
+          "to": "2.1.0"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": [
+        "jest.config.js",
+        "src/app.js",
+        "src/controllers/auth.controller.js",
+        "src/controllers/user.controller.js",
+        "src/middlewares/auth.js",
+        "src/middlewares/error.js",
+        "src/middlewares/validate.js",
+        "src/services/auth.service.js",
+        "src/services/token.service.js",
+        "src/services/user.service.js",
+        "src/utils/httpStatus.js"
+      ]
+    },
+    {
+      "number": 27,
+      "title": "chore(deps): bump nodemon from 2.0.0 to 3.1.14",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/27",
+      "head": "nightshift/nodemon-3.1.14",
+      "status": "added",
+      "commit": "c397192f241656fdf2d41b643107e12d9d97afdd",
+      "packages": [
+        {
+          "pkg": "nodemon",
+          "from": "^2.0.0",
+          "to": "3.1.14"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": [
+        "jest.setup.js"
+      ]
+    },
+    {
+      "number": 30,
+      "title": "chore(deps): bump supertest from 6.0.1 to 7.3.2",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/30",
+      "head": "nightshift/supertest-7.3.2",
+      "status": "excluded",
+      "reason": "conflict with #48, #18, #19, #20 in jest.config.js (Tirion not asked: the train's 3 Tirion call(s) are spent)",
+      "packages": [
+        {
+          "pkg": "supertest",
+          "from": "^6.0.1",
+          "to": "7.3.2"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": [
+        "jest.config.js",
+        "jest.node-prefix-transformer.js"
+      ]
+    },
+    {
+      "number": 33,
+      "title": "chore(deps): bump jest from 26.6.3 to 30.5.2",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/33",
+      "head": "nightshift/jest-30.5.2",
+      "status": "added",
+      "commit": "3c8c548aa7f665f1131328082309b0e7416f1ad2",
+      "packages": [
+        {
+          "pkg": "jest",
+          "from": "^26.0.1",
+          "to": "30.5.2"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 34,
+      "title": "chore(deps): bump mongoose from 5.13.20 to 9.13.6",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/34",
+      "head": "nightshift/mongoose-9.13.6",
+      "status": "excluded",
+      "reason": "conflict with #27 in jest.setup.js (Tirion not asked: the train's 3 Tirion call(s) are spent)",
+      "packages": [
+        {
+          "pkg": "mongoose",
+          "from": "^5.7.7",
+          "to": "9.13.6"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": [
+        "jest.config.js",
+        "jest.setup.js",
+        "src/config/config.js",
+        "src/models/user.model.js",
+        "src/services/auth.service.js",
+        "src/services/user.service.js"
+      ]
+    },
+    {
+      "number": 47,
+      "title": "security: chore(deps): bump compression from 1.7.4 to 1.8.2",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/47",
+      "head": "nightshift/compression-1.8.2",
+      "status": "added",
+      "commit": "d1516ea274ea7cdd2e133df35834d6a484d7bf62",
+      "packages": [
+        {
+          "pkg": "compression",
+          "from": "^1.7.4",
+          "to": "1.8.2"
+        }
+      ],
+      "severity": "high",
+      "bump": "minor",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 1,
+      "title": "chore(deps): bump cors from 2.8.5 to 2.8.6",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/1",
+      "head": "nightshift/cors-2.8.6",
+      "status": "added",
+      "commit": "0ea3c1ff9a1cd7fb953e9cef6c01a8ea670b9a57",
+      "packages": [
+        {
+          "pkg": "cors",
+          "from": "^2.8.5",
+          "to": "2.8.6"
+        }
+      ],
+      "bump": "patch",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 2,
+      "title": "chore(deps): bump passport-jwt from 4.0.0 to 4.0.1",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/2",
+      "head": "nightshift/passport-jwt-4.0.1",
+      "status": "added",
+      "commit": "1198311fcdc4ef3a0e9d973679eefd805014ac92",
+      "packages": [
+        {
+          "pkg": "passport-jwt",
+          "from": "^4.0.0",
+          "to": "4.0.1"
+        }
+      ],
+      "bump": "patch",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 5,
+      "title": "chore(deps): bump eslint-plugin-import from 2.18.2 to 2.32.0",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/5",
+      "head": "nightshift/eslint-plugin-import-2.32.0",
+      "status": "added",
+      "commit": "b3cc9ad25fbbc09510aa543c0d2514d4c5d9b739",
+      "packages": [
+        {
+          "pkg": "eslint-plugin-import",
+          "from": "^2.18.2",
+          "to": "2.32.0"
+        }
+      ],
+      "bump": "minor",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 6,
+      "title": "chore(deps): bump express-mongo-sanitize from 2.0.0 to 2.2.0",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/6",
+      "head": "nightshift/express-mongo-sanitize-2.2.0",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "8e342d1329257ae69a7415fce2ef8f87a0cd8c3f",
+      "packages": [
+        {
+          "pkg": "express-mongo-sanitize",
+          "from": "^2.0.0",
+          "to": "2.2.0"
+        }
+      ],
+      "bump": "minor",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 7,
+      "title": "chore(deps): bump moment from 2.24.0 to 2.31.0",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/7",
+      "head": "nightshift/moment-2.31.0",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "376ce64e06c2546d8a8720e4150f0e8ba8ffdf3d",
+      "packages": [
+        {
+          "pkg": "moment",
+          "from": "^2.24.0",
+          "to": "2.31.0"
+        }
+      ],
+      "bump": "minor",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 8,
+      "title": "chore(deps): bump morgan from 1.9.1 to 1.12.1",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/8",
+      "head": "nightshift/morgan-1.12.1",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "e25364097a59b7c588a0ada6ed44547e33c26436",
+      "packages": [
+        {
+          "pkg": "morgan",
+          "from": "^1.9.1",
+          "to": "1.12.1"
+        }
+      ],
+      "bump": "minor",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 9,
+      "title": "chore(deps): bump node-mocks-http from 1.8.0 to 1.18.1",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/9",
+      "head": "nightshift/node-mocks-http-1.18.1",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "cf91680b780c22cc29090f3e7b5ad6ecebbf7989",
+      "packages": [
+        {
+          "pkg": "node-mocks-http",
+          "from": "^1.8.0",
+          "to": "1.18.1"
+        }
+      ],
+      "bump": "minor",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 10,
+      "title": "chore(deps): bump passport from 0.4.0 to 0.7.0",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/10",
+      "head": "nightshift/passport-0.7.0",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "ef8b9e30de20e36d64be5a87957b2dafd08b928b",
+      "packages": [
+        {
+          "pkg": "passport",
+          "from": "^0.4.0",
+          "to": "0.7.0"
+        }
+      ],
+      "bump": "minor",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 11,
+      "title": "chore(deps): bump swagger-jsdoc from 6.0.8 to 6.3.0",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/11",
+      "head": "nightshift/swagger-jsdoc-6.3.0",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "4bb860a10f2923863ee14b77579f0233ec48092b",
+      "packages": [
+        {
+          "pkg": "swagger-jsdoc",
+          "from": "^6.0.8",
+          "to": "6.3.0"
+        }
+      ],
+      "bump": "minor",
+      "byTirion": false,
+      "files": [
+        "src/routes/v1/docs.route.js"
+      ]
+    },
+    {
+      "number": 12,
+      "title": "chore(deps): bump winston from 3.2.1 to 3.19.0",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/12",
+      "head": "nightshift/winston-3.19.0",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "06780c0b52542c101a46e57228fe809d9a29757f",
+      "packages": [
+        {
+          "pkg": "winston",
+          "from": "^3.2.1",
+          "to": "3.19.0"
+        }
+      ],
+      "bump": "minor",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 32,
+      "title": "chore(deps): bump validator from 13.6.0 to 13.15.35",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/32",
+      "head": "nightshift/validator-13.15.35",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "7ea19bf3ea6d599ae5095238f0b467ec65461c51",
+      "packages": [
+        {
+          "pkg": "validator",
+          "from": "^13.0.0",
+          "to": "13.15.35"
+        }
+      ],
+      "bump": "minor",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 13,
+      "title": "chore(deps): bump bcryptjs from 2.4.3 to 3.0.3",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/13",
+      "head": "nightshift/bcryptjs-3.0.3",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "c4ab0f572741aaa168f043cf803c04499a0b4cb7",
+      "packages": [
+        {
+          "pkg": "bcryptjs",
+          "from": "^2.4.3",
+          "to": "3.0.3"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 14,
+      "title": "chore(deps): bump cross-env from 7.0.0 to 10.1.0",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/14",
+      "head": "nightshift/cross-env-10.1.0",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "82cad960da382a31aa9a3be946a91db636378525",
+      "packages": [
+        {
+          "pkg": "cross-env",
+          "from": "^7.0.0",
+          "to": "10.1.0"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 15,
+      "title": "chore(deps): bump dotenv from 10.0.0 to 18.0.10",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/15",
+      "head": "nightshift/dotenv-18.0.10",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "78e735f96fcba43db9f4d9685b5fe31e01bb7d5e",
+      "packages": [
+        {
+          "pkg": "dotenv",
+          "from": "^10.0.0",
+          "to": "18.0.10"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 16,
+      "title": "chore(deps): bump eslint-config-airbnb-base from 14.0.0 to 15.0.0",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/16",
+      "head": "nightshift/eslint-config-airbnb-base-15.0.0",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "46d6bdfd343dfbe104c78082b94d084a0db035b7",
+      "packages": [
+        {
+          "pkg": "eslint-config-airbnb-base",
+          "from": "^14.0.0",
+          "to": "15.0.0"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 17,
+      "title": "chore(deps): bump eslint-config-prettier from 8.1.0 to 10.2.0",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/17",
+      "head": "nightshift/eslint-config-prettier-10.2.0",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "108dc42116a3c4f84a435a197065856bf3cbb084",
+      "packages": [
+        {
+          "pkg": "eslint-config-prettier",
+          "from": "^8.1.0",
+          "to": "10.2.0"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 22,
+      "title": "chore(deps): bump husky from 7.0.4 to 9.1.7",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/22",
+      "head": "nightshift/husky-9.1.7",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "3abf87fd82de2c11dc7430e0595ca5a77b913429",
+      "packages": [
+        {
+          "pkg": "husky",
+          "from": "7.0.4",
+          "to": "9.1.7"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": [
+        ".husky/post-checkout",
+        ".husky/post-commit",
+        ".husky/pre-commit"
+      ]
+    },
+    {
+      "number": 24,
+      "title": "chore(deps): bump joi from 17.3.0 to 18.3.2",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/24",
+      "head": "nightshift/joi-18.3.2",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "a31a2a57b17b498b73bca6e5cdf6463a85db84b6",
+      "packages": [
+        {
+          "pkg": "joi",
+          "from": "^17.3.0",
+          "to": "18.3.2"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 25,
+      "title": "chore(deps): bump jsonwebtoken from 8.5.1 to 9.0.3",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/25",
+      "head": "nightshift/jsonwebtoken-9.0.3",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "4fe6c2cfb83639ef1d59877e7cf494e8af1925d5",
+      "packages": [
+        {
+          "pkg": "jsonwebtoken",
+          "from": "^8.5.1",
+          "to": "9.0.3"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 28,
+      "title": "chore(deps): bump pm2 from 5.1.0 to 7.1.4",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/28",
+      "head": "nightshift/pm2-7.1.4",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "214c34922b619cc4182cef8c152c828560c8ce97",
+      "packages": [
+        {
+          "pkg": "pm2",
+          "from": "^5.1.0",
+          "to": "7.1.4"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 29,
+      "title": "chore(deps): bump prettier from 2.0.5 to 3.10.3",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/29",
+      "head": "nightshift/prettier-3.10.3",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "6e58e1a24be1692b95def22a3827669abf97404b",
+      "packages": [
+        {
+          "pkg": "prettier",
+          "from": "^2.0.5",
+          "to": "3.10.3"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": [
+        ".eslintrc.json"
+      ]
+    },
+    {
+      "number": 31,
+      "title": "chore(deps): bump swagger-ui-express from 4.1.6 to 5.0.1",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/31",
+      "head": "nightshift/swagger-ui-express-5.0.1",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "f171507abc0cbc2e46fa123a7e052eb54b36de84",
+      "packages": [
+        {
+          "pkg": "swagger-ui-express",
+          "from": "^4.1.6",
+          "to": "5.0.1"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 36,
+      "title": "chore(deps): bump eslint-plugin-security from 1.4.0 to 4.2.1",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/36",
+      "head": "nightshift/eslint-plugin-security-4.2.1",
+      "status": "excluded",
+      "reason": "conflict with #29 in .eslintrc.json (Tirion not asked: the train's 3 Tirion call(s) are spent)",
+      "packages": [
+        {
+          "pkg": "eslint-plugin-security",
+          "from": "^1.4.0",
+          "to": "4.2.1"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": [
+        ".eslintrc.json"
+      ]
+    },
+    {
+      "number": 49,
+      "title": "chore(deps): bump lint-staged from 11.0.0 to 17.7.1",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/49",
+      "head": "nightshift/lint-staged-17.7.1",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "c23f66982856e303c03f113d8bb61cdf0d9616de",
+      "packages": [
+        {
+          "pkg": "lint-staged",
+          "from": "^11.0.0",
+          "to": "17.7.1"
+        }
+      ],
+      "bump": "major",
+      "byTirion": false,
+      "files": []
+    },
+    {
+      "number": 37,
+      "title": "fix(sonar): jssecurity:S4684 in src/services/user.service.js",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/37",
+      "head": "nightshift/sonar/jssecurity-S4684-1611f9be",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "8937ec1a0c4ba05e883f48aae0d25f9574738b51",
+      "packages": [],
+      "byTirion": false,
+      "files": [
+        "src/services/user.service.js"
+      ]
+    },
+    {
+      "number": 38,
+      "title": "fix(sonar): javascript:S5122 in src/app.js",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/38",
+      "head": "nightshift/sonar/javascript-S5122-d33d4218",
+      "status": "excluded",
+      "reason": "conflict with #18 in src/app.js (Tirion not asked: the train's 3 Tirion call(s) are spent)",
+      "packages": [],
+      "byTirion": false,
+      "files": [
+        ".env.example",
+        "src/app.js",
+        "src/config/config.js"
+      ]
+    },
+    {
+      "number": 39,
+      "title": "fix(sonar): jssecurity:S5147 in src/services/auth.service.js",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/39",
+      "head": "nightshift/sonar/jssecurity-S5147-56ce6f94",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "00fde25c8c0134e7eedc7d0f5b40650c5fd62393",
+      "packages": [],
+      "byTirion": false,
+      "files": [
+        "src/services/auth.service.js"
+      ]
+    },
+    {
+      "number": 40,
+      "title": "fix(sonar): jssecurity:S5147 in src/services/token.service.js",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/40",
+      "head": "nightshift/sonar/jssecurity-S5147-b7ab3c93",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "41335235f49f9820791b158f6160f3b2560fadf5",
+      "packages": [],
+      "byTirion": false,
+      "files": [
+        "src/services/token.service.js"
+      ]
+    },
+    {
+      "number": 41,
+      "title": "fix(sonar): jssecurity:S5147 in src/services/user.service.js",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/41",
+      "head": "nightshift/sonar/jssecurity-S5147-3b4d821f",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "bf3ff534cdd73757e7d4a85f64dec16e11f2d50c",
+      "packages": [],
+      "byTirion": false,
+      "files": [
+        "src/services/user.service.js"
+      ]
+    },
+    {
+      "number": 42,
+      "title": "fix(sonar): javascript:S5332 in src/services/email.service.js",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/42",
+      "head": "nightshift/sonar/javascript-S5332-8ff74379",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "714e47caf439cc8bcc63b2f2e9f359692b214554",
+      "packages": [],
+      "byTirion": false,
+      "files": [
+        "src/config/config.js",
+        "src/services/email.service.js"
+      ]
+    },
+    {
+      "number": 43,
+      "title": "fix(sonar): javascript:S9383 in src/index.js",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/43",
+      "head": "nightshift/sonar/javascript-S9383-86d7d751",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "bf128c2bf82ca46bdb2369f0685dbf4d2b3aeb0f",
+      "packages": [],
+      "byTirion": false,
+      "files": [
+        "src/index.js"
+      ]
+    },
+    {
+      "number": 44,
+      "title": "fix(sonar): javascript:S6959 in src/models/plugins/paginate.plugin.js",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/44",
+      "head": "nightshift/sonar/javascript-S6959-12db9651",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "fc9dd0b38704106689a777fee765541baacdd7ef",
+      "packages": [],
+      "byTirion": false,
+      "files": [
+        "src/models/plugins/paginate.plugin.js"
+      ]
+    },
+    {
+      "number": 45,
+      "title": "fix(sonar): javascript:S7773 in src/models/plugins/paginate.plugin.js",
+      "url": "https://github.com/sans-creator/node-express-boilerplate/pull/45",
+      "head": "nightshift/sonar/javascript-S7773-348b2fc1",
+      "status": "held",
+      "reason": "held back: Sonar (sonar: coverage 82.7 -> 81)",
+      "commit": "2abb727d398bccf952d5978d895a80a121a9ec05",
+      "packages": [],
+      "byTirion": false,
+      "files": [
+        "src/models/plugins/paginate.plugin.js"
+      ]
+    }
+  ],
+  "sonar": {
+    "scans": 3,
+    "coverageAsked": false,
+    "last": {
+      "head": "b3cc9ad25fbbc09510aa543c0d2514d4c5d9b739",
+      "reasons": [],
+      "diffs": [
+        {
+          "metric": "bugs",
+          "baseline": 2,
+          "candidate": 2,
+          "regressed": false
+        },
+        {
+          "metric": "vulnerabilities",
+          "baseline": 6,
+          "candidate": 6,
+          "regressed": false
+        },
+        {
+          "metric": "security_hotspots",
+          "baseline": 0,
+          "candidate": 0,
+          "regressed": false
+        },
+        {
+          "metric": "code_smells",
+          "baseline": 4,
+          "candidate": 4,
+          "regressed": false
+        },
+        {
+          "metric": "reliability_rating",
+          "baseline": 3,
+          "candidate": 3,
+          "regressed": false
+        },
+        {
+          "metric": "security_rating",
+          "baseline": 5,
+          "candidate": 5,
+          "regressed": false
+        },
+        {
+          "metric": "sqale_rating",
+          "baseline": 1,
+          "candidate": 1,
+          "regressed": false
+        },
+        {
+          "metric": "coverage",
+          "baseline": 82.7,
+          "candidate": 81.9,
+          "regressed": false
+        }
+      ],
+      "coverageOnly": false
+    }
+  },
+  "prUrl": "https://github.com/sans-creator/node-express-boilerplate/pull/50"
+}

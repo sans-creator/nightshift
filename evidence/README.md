@@ -4,7 +4,7 @@ Each folder is one unattended run of Dependency Night Shift against
 [sans-creator/node-express-boilerplate](https://github.com/sans-creator/node-express-boilerplate).
 `events.jsonl` is the run's event log, copied byte-for-byte except that absolute local paths (`/root/...`)
 were replaced with `<path>`; no timestamp or message was edited. `summary.json` is the Reporter's output for the run
-(the overnight one is the file the run itself wrote, the janitor one was generated with `pnpm report -- --data <copy of the run dir>`).
+(the overnight one is the file the run itself wrote, the janitor and merge train ones were generated with `pnpm report -- --data <copy of the run dir>`).
 The journal, state and run store files are not published. Both files were checked with the repo's `scrubSecrets` and for
 tokens, `mongodb://`, emails and `/root/.secrets` before commit.
 
@@ -73,6 +73,66 @@ Day run with the Sonar janitor: 39 packages already up to date or skipped, Tirio
 | `janitor_issue_fixed` | 3 |
 | `patrol_cycle_done` | 12 |
 | `job_finished` | 1 |
+
+## Merge train
+
+This is not a 6-hour run. The improved merge train (`pnpm train`) ran on the fork and combined the open green
+Night Shift PRs into one train PR, [#50](https://github.com/sans-creator/node-express-boilerplate/pull/50).
+The folder holds `events.jsonl`, `run.log`, `train.json` (the train's saved state) and `diagnoses.json` (the data
+dir's Tirion diagnosis cache, last written on 19 Dec, before this run). They are copied byte-for-byte; these files
+contain no local paths, so nothing was replaced. `summary.json` was generated with `pnpm report -- --data <copy of the run dir>`.
+State files are not published, so the copy got a minimal `state.json`:
+`{"runId":"night-2026-12-21","startedAt":"2026-12-21T22:25:22.472Z","status":"finished","items":[]}` (runId and
+startedAt from `train.json`, no queue items). `src/evidence.test.ts` recomputes every value below from the committed files.
+
+```sh
+jq -c 'select(.type=="train_done") | {included, excluded, superseded, heldBack, prUrl, auditBefore, auditAfter}' evidence/2026-12-21-merge-train/events.jsonl
+jq -c '[.entries[].status] | group_by(.) | map({(.[0]): length}) | add' evidence/2026-12-21-merge-train/train.json   # added 10, excluded 5, held 28, superseded 2
+```
+
+Or with node: `node -e 'const e=require("fs").readFileSync(process.argv[1],"utf8").trim().split("\n").map(JSON.parse).find(x=>x.type==="train_done");console.log(e.included,e.excluded,e.superseded,e.heldBack,e.prUrl,e.auditBefore,e.auditAfter)' evidence/2026-12-21-merge-train/events.jsonl`
+
+Duration and max gap: the commands above with `evidence/2026-12-21-merge-train/events.jsonl`.
+
+### 2026-12-21-merge-train
+
+The train started from 45 open Night Shift PRs. It included 10 and opened PR #50. 5 were left out for conflicts,
+2 were superseded (#26 by #49, #35 by #48) and 28 were held back by the Sonar bisection
+(`held back: Sonar (sonar: coverage 82.7 -> 81)`). The SonarCloud check on PR #50 passed; that check is on GitHub, not in these files.
+
+| outcome | PRs |
+|---|---|
+| included | 10 |
+| left out (conflict) | 5 |
+| superseded | 2 |
+| held back: Sonar | 28 |
+
+| npm audit | before | after |
+|---|---|---|
+| critical | 9 | 6 |
+| high | 74 | 50 |
+| moderate | 73 | 56 |
+| low | 18 | 10 |
+| total | 174 | 122 |
+
+- Start (UTC): 2026-12-21T22:25:24.409Z
+- End (UTC): 2026-12-21T22:57:45.079Z
+- Duration: 1940670 ms (32m 20s)
+- Longest gap between events: 100158 ms (1m 40s), the last Sonar rescan, audit and PR update before `train_done`
+- Total: 77 events
+
+| event type | count |
+|---|---|
+| `train_started` | 1 |
+| `train_item_excluded` | 35 |
+| `train_item_added` | 38 |
+| `warning` | 2 |
+| `train_done` | 1 |
+
+`train_item_added` counts 38 because the 28 held-back PRs were added first and held back afterwards. The last
+decision per PR wins, so 10 + 35 = 45 PRs. All 3 of the train's Tirion calls went to conflicts (#18, #19, #20).
+The coverage-tests call was never made (the two `warning` events), so the bisection held back PRs instead,
+including the janitor's Sonar-fix PRs. The fix that came after this run keeps the train's last Tirion call for coverage tests.
 
 ## Crash recovery
 

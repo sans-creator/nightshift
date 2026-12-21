@@ -5,9 +5,11 @@ import { computeStats, humanDuration, parseEvents, statsForFile } from "./eviden
 
 const ROOT = join(import.meta.dirname, "..", "evidence");
 const dirs = readdirSync(ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
-/** 6-hour runs ship a summary.json; the crash drills ship only events.jsonl and run.log. */
-const runs = dirs.filter((dir) => existsSync(join(ROOT, dir, "summary.json")));
-const drills = dirs.filter((dir) => !runs.includes(dir));
+/** Merge trains ship a train.json; 6-hour runs ship a summary.json; the crash drills ship only events.jsonl and run.log. */
+const trains = dirs.filter((dir) => existsSync(join(ROOT, dir, "train.json")));
+const runs = dirs.filter((dir) => !trains.includes(dir) && existsSync(join(ROOT, dir, "summary.json")));
+const drills = dirs.filter((dir) => !runs.includes(dir) && !trains.includes(dir));
+const SECRETS = /squ_|sqp_|ghp_|gho_|github_pat_|mongodb:\/\/|\/root|\.secrets|[\w.+-]+@[\w-]+\.[a-z]{2,}/;
 
 describe("computeStats", () => {
   it("measures duration, longest gap and counts", () => {
@@ -61,8 +63,55 @@ describe("committed evidence", () => {
   it.each(runs)("%s: has no secrets, emails or absolute paths", (run) => {
     for (const file of ["events.jsonl", "summary.json"]) {
       const text = readFileSync(join(ROOT, run, file), "utf8");
-      expect(text).not.toMatch(/squ_|sqp_|ghp_|gho_|github_pat_|mongodb:\/\/|\/root|\.secrets|[\w.+-]+@[\w-]+\.[a-z]{2,}/);
+      expect(text).not.toMatch(SECRETS);
     }
+  });
+});
+
+describe("merge train evidence", () => {
+  const readme = readFileSync(join(ROOT, "README.md"), "utf8");
+  type Audit = Record<"critical" | "high" | "moderate" | "low" | "total", number>;
+  type Done = { type: string; included: number; excluded: number; superseded: number; heldBack: number; prUrl: string; auditBefore: Audit; auditAfter: Audit };
+  const read = (dir: string, file: string) => readFileSync(join(ROOT, dir, file), "utf8");
+  const doneOf = (dir: string) => (parseEvents(read(dir, "events.jsonl")) as unknown as Done[]).find((event) => event.type === "train_done");
+
+  it("has the merge train night", () => {
+    expect(trains).toEqual(["2026-12-21-merge-train"]);
+  });
+
+  it.each(trains)("%s: README numbers match events.jsonl, train.json and summary.json", (dir) => {
+    const stats = statsForFile(join(ROOT, dir, "events.jsonl"));
+    const section = readme.slice(readme.indexOf(`### ${dir}`));
+    for (const value of [stats.start, stats.end, `${stats.durationMs} ms`, `${stats.maxGapMs} ms`, `${stats.events} events`]) expect(section).toContain(value);
+    for (const [type, count] of Object.entries(stats.counts)) expect(section).toContain(`| \`${type}\` | ${count} |`);
+    const done = doneOf(dir);
+    expect(done).toBeDefined();
+    const train = JSON.parse(read(dir, "train.json")) as { prUrl: string; baseline: { audit: Audit }; entries: Array<{ status: string }> };
+    const status = (name: string) => train.entries.filter((entry) => entry.status === name).length;
+    const rows: Array<[string, number, number | undefined]> = [
+      ["included", status("added"), done?.included],
+      ["left out (conflict)", status("excluded"), done?.excluded],
+      ["superseded", status("superseded"), done?.superseded],
+      ["held back: Sonar", status("held"), done?.heldBack],
+    ];
+    for (const [label, count, fromEvent] of rows) {
+      expect(fromEvent).toBe(count);
+      expect(section).toContain(`| ${label} | ${count} |`);
+    }
+    expect(train.prUrl).toBe(done?.prUrl);
+    expect(train.baseline.audit).toEqual(done?.auditBefore);
+    for (const severity of ["critical", "high", "moderate", "low", "total"] as const) {
+      expect(section).toContain(`| ${severity} | ${done?.auditBefore[severity]} | ${done?.auditAfter[severity]} |`);
+    }
+    const summary = JSON.parse(read(dir, "summary.json")) as { night: { durationMs: number }; train: { prUrl: string; included: unknown[]; excluded: unknown[] } };
+    expect(summary.train.prUrl).toBe(done?.prUrl);
+    expect(summary.train.included).toHaveLength(status("added"));
+    expect(summary.train.excluded).toHaveLength(train.entries.length - status("added"));
+    expect(Math.abs(summary.night.durationMs - stats.durationMs)).toBeLessThan(60_000);
+  });
+
+  it.each(trains)("%s: has no secrets, emails or absolute paths", (dir) => {
+    for (const file of ["events.jsonl", "run.log", "train.json", "diagnoses.json", "summary.json"]) expect(read(dir, file)).not.toMatch(SECRETS);
   });
 });
 
@@ -123,7 +172,7 @@ describe("crash recovery evidence", () => {
 
   it.each(drills)("%s: has no secrets, emails or absolute paths", (dir) => {
     for (const file of ["events.jsonl", "run.log"]) {
-      expect(readFileSync(join(ROOT, dir, file), "utf8")).not.toMatch(/squ_|sqp_|ghp_|gho_|github_pat_|mongodb:\/\/|\/root|\.secrets|[\w.+-]+@[\w-]+\.[a-z]{2,}/);
+      expect(readFileSync(join(ROOT, dir, file), "utf8")).not.toMatch(SECRETS);
     }
   });
 });

@@ -69,7 +69,9 @@ describe("the merge train in the summary", () => {
     for (const file of files) {
       const raw = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
       expect(summarySchema.parse(raw)).toEqual(raw);
-      expect(raw).not.toHaveProperty("train");
+      // Only a merge train night (it ships train.json) carries the optional train block; older summaries stay without it.
+      const trainNight = existsSync(join(file, "..", "train.json"));
+      expect(Object.hasOwn(raw, "train")).toBe(trainNight);
     }
   });
 });
