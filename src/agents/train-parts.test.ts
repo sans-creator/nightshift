@@ -6,7 +6,7 @@ import { trainBody, trainTitle, versionText, vulnerabilityText } from "./train-b
 import { bumpOf, eligiblePrs, isTestTooling, orderCandidates, severityFor } from "./train-candidates.js";
 import { isCoverageOnly } from "./train-sonar.js";
 import { checkReason, conflictReason, failingTest, installReason, lintRule, versionClash } from "./train-reasons.js";
-import { trainDeadline, trainTirionBlocked, type TrainRun } from "./train-run.js";
+import { trainBudgetBlocked, trainDeadline, trainTirionBlocked, type TrainRun } from "./train-run.js";
 
 const entry = (over: Partial<TrainEntry>): TrainEntry => ({
   number: 1, title: "t", url: "u1", head: "nightshift/x-1", status: "added", packages: [], byTirion: false, files: [], ...over,
@@ -205,5 +205,20 @@ describe("train state and budget", () => {
     ctx.config = { ...CONFIG, MAX_TIRION_CALLS_PER_RUN: 1 };
     expect(trainTirionBlocked(ctx, { ...run, train: { ...train, tirionCalls: 1 } }, 5)).toBe("The night's Tirion call budget is spent.");
     expect(trainDeadline(ctx, run)).toBe(Date.parse("2026-12-17T06:00:00Z") + 120 * 60_000);
+  });
+
+  it("keeps the last Tirion call for coverage tests: conflicts get at most MERGE_TRAIN_MAX_TIRION - 1", async () => {
+    const { ctx } = (h = await makeHarness([]));
+    const train = newTrain({ runId: "night-1", date: "2026-12-17", branch: "b", base: "main", now: new Date("2026-12-17T06:00:00Z") });
+    const two: TrainRun = { train: withTirionCall(withTirionCall(train, 1), 2), scripts: [], spentUsd: 0 };
+    expect(trainTirionBlocked(ctx, { ...two, train: withTirionCall(train, 1) }, 5)).toBeUndefined();
+    expect(trainTirionBlocked(ctx, two, 5)).toBe("the train's last of 3 Tirion call(s) is kept for coverage tests");
+    expect(trainBudgetBlocked(ctx, two)).toBeUndefined();
+    const asked = withCoverageCall(withTirionCall(train, 1));
+    expect(trainTirionBlocked(ctx, { ...two, train: asked }, 5)).toBeUndefined();
+    ctx.config = { ...CONFIG, MERGE_TRAIN_MAX_TIRION: 1 };
+    expect(trainTirionBlocked(ctx, { ...two, train }, 5)).toBe("the train's last of 1 Tirion call(s) is kept for coverage tests");
+    ctx.config = { ...CONFIG, MAX_TIRION_CALLS_PER_RUN: 2 };
+    expect(trainTirionBlocked(ctx, { ...two, train: withTirionCall(train, 1) }, 5)).toBe("the night's last Tirion call is kept for the train's coverage tests");
   });
 });

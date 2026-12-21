@@ -178,13 +178,14 @@ night, just before `job_finished` (unless `MERGE_TRAIN=off`), and `pnpm train` r
 - Adds the PRs one at a time on `nightshift/merge-train-<date>`. For each PR, its non-lockfile changes are
   applied with `git apply --3way`, its dependency specs are set in `package.json`, and the lockfile is
   regenerated (lockfile-only install, then a clean install). Lint and tests must pass. If they do not,
-  Tirion gets one try (at most `MERGE_TRAIN_MAX_TIRION`, default 3, per train) under the usual guard rails:
+  Tirion gets one try (at most `MERGE_TRAIN_MAX_TIRION` (default 3) minus one per train: the last call is
+  kept for coverage tests) under the usual guard rails:
   no test edits, no suppressions, no dependency edits, lockfile integrity. If Tirion cannot fix it, the PR
   is left out and the train resets to its previous commit. The exact reason is recorded: `conflict with
   #12 in src/x.js`, `tests fail: orders › totals`, or `lint fails: rule no-unused-vars`.
 - At the end: a lockfile integrity check and a staging Sonar scan against the baseline (no metric may get
   worse). If SonarQube refuses the train:
-  - when coverage is the only reason, Tirion gets one call (counted in `MERGE_TRAIN_MAX_TIRION`) to add
+  - when coverage is the only reason, Tirion gets the reserved call (counted in `MERGE_TRAIN_MAX_TIRION`) to add
     real tests on the train branch, in new test files only (no source or existing-test edits, no ignore
     comments, checks must pass), to bring coverage back within `COVERAGE_TOLERANCE_PCT`. Then it rescans.
   - if it is still refused, or refused for any other reason, the train bisects: it holds back the most

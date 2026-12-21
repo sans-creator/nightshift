@@ -33,12 +33,27 @@ export function trainCallsLeft(ctx: RunContext, run: TrainRun): number {
   return Math.min(ctx.config.MERGE_TRAIN_MAX_TIRION - used, remainingCalls(ctx) - used);
 }
 
-/** Why Tirion may not be asked about PR `number`, else undefined. */
+/** Why Tirion may not be asked about PR `number` (a conflict or a failing combination), else undefined. */
 export function trainTirionBlocked(ctx: RunContext, run: TrainRun, number: number): string | undefined {
   if (run.train.tirionTried.includes(number)) {
     return "Tirion was already asked about this PR before a restart";
   }
-  return trainBudgetBlocked(ctx, run);
+  return trainBudgetBlocked(ctx, run) ?? coverageReserve(ctx, run);
+}
+
+/**
+ * Combination fixes may use at most MERGE_TRAIN_MAX_TIRION - 1 calls: the last one stays for the coverage
+ * tests, so a coverage-only Sonar refusal is not settled by holding back PRs. Nothing is kept once asked.
+ */
+function coverageReserve(ctx: RunContext, run: TrainRun): string | undefined {
+  if (run.train.sonar?.coverageAsked === true) {
+    return undefined;
+  }
+  const max = ctx.config.MERGE_TRAIN_MAX_TIRION;
+  if (run.train.tirionCalls >= max - 1) {
+    return `the train's last of ${max} Tirion call(s) is kept for coverage tests`;
+  }
+  return trainCallsLeft(ctx, run) <= 1 ? "the night's last Tirion call is kept for the train's coverage tests" : undefined;
 }
 
 /** Why the train may not make another Tirion call (its cap, the USD budget, the night's calls), else undefined. */

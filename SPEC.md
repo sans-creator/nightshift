@@ -58,7 +58,8 @@ nightshift/
    Before merging, a PR that bumps the same package as another open PR to a lower version is marked
    "superseded by #N" (listed apart from exclusions). Test-tooling upgrades (jest, jest-*, test config) go
    first. If the staging Sonar scan refuses the train: for coverage alone, one Tirion call (counted in
-   `MERGE_TRAIN_MAX_TIRION`) adds real tests, then a rescan; otherwise, or if still refused, the newest half of
+   `MERGE_TRAIN_MAX_TIRION` and reserved: combination fixes use at most `MERGE_TRAIN_MAX_TIRION - 1`) adds
+   real tests, then a rescan; otherwise, or if still refused, the newest half of
    the PRs is held back ("held back: Sonar") and the rest rescanned, up to `MERGE_TRAIN_MAX_SCANS` (default 4)
    scans. The PR is opened for the largest prefix that passes. The audit always runs on the branch scanned
    last, and `train_done` and the PR body give "vulnerabilities before -> after" (npm audit by severity plus
