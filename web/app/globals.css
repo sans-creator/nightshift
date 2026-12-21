@@ -167,7 +167,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .event-list { max-height: 22rem; overflow: auto; margin: 0.5rem 0 0; padding-left: 1.25rem; font-size: 0.85rem; }
 
 /* heatmap, donut, bars */
-.heatmap svg { display: block; width: 100%; max-width: 26rem; height: auto; }
+.heatmap-scroll { overflow-x: auto; max-width: 100%; }
+.heatmap svg { display: block; flex: none; }
+.hm-label { fill: var(--faint); font: 10px var(--mono); }
 .cell { stroke: rgba(255, 255, 255, 0.04); }
 .lv0 { fill: #1a1a1f; } .lv1 { fill: #2b2b5c; } .lv2 { fill: #42428f; } .lv3 { fill: #5f5fd0; } .lv4 { fill: #8f8fff; }
 .scale { display: flex; align-items: center; gap: 0.25rem; margin-top: 0.6rem; font-size: 0.75rem; color: var(--faint); }

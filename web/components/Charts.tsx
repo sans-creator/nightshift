@@ -1,32 +1,39 @@
-import { activitySummary, heatmapColumns, sparklinePoints, type Bucket, type Segment, type SeverityBar } from "../lib/charts";
+import { activitySummary, heatmapColumns, labelStride, sparklinePoints, type Bucket, type Segment, type SeverityBar } from "../lib/charts";
 
-const CELL = 22;
-const GAP = 4;
+const CELL = 14;
+const GAP = 3;
+const PITCH = CELL + GAP;
 const LEFT = 30;
 const HEAD = 18;
+const RIGHT = 16;
 const ROWS = 6;
+/** Width of an "18:00" label at the 10px axis font, with breathing room. */
+const LABEL_W = 32;
 
-/** Events per 10-minute window, one column per hour, contributions-graph style. */
+/** Events per 10-minute window, one column per hour, contributions-graph style. Drawn at its natural size; scrolls inside its card when wider. */
 export function Heatmap({ buckets, id }: { buckets: readonly Bucket[]; id: string }) {
-  const columns = heatmapColumns(buckets);
-  const width = LEFT + columns.length * (CELL + GAP);
-  const height = HEAD + ROWS * (CELL + GAP);
+  const cols = buckets.reduce((max, bucket) => Math.max(max, bucket.col + 1), 0);
+  const columns = heatmapColumns(buckets, labelStride(PITCH, LABEL_W));
+  const width = LEFT + cols * PITCH - GAP + RIGHT;
+  const height = HEAD + ROWS * PITCH - GAP;
   const summary = activitySummary(buckets);
   return (
     <div className="heatmap">
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-labelledby={`${id}-desc`}>
-        {columns.map((column) => (
-          <text key={column.col} className="axis-label" x={LEFT + column.col * (CELL + GAP) + CELL / 2} y={11} textAnchor="middle">{column.label}</text>
-        ))}
-        {[0, 2, 4].map((row) => (
-          <text key={row} className="axis-label" x={0} y={HEAD + row * (CELL + GAP) + CELL / 2 + 4}>:{row}0</text>
-        ))}
-        {buckets.map((bucket) => (
-          <rect key={bucket.start} className={`cell lv${bucket.level}`} x={LEFT + bucket.col * (CELL + GAP)} y={HEAD + bucket.row * (CELL + GAP)} width={CELL} height={CELL} rx={5}>
-            <title>{`${bucket.label} UTC · ${bucket.count} ${bucket.count === 1 ? "event" : "events"}`}</title>
-          </rect>
-        ))}
-      </svg>
+      <div className="heatmap-scroll">
+        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-labelledby={`${id}-desc`}>
+          {columns.map((column) => (
+            <text key={column.col} className="hm-label" x={LEFT + column.col * PITCH + CELL / 2} y={HEAD / 2} textAnchor="middle" dominantBaseline="central">{column.label}</text>
+          ))}
+          {[0, 2, 4].map((row) => (
+            <text key={row} className="hm-label" x={LEFT - 6} y={HEAD + row * PITCH + CELL / 2} textAnchor="end" dominantBaseline="central">:{row}0</text>
+          ))}
+          {buckets.map((bucket) => (
+            <rect key={bucket.start} className={`cell lv${bucket.level}`} x={LEFT + bucket.col * PITCH} y={HEAD + bucket.row * PITCH} width={CELL} height={CELL} rx={3}>
+              <title>{`${bucket.label} UTC · ${bucket.count} ${bucket.count === 1 ? "event" : "events"}`}</title>
+            </rect>
+          ))}
+        </svg>
+      </div>
       <div className="scale" aria-hidden="true">
         Less {[0, 1, 2, 3, 4].map((level) => <i key={level} className={`lv${level}`} />)} More
       </div>
