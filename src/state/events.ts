@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { z } from "zod";
 import { advisorySchema, severitySchema } from "./security.js";
+import { auditCountsSchema, trainPackageSchema } from "./train.js";
 import { PRIVATE_FILE_MODE, makePrivateDir } from "./private.js";
 
 export const DEFAULT_EVENTS_PATH = join("data", "events.jsonl");
@@ -47,6 +48,16 @@ const janitorFields = {
   issueKeys: z.array(z.string()),
   ruleName: z.string().optional(),
   projectKey: z.string().optional(),
+};
+
+/** One PR the merge train considered. */
+const trainItemFields = {
+  prNumber: z.number().int().positive(),
+  prTitle: z.string(),
+  prUrl: z.string(),
+  packages: z.array(trainPackageSchema),
+  severity: severitySchema.optional(),
+  bump: bumpSchema.optional(),
 };
 
 export const eventSchema = z.discriminatedUnion("type", [
@@ -100,6 +111,20 @@ export const eventSchema = z.discriminatedUnion("type", [
     pkg: z.string().min(1).optional(),
   }),
   item.extend({ type: z.literal("tirion_session_resumed"), sessionId }),
+  base.extend({ type: z.literal("train_started"), branch: text, base: text, count: z.number().int().nonnegative() }),
+  base.extend({ type: z.literal("train_item_added"), ...trainItemFields, byTirion: z.boolean(), note: z.string().optional() }),
+  base.extend({ type: z.literal("train_item_excluded"), ...trainItemFields, message: text }),
+  base.extend({
+    type: z.literal("train_done"),
+    message: text,
+    included: z.number().int().nonnegative(),
+    excluded: z.number().int().nonnegative(),
+    branch: z.string().optional(),
+    prUrl: z.string().optional(),
+    auditBefore: auditCountsSchema.optional(),
+    auditAfter: auditCountsSchema.optional(),
+    diffs,
+  }),
 ]);
 
 export type NightEvent = z.infer<typeof eventSchema>;

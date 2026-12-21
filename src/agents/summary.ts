@@ -2,6 +2,7 @@ import { z } from "zod";
 import { SEVERITY_RANK, highestSeverity, securitySchema, severitySchema, type Severity } from "../state/security.js";
 import { metricDiffSchema, type NightEvent } from "../state/events.js";
 import type { Item, RunState } from "../state/state.js";
+import { auditCountsSchema, trainPackageSchema } from "../state/train.js";
 import { conflictingPackages, tidyInstallReason } from "../tools/peer.js";
 import { issueUrl } from "../tools/sonar.js";
 import { oneLineSummary } from "./pr-body.js";
@@ -47,6 +48,28 @@ const itemSummary = z.object({
   /** Advisories the target version resolves; absent in older summaries. */
   security: securitySchema.optional(),
   replacedBy: z.object({ kind: z.enum(["replaced", "removed"]), with: z.string().optional() }).optional(),
+});
+
+const trainRow = z.object({
+  number: z.number(),
+  title: z.string(),
+  url: z.string(),
+  packages: z.array(trainPackageSchema),
+  severity: severitySchema.optional(),
+  bump: z.enum(["patch", "minor", "major"]).optional(),
+});
+
+/** The merge train: one PR combining the night's PRs, what it left out and why, the audit before and after. */
+const trainSummary = z.object({
+  status: z.enum(["running", "done"]),
+  branch: z.string().optional(),
+  prUrl: z.string().optional(),
+  message: z.string().optional(),
+  included: z.array(trainRow.extend({ byTirion: z.boolean(), note: z.string().optional() })),
+  excluded: z.array(trainRow.extend({ reason: z.string() })),
+  auditBefore: auditCountsSchema.optional(),
+  auditAfter: auditCountsSchema.optional(),
+  diffs: z.array(diff),
 });
 
 export const summarySchema = z.object({
@@ -96,6 +119,8 @@ export const summarySchema = z.object({
       }),
     )
     .optional(),
+  /** Absent in older summaries and on nights without a train. */
+  train: trainSummary.optional(),
   timeline: z.array(
     z.object({ ts: z.string(), lane, type: z.string(), pkg: z.string().optional(), label: z.string() }),
   ),
@@ -390,6 +415,10 @@ const LABELS: { [K in NightEvent["type"]]: (event: OfType<K>) => string } = {
   janitor_issue_failed: (e) => `Janitor left ${e.rule} in ${e.file}: ${e.message}`,
   orphan_killed: (e) => `Killed orphaned process ${e.pid}${e.pkg === undefined ? "" : ` (${e.pkg})`}`,
   orphan_check_skipped: (e) => `Orphan check skipped for ${e.pkg}: ${e.message}`,
+  train_started: (e) => `Merge train started on ${e.branch}: ${e.count} eligible PR(s)`,
+  train_item_added: (e) => `Merge train: added #${e.prNumber}${e.byTirion ? " (fixed by Tirion)" : ""}`,
+  train_item_excluded: (e) => `Merge train: left out #${e.prNumber}: ${e.message}`,
+  train_done: (e) => `Merge train done: ${e.included} in, ${e.excluded} out${e.prUrl === undefined ? "" : `, ${e.prUrl}`}`,
 };
 
 function labelOf(event: NightEvent): string {
@@ -431,6 +460,50 @@ export function janitorOf(events: readonly NightEvent[]): NonNullable<Summary["j
   return [...latest.values()];
 }
 
+type TrainItemEvent = OfType<"train_item_added"> | OfType<"train_item_excluded">;
+
+function trainRowOf(event: TrainItemEvent): z.infer<typeof trainRow> {
+  return {
+    number: event.prNumber,
+    title: event.prTitle,
+    url: event.prUrl,
+    packages: event.packages,
+    ...(event.severity === undefined ? {} : { severity: event.severity }),
+    ...(event.bump === undefined ? {} : { bump: event.bump }),
+  };
+}
+
+/** The latest train of the night, from its events: the last decision per PR wins. */
+export function trainOf(events: readonly NightEvent[]): Summary["train"] {
+  const start = events.map((event) => event.type).lastIndexOf("train_started");
+  const own = events.slice(Math.max(start, 0)).filter((event) => event.type.startsWith("train_"));
+  if (own.length === 0) {
+    return undefined;
+  }
+  const decided = new Map<number, TrainItemEvent>();
+  for (const event of own) {
+    if (event.type === "train_item_added" || event.type === "train_item_excluded") {
+      decided.set(event.prNumber, event);
+    }
+  }
+  const rows = [...decided.values()];
+  const done = last(own, "train_done");
+  const included = rows.flatMap((e) => (e.type === "train_item_added" ? [{ ...trainRowOf(e), byTirion: e.byTirion, ...(e.note === undefined ? {} : { note: oneLineSummary(e.note) }) }] : []));
+  const excluded = rows.flatMap((e) => (e.type === "train_item_excluded" ? [{ ...trainRowOf(e), reason: e.message }] : []));
+  const branch = done?.branch ?? last(own, "train_started")?.branch;
+  return {
+    status: done === undefined ? "running" : "done",
+    ...(branch === undefined ? {} : { branch }),
+    ...(done?.prUrl === undefined ? {} : { prUrl: done.prUrl }),
+    ...(done === undefined ? {} : { message: done.message }),
+    included,
+    excluded,
+    ...(done?.auditBefore === undefined ? {} : { auditBefore: done.auditBefore }),
+    ...(done?.auditAfter === undefined ? {} : { auditAfter: done.auditAfter }),
+    diffs: done?.diffs ?? [],
+  };
+}
+
 function outdatedOf(events: readonly NightEvent[], fallback: number): number {
   const message = last(events, "queue_built")?.message;
   const found = message === undefined ? undefined : countBefore(message, " outdated");
@@ -469,6 +542,7 @@ export function buildSummary(allEvents: readonly NightEvent[], state: RunState, 
   const alreadyOpen = items.filter((item) => item.reason?.startsWith("PR already open") === true);
   const outdatedBefore = outdatedOf(events, items.length);
   const security = securityOf(items);
+  const train = trainOf(events);
   const baseline: Record<string, number> = {};
   for (const diffs of items.map((item) => item.sonar?.diffs ?? [])) {
     for (const entry of diffs) {
@@ -499,6 +573,7 @@ export function buildSummary(allEvents: readonly NightEvent[], state: RunState, 
     ...(security === undefined ? {} : { security }),
     ...(blockers.length === 0 ? {} : { blockers }),
     ...(janitor.length === 0 ? {} : { janitor }),
+    ...(train === undefined ? {} : { train }),
     timeline: events.map((event) => ({
       ts: event.ts,
       lane: event.agent,

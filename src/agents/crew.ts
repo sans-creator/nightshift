@@ -23,6 +23,7 @@ import { generateSummary } from "./summary-file.js";
 import { patrolExecutionId, reportCycle, runPatrolJobs, runPatrolWindow } from "./patrol.js";
 import { returnToMain } from "./rollback.js";
 import { runScout } from "./scout.js";
+import { runNightTrain } from "./train.js";
 import { runUpgrader } from "./upgrader.js";
 
 /** Omega finds a provider by id, and an agent's `model` must equal it. */
@@ -200,6 +201,7 @@ export function buildCrew(ctx: RunContext): Night {
       await runPatrolWindow(ctx, (cycle) => patrolCycle(ctx, crew, cycle));
     }
     await returnToMain(ctx);
+    await runNightTrain(ctx);
     return finishJob(ctx);
   };
   const orchestrator = stepAgent(ORCHESTRATOR_ID, "Run the night's crew.");

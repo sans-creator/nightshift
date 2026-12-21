@@ -19,11 +19,19 @@ import {
   trackedFiles,
   cleanUntracked,
   inspectChanges,
+  fetchBranch,
+  branchPatch,
+  applyPatch,
+  showFile,
+  headCommit,
+  conflictMarkers,
+  mergeBase,
 } from "../tools/git.js";
+import { applyDependencyChanges } from "../tools/manifest.js";
 import { audit } from "../tools/audit.js";
-import { findOpenPullRequest, openPullRequest } from "../tools/gh.js";
+import { editPullRequest, findOpenPullRequest, listOpenPullRequests, openPullRequest } from "../tools/gh.js";
 import { installedMismatches, readLocked } from "../tools/lockfile.js";
-import { addExact, addExactGroup, viewDeprecation, install, outdated, readPinned, readScripts, runScript, uninstall, verifyLockfile } from "../tools/npm.js";
+import { addExact, addExactGroup, viewDeprecation, install, outdated, readPinned, readScripts, runScript, uninstall, updateLockfile, verifyLockfile } from "../tools/npm.js";
 import { packageInUse } from "../tools/usage.js";
 import { fingerprintTarget } from "./fingerprint.js";
 import { ensureLocalExcludes } from "../tools/exclude.js";
@@ -89,6 +97,17 @@ export interface Tools {
   readPinned: typeof readPinned;
   openPullRequest: typeof openPullRequest;
   findOpenPullRequest: typeof findOpenPullRequest;
+  listOpenPullRequests: typeof listOpenPullRequests;
+  editPullRequest: typeof editPullRequest;
+  fetchBranch: typeof fetchBranch;
+  branchPatch: typeof branchPatch;
+  applyPatch: typeof applyPatch;
+  showFile: typeof showFile;
+  headCommit: typeof headCommit;
+  conflictMarkers: typeof conflictMarkers;
+  mergeBase: typeof mergeBase;
+  updateLockfile: typeof updateLockfile;
+  applyDependencyChanges: typeof applyDependencyChanges;
 }
 
 export const realTools: Tools = {
@@ -135,6 +154,17 @@ export const realTools: Tools = {
   readPinned,
   openPullRequest,
   findOpenPullRequest,
+  listOpenPullRequests,
+  editPullRequest,
+  fetchBranch,
+  branchPatch,
+  applyPatch,
+  showFile,
+  headCommit,
+  conflictMarkers,
+  mergeBase,
+  updateLockfile,
+  applyDependencyChanges,
 };
 
 export interface RunContext {

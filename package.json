@@ -12,6 +12,7 @@
     "start": "node --env-file=.env dist/index.js",
     "report": "node dist/report-cli.js",
     "night": "node --env-file=.env dist/index.js",
+    "train": "node --env-file=.env dist/train-cli.js",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "lint": "eslint .",

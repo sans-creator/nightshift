@@ -50,6 +50,15 @@ const configSchema = z.object({
   /** Minutes between patrol cycles. */
   PATROL_INTERVAL_MIN: positiveNumber.default(30),
   MAX_TIRION_ATTEMPTS_PER_PKG: positiveInt,
+  /** The merge train runs at the end of the night unless this is "off". */
+  MERGE_TRAIN: z
+    .string()
+    .default("on")
+    .transform((value): "on" | "off" => (value.trim().toLowerCase() === "off" ? "off" : "on")),
+  /** Tirion calls one merge train may spend on combinations that break (they count toward the night's too). */
+  MERGE_TRAIN_MAX_TIRION: z.coerce.number().int().nonnegative().default(3),
+  /** The train's time box in minutes, from the later of the night window's end and the train's start. */
+  MERGE_TRAIN_MAX_MINUTES: positiveNumber.default(120),
   RUN_BUDGET_USD: positiveNumber,
   HEARTBEAT_INTERVAL_SEC: positiveNumber,
   WORKER_IDLE_TIMEOUT_SEC: positiveNumber,

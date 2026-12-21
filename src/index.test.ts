@@ -89,6 +89,18 @@ describe("one package through the Omega crew", () => {
     expect(await submitOnce(restarted)).toBe(false);
   });
 
+  it("runs the merge train once at the end of the night, just before job_finished, when MERGE_TRAIN is on", async () => {
+    const o = options({ WORKER_IDLE_TIMEOUT_SEC: 0.3, MERGE_TRAIN: "on" });
+    const night = await buildNight(o);
+    await submitOnce(night);
+    await night.worker.run();
+    const types = (await readEvents(join(dir, "events.jsonl"))).events.map((event) => event.type);
+    expect(types.slice(-3)).toEqual(["train_started", "train_done", "job_finished"]);
+    expect(o.tools.listOpenPullRequests).toHaveBeenCalledTimes(1);
+    const summary = JSON.parse(readFileSync(join(dir, "summary.json"), "utf8")) as { train?: { status: string; included: unknown[] } };
+    expect(summary.train).toMatchObject({ status: "done", included: [] });
+  });
+
   it("emits `resumed` naming the position after a crash", async () => {
     const night = await buildNight(options());
     const items = [{ pkg: "a", from: "1.0.0", to: "1.0.1", bump: "patch" as const, status: "in_progress" as const, attempts: 1, restartAttempts: 0, tirionCallsUsed: 0 }];

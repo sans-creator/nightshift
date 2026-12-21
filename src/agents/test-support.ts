@@ -27,6 +27,9 @@ export const CONFIG: Config = {
   TIRION_TIMEOUT_SEC: 600,
   MAX_TIRION_CALLS_PER_RUN: 10,
   MAX_TIRION_ATTEMPTS_PER_PKG: 2,
+  MERGE_TRAIN: "off",
+  MERGE_TRAIN_MAX_TIRION: 3,
+  MERGE_TRAIN_MAX_MINUTES: 120,
   RUN_BUDGET_USD: 5,
   HEARTBEAT_INTERVAL_SEC: 300,
   WORKER_IDLE_TIMEOUT_SEC: 25200,
@@ -144,6 +147,17 @@ export function makeTools(): MockTools {
     readPinned: vi.fn().mockResolvedValue({ ok: true, versions: {} }),
     getMeasures: vi.fn().mockResolvedValue({ ok: true, measures: { ...BASE_MEASURES } }),
     openPullRequest: vi.fn().mockResolvedValue({ ok: true, url: "https://github.com/o/r/pull/1" }),
+    listOpenPullRequests: vi.fn().mockResolvedValue({ ok: true, prs: [] }),
+    editPullRequest: vi.fn().mockImplementation(async (_cwd: string, input: { url: string }) => ({ ok: true, url: input.url })),
+    fetchBranch: git(),
+    branchPatch: vi.fn().mockResolvedValue({ ...ok, patch: "", files: [] }),
+    applyPatch: git(),
+    showFile: vi.fn().mockResolvedValue({ ...ok, text: "{}" }),
+    headCommit: vi.fn().mockResolvedValue({ ...ok, sha: "base-sha" }),
+    conflictMarkers: vi.fn().mockResolvedValue([]),
+    mergeBase: vi.fn().mockResolvedValue({ ...ok, sha: "base-sha" }),
+    updateLockfile: git(),
+    applyDependencyChanges: vi.fn().mockResolvedValue({ ok: true }),
   };
   return tools as unknown as MockTools;
 }
