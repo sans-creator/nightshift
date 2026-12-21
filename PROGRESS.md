@@ -192,5 +192,31 @@ THREE TRAPS, each of which silently breaks a hackathon requirement:
 - Tirion's own `budget` classification and our MAX_TIRION_CALLS_PER_RUN both map to
   budget-exhausted. Split them: ours is known and local, Tirion's is external.
 
+## 18-21 Dec: real runs, janitor, quality pass (coach notes)
+Archives: /root/nightshift-runs/run11..run18. Public raw logs: evidence/ (byte-identical
+except 11 lines where local paths became <path>; checked line by line).
+- run 11 (18 Dec, 17:07-23:22 UTC, 6h15m, max gap 5 min): 39 packages, 29 PRs on the fork.
+  Exposed: PR #23 committed yarn.lock (CI red) -> 11446a8 lockfile integrity; pruning removed
+  eslint-plugin-security -> 2b107ee; "incomplete" unmapped; lockfile-based "from".
+- runs 12-13: verify runs. mongoose 5->9 (#34), jest 30 (#33), nodemailer 10 (#35) green.
+- run 14: first janitor run. Sonar REJECTED Tirion's 3 NoSQL-injection fixes (still reported).
+  Root causes: dirty node_modules after a failed group install, no taint flows in prompt.
+- run 15: with Sonar data flows -> all 3 S5147 fixed (#39-#41) + S4684 #37, S5122 #38,
+  S5332 #42 (needs-human: behaviour change). 5th issue stopped cleanly on Claude quota.
+- run 16 (19 Dec, 11:37-17:52 UTC, 6h15m, 0 restarts): janitor #43-#45; every one of the
+  fork's 12 open Sonar issues now has a verified fix PR (#37-#45).
+- Opus 5.5 quality pass (94840c2..a5b069c, 11 commits): pid reuse on crash recovery, secrets
+  no longer inherited by child processes, idempotent rollback, serialised saves, shared helpers.
+  Follow-ups: data/ 0700/0600, secret scrub on every event/prompt/PR, SPEC documents
+  allow-and-record. Sonar gate caught S7727 (reduce(scrubSecret)) + S8786 regex -> d217b1f.
+- runs 17-18: verify after the quality pass, end to end (compression -> PR #46).
+- Flaky CI test (index.test "expected running to be finished") -> 50866c1, 30/30 local runs.
+- Morning Report: one page per night from evidence/, Nights list, Sonar fixes in headline
+  (401a1d5). Live: https://sans-creator.github.io/nightshift/
+- Headless Tirion cannot push (sandbox network = npm registry only): coach checks the commit's
+  files and pushes. Long silent shell commands drop the provider stream: keep them short.
+- Open: video on 22 Dec morning (Tirion building, agents, pull-the-plug), feedback form,
+  restore AC sleep after the hackathon (powercfg /change standby-timeout-ac 5).
+
 ## Notes / blockers
 - Tirion Desktop GUI deps installed (libxkbcommon-x11-0, libasound2t64) for demo video.
