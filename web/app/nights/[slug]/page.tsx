@@ -13,5 +13,5 @@ export default async function NightPage({ params }: { params: Promise<{ slug: st
   const nights = loadNights();
   const night = findNight(nights, slug);
   if (!night) notFound();
-  return <NightReport summary={night.summary} nights={nights} />;
+  return <NightReport summary={night.summary} nights={nights} slug={night.slug} />;
 }
