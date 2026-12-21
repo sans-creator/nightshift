@@ -1,8 +1,9 @@
 import type { Summary } from "../../src/agents/summary.js";
 import type { Night } from "../lib/nights";
 import {
-  activityBuckets, bentoTiles, donutSegments, evidenceUrl, featureKeys, navSections, nightCard, outcomeCounts, pullsUrl, statusPill, timelineChart,
+  activityBuckets, bentoTiles, donutSegments, evidenceUrl, featureKeys, isQuiet, navSections, nightCard, outcomeCounts, pullsUrl, statusPill, timelineChart, type Tile,
 } from "../lib/charts";
+import { elsewhere, overviewTiles } from "../lib/overview";
 import { baselineRatings, beforeAfterBars, beforeAfterHeadline, heroSentence, subtitle, trainView } from "../lib/format";
 import { Heatmap, OutcomeDonut } from "./Charts";
 import { Footer, NightCards, TopNav } from "./Frame";
@@ -31,22 +32,41 @@ function Hero({ summary, slug }: { summary: Summary; slug: string }) {
   );
 }
 
+function tileClass(tile: Tile, featured: ReadonlySet<string>): string {
+  if (isQuiet(tile)) return "card tile quiet";
+  return featured.has(tile.key) ? "card tile feature" : "card tile";
+}
+
+function Tiles({ tiles, featured = new Set() }: { tiles: readonly Tile[]; featured?: ReadonlySet<string> }) {
+  return (
+    <ul className="bento">
+      {tiles.map((tile) => (
+        <li key={tile.key} className={tileClass(tile, featured)}>
+          <span className="value">{tile.value}</span>
+          <span className="tlabel">{tile.label}</span>
+          <p className="context">{tile.context}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function AllNights({ nights }: { nights: readonly Night[] }) {
+  return (
+    <section id="all" className="section overview" aria-labelledby="all-label">
+      <Label id="all">all nights.</Label>
+      <Tiles tiles={overviewTiles(nights)} />
+    </section>
+  );
+}
+
 function Tonight({ summary }: { summary: Summary }) {
   const ratings = baselineRatings(summary);
   const tiles = bentoTiles(summary);
-  const featured = featureKeys(tiles);
   return (
     <section id="tonight" className="section" aria-labelledby="tonight-label">
       <Label id="tonight">tonight.</Label>
-      <ul className="bento">
-        {tiles.map((tile) => (
-          <li key={tile.key} className={`card tile${featured.has(tile.key) ? " feature" : ""}`}>
-            <span className="value">{tile.value}</span>
-            <span className="tlabel">{tile.label}</span>
-            <p className="context">{tile.context}</p>
-          </li>
-        ))}
-      </ul>
+      <Tiles tiles={tiles} featured={featureKeys(tiles)} />
       <div className="dash">
         <article className="card">
           <p className="card-title">activity · events per 10 minutes</p>
@@ -68,18 +88,20 @@ function Tonight({ summary }: { summary: Summary }) {
   );
 }
 
-export function NightReport({ summary, nights, slug }: { summary: Summary; nights: readonly Night[]; slug: string }) {
+export function NightReport({ summary, nights, slug, overview = false }: { summary: Summary; nights: readonly Night[]; slug: string; overview?: boolean }) {
   const train = trainView(summary);
+  const other = elsewhere(nights, slug);
   return (
     <div className="page">
-      <TopNav links={navSections(summary)} />
+      <TopNav links={navSections(summary, { overview, sonarElsewhere: other.sonar !== undefined })} />
       <main id="main" className="wrap">
         <Hero summary={summary} slug={slug} />
+        {overview ? <AllNights nights={nights} /> : null}
         <Tonight summary={summary} />
-        {train ? <MergeTrain train={train} /> : null}
-        <Security summary={summary} />
+        <MergeTrain train={train} elsewhere={other.train} />
+        <Security summary={summary} elsewhere={other.security} />
         <NeedsYou summary={summary} />
-        <SonarFixes summary={summary} />
+        <SonarFixes summary={summary} elsewhere={other.sonar} />
         <PullRequests summary={summary} />
         <section id="timeline" className="section" aria-labelledby="timeline-label">
           <Label id="timeline">timeline.</Label>

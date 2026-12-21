@@ -5,5 +5,5 @@ import { loadNights } from "../lib/nights";
 export default function Page() {
   const nights = loadNights();
   const latest = nights[0];
-  return latest ? <NightReport summary={latest.summary} nights={nights} slug={latest.slug} /> : null;
+  return latest ? <NightReport summary={latest.summary} nights={nights} slug={latest.slug} overview /> : null;
 }

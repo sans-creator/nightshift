@@ -1,12 +1,27 @@
+import Link from "next/link";
 import type { Summary } from "../../src/agents/summary.js";
 import { janitorRows, securityView, sections, type TrainView } from "../lib/format";
-import { severityBars } from "../lib/charts";
+import { pullsCount, severityBars } from "../lib/charts";
+import type { NightRef } from "../lib/overview";
 import { cardText } from "../lib/text";
 import { SeverityBars } from "./Charts";
 import { BumpPill, ItemCard, PrLink, SeverityPill, StatusPill } from "./ItemCard";
 import { Rich } from "./Rich";
 
-export function Label({ id, children, count }: { id: string; children: string; count?: number }) {
+/** A muted placeholder for a section this night has no data for, linking to the night that does. */
+export function EmptySection({ id, title, none, elsewhere }: { id: string; title: string; none: string; elsewhere: NightRef | undefined }) {
+  return (
+    <section id={id} className="section" aria-labelledby={`${id}-label`}>
+      <Label id={id}>{title}</Label>
+      <p className="card empty">
+        {none}
+        {elsewhere ? <> See <Link href={`/nights/${elsewhere.slug}/#${id}`}>{elsewhere.date}</Link>.</> : <> No archived night has one yet; see <Link href="/nights/">all nights</Link>.</>}
+      </p>
+    </section>
+  );
+}
+
+export function Label({ id, children, count }: { id: string; children: string; count?: number | string }) {
   return (
     <h2 className="label" id={`${id}-label`}>
       {children}
@@ -15,7 +30,8 @@ export function Label({ id, children, count }: { id: string; children: string; c
   );
 }
 
-export function MergeTrain({ train }: { train: TrainView }) {
+export function MergeTrain({ train, elsewhere }: { train: TrainView | undefined; elsewhere?: NightRef | undefined }) {
+  if (train === undefined) return <EmptySection id="train" title="merge train." none="No merge train ran this night." elsewhere={elsewhere} />;
   return (
     <section id="train" className="section" aria-labelledby="train-label">
       <Label id="train">merge train.</Label>
@@ -74,10 +90,10 @@ export function MergeTrain({ train }: { train: TrainView }) {
   );
 }
 
-export function Security({ summary }: { summary: Summary }) {
+export function Security({ summary, elsewhere }: { summary: Summary; elsewhere?: NightRef | undefined }) {
   const security = securityView(summary);
   const bars = severityBars(summary);
-  if (security === undefined && bars.length === 0) return null;
+  if (security === undefined && bars.length === 0) return <EmptySection id="security" title="security." none="No security advisories were tracked this night." elsewhere={elsewhere} />;
   return (
     <section id="security" className="section" aria-labelledby="security-label">
       <Label id="security">security.</Label>
@@ -157,9 +173,9 @@ export function NeedsYou({ summary }: { summary: Summary }) {
   );
 }
 
-export function SonarFixes({ summary }: { summary: Summary }) {
+export function SonarFixes({ summary, elsewhere }: { summary: Summary; elsewhere?: NightRef | undefined }) {
   const rows = janitorRows(summary);
-  if (rows.length === 0) return null;
+  if (rows.length === 0) return elsewhere ? <EmptySection id="sonar" title="sonar fixes." none="The janitor did not run this night." elsewhere={elsewhere} /> : null;
   return (
     <section id="sonar" className="section" aria-labelledby="sonar-label">
       <Label id="sonar" count={rows.filter((row) => row.status === "fixed").length}>sonar fixes.</Label>
@@ -194,7 +210,7 @@ export function PullRequests({ summary }: { summary: Summary }) {
   if (opened.length + waiting.length + other.length === 0) return null;
   return (
     <section id="prs" className="section" aria-labelledby="prs-label">
-      <Label id="prs" count={opened.length}>pull requests.</Label>
+      <Label id="prs" count={pullsCount(summary)}>pull requests.</Label>
       {opened.length > 0 ? (
         <>
           <div className="card table-card scroll-x">
