@@ -73,3 +73,46 @@ Day run with the Sonar janitor: 39 packages already up to date or skipped, Tirio
 | `janitor_issue_fixed` | 3 |
 | `patrol_cycle_done` | 12 |
 | `job_finished` | 1 |
+
+## Crash recovery
+
+These three runs are short crash drills, not 6-hour runs. They ran against the **fixture repo `sans-creator/orders-api`, not the fork**
+(14 queue items). Each folder holds `events.jsonl` and `run.log`, copied byte-for-byte (these files contain no local paths, so nothing was replaced).
+`run.log` is the process's startup output and carries no timestamps. The exact instant of each `kill -9` is not logged either:
+the kill happened after the last event before the gap and before the `resumed` event, and the table gives both bounds.
+`src/evidence.test.ts` recomputes every value below from the committed files.
+
+| folder | last event before the crash | `resumed` event | Tirion session before and after |
+|---|---|---|---|
+| `2026-12-18-pull-the-plug` | 2026-12-18T11:21:48.601Z (`tirion_fix_started`) | 2026-12-18T11:22:46.184Z | `ns-night-2026-12-18-b0570709-glob-8.1.0-15.0.8` (`tirion_fix_started`), same id in `tirion_session_resumed` at 2026-12-18T11:23:25.541Z |
+| `2026-12-18-orphan-reaped` | 2026-12-18T11:32:27.659Z (`tirion_fix_started`) | 2026-12-18T11:32:54.160Z | `ns-night-2026-12-18-651f29d3-glob-8.1.0-15.0.8` (`tirion_fix_started`), same id in `tirion_session_resumed` at 2026-12-18T11:33:49.632Z |
+| `2026-12-18-window-crash` | 2026-12-18T13:40:52.088Z (`patrol_cycle_done`, cycle 1) | 2026-12-18T13:41:17.691Z | none open: the only session, `ns-night-2026-12-18-04c95069-glob-8.1.0-15.0.8`, had finished at 13:37:46Z, before the crash |
+
+### 2026-12-18-pull-the-plug
+
+`kill -9` while Tirion was fixing the `glob` upgrade (item 11/14). On restart the run resumed item 11 and continued the same Tirion session.
+
+```sh
+grep '"resumed"' evidence/2026-12-18-pull-the-plug/events.jsonl   # "Resuming from item 11/14: ... 1 with a resumable Tirion session ..."
+grep -E '"tirion_fix_started"|"tirion_session_resumed"' evidence/2026-12-18-pull-the-plug/events.jsonl   # same sessionId twice
+cat evidence/2026-12-18-pull-the-plug/run.log   # "previous run (pid 158966) is gone; treating it as crashed and recovering"
+```
+
+### 2026-12-18-orphan-reaped
+
+`kill -9` while the Tirion child process was running. On restart the orphaned child process group was killed before the run resumed.
+
+```sh
+grep 'orphaned' evidence/2026-12-18-orphan-reaped/run.log   # "killing orphaned child process group 165563 left by the crashed run"
+grep '"resumed"' evidence/2026-12-18-orphan-reaped/events.jsonl
+grep -E '"tirion_fix_started"|"tirion_session_resumed"' evidence/2026-12-18-orphan-reaped/events.jsonl   # same sessionId twice
+```
+
+### 2026-12-18-window-crash
+
+`kill -9` during the patrol wait of the night window (after cycle 1). The restarted run did not redo cycle 1 and waited for the next cycle.
+
+```sh
+grep '"resumed"' evidence/2026-12-18-window-crash/events.jsonl   # "Resumed after a crash during the patrol wait: next cycle 2 at 13:43:52 UTC, window ends 13:44:44 UTC"
+grep '"patrol_cycle_started"' evidence/2026-12-18-window-crash/events.jsonl   # cycle 2 starts at 13:43:52.118Z
+```
