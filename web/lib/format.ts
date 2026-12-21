@@ -34,6 +34,8 @@ export function sonarFixed(summary: Summary): number {
 
 /** The headline without the duration: what was checked, opened, fixed and what needs you. */
 export function headlineParts(summary: Summary): string[] {
+  const train = trainOnly(summary) ? trainView(summary) : undefined;
+  if (train !== undefined) return trainParts(train);
   const { hero } = summary;
   const sonar = sonarFixed(summary);
   const quiet = sonar > 0 && hero.prsOpened === 0 && hero.fixedByTirion === 0;
@@ -42,6 +44,21 @@ export function headlineParts(summary: Summary): string[] {
     ...(quiet ? [] : [`${plural(hero.prsOpened, "PR")} opened`, `${hero.fixedByTirion} fixed by Tirion`]),
     ...(sonar > 0 ? [`${plural(sonar, "Sonar issue")} fixed by Tirion`] : []),
     `${hero.needsYou} ${hero.needsYou === 1 ? "needs" : "need"} you`,
+  ];
+}
+
+/** A night that only ran the merge train (`pnpm train`): no queue, no packages checked, no janitor work. */
+export function trainOnly(summary: Summary): boolean {
+  const idle = summary.hero.packagesChecked === 0 && summary.items.length === 0 && (summary.janitor ?? []).length === 0;
+  return idle && summary.train !== undefined;
+}
+
+function trainParts(train: TrainView): string[] {
+  return [
+    `${plural(train.included.length, "PR")} combined`,
+    `${train.leftOut.length} left out`,
+    ...(train.superseded.length > 0 ? [`${train.superseded.length} superseded`] : []),
+    ...(train.heldBack.length > 0 ? [`${train.heldBack.length} held back`] : []),
   ];
 }
 
@@ -73,10 +90,31 @@ export interface TrainView {
   prUrl: string | undefined;
   running: boolean;
   included: Array<{ number: number; url: string; packages: string; versions: string; security: string; byTirion: boolean; note: string | undefined }>;
-  excluded: Array<{ number: number; url: string; packages: string; reason: string }>;
+  /** Left out for a conflict or failing checks. */
+  leftOut: TrainOutRow[];
+  /** A higher bump of the same package is in another PR. */
+  superseded: TrainOutRow[];
+  /** Held back by the Sonar bisection. */
+  heldBack: TrainOutRow[];
   /** Severity rows, before and after; empty when the audit never ran. */
   audit: Array<{ severity: string; before: string; after: string }>;
   diffs: DiffRow[];
+}
+
+export interface TrainOutRow {
+  number: number;
+  url: string;
+  packages: string;
+  reason: string;
+}
+
+export type TrainOutcome = "leftOut" | "superseded" | "heldBack";
+
+/** summary.json keeps every PR not in the train in one list; the train's own reason wording tells them apart. */
+export function outcomeOf(reason: string): TrainOutcome {
+  if (reason.startsWith("superseded by #")) return "superseded";
+  if (reason.startsWith("held back: ")) return "heldBack";
+  return "leftOut";
 }
 
 const AUDIT_ROWS = ["critical", "high", "moderate", "low", "total"] as const;
@@ -87,13 +125,17 @@ export function trainView(summary: Summary): TrainView | undefined {
   if (train === undefined) return undefined;
   const { auditBefore: before, auditAfter: after } = train;
   const count = (value: number | undefined): string => (value === undefined ? "n/a" : String(value));
+  const out = train.excluded.map((row): TrainOutRow => ({ number: row.number, url: row.url, packages: packageList(row.packages), reason: row.reason }));
+  const outOf = (outcome: TrainOutcome): TrainOutRow[] => out.filter((row) => outcomeOf(row.reason) === outcome);
   return {
     headline: trainHeadline(summary),
     message: train.message,
     prUrl: train.prUrl,
     running: train.status === "running",
     included: train.included.map((row) => ({ number: row.number, url: row.url, packages: packageList(row.packages), versions: versionList(row.packages), security: row.severity ?? "-", byTirion: row.byTirion, note: row.note })),
-    excluded: train.excluded.map((row) => ({ number: row.number, url: row.url, packages: packageList(row.packages), reason: row.reason })),
+    leftOut: outOf("leftOut"),
+    superseded: outOf("superseded"),
+    heldBack: outOf("heldBack"),
     audit: before === undefined && after === undefined ? [] : AUDIT_ROWS.map((severity) => ({ severity, before: count(before?.[severity]), after: count(after?.[severity]) })),
     diffs: diffRows(train.diffs),
   };

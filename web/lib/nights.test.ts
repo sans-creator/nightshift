@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Summary } from "../../src/agents/summary.js";
-import { findNight, loadNights, nightBlurb, nightsDir, sortNights, type Night } from "./nights.js";
+import { elsewhere } from "./overview.js";
+import { findNight, homeNight, loadNights, nightBlurb, nightsDir, sortNights, type Night } from "./nights.js";
 
 let dir = "";
 afterEach(() => {
@@ -31,6 +32,14 @@ describe("sortNights / findNight", () => {
     expect(findNight(sorted, "c")?.slug).toBe("c");
     expect(findNight(sorted, "zzz")).toBeUndefined();
   });
+
+  it("homeNight skips a train-only night, unless it is the only one", () => {
+    const full = { slug: "full", summary: { hero: { packagesChecked: 3 }, items: [] } as unknown as Summary };
+    const train = { slug: "train", summary: { hero: { packagesChecked: 0 }, items: [], train: { status: "done", included: [], excluded: [], diffs: [] } } as unknown as Summary };
+    expect(homeNight([train, full])?.slug).toBe("full");
+    expect(homeNight([train])?.slug).toBe("train");
+    expect(homeNight([])).toBeUndefined();
+  });
 });
 
 describe("loadNights", () => {
@@ -49,11 +58,15 @@ describe("loadNights", () => {
     expect(() => loadNights({ NIGHTS_DIR: join(dir, "nope") }, "/")).toThrow("No nights directory");
   });
 
-  it("loads the committed evidence: overnight and janitor nights, janitor newest", () => {
+  it("loads the committed evidence: merge train newest, then janitor and overnight; home is the janitor night", () => {
     const nights = loadNights({}, join(import.meta.dirname, ".."));
-    expect(nights.map((n) => n.slug)).toEqual(["2026-12-19-janitor", "2026-12-18-overnight"]);
-    expect(nights[0]?.summary.janitor?.filter((row) => row.status === "fixed")).toHaveLength(3);
-    expect(nights[1]?.summary.hero.prsOpened).toBe(29);
+    expect(nights.map((n) => n.slug)).toEqual(["2026-12-21-merge-train", "2026-12-19-janitor", "2026-12-18-overnight"]);
+    expect(nights[0]?.summary.train).toMatchObject({ prUrl: "https://github.com/sans-creator/node-express-boilerplate/pull/50", auditBefore: { total: 174 }, auditAfter: { total: 122 } });
+    expect(homeNight(nights)?.slug).toBe("2026-12-19-janitor");
+    const links = elsewhere(nights, "2026-12-19-janitor");
+    expect([links.train?.slug, links.security?.slug]).toEqual(["2026-12-21-merge-train", "2026-12-21-merge-train"]);
+    expect(nights[1]?.summary.janitor?.filter((row) => row.status === "fixed")).toHaveLength(3);
+    expect(nights[2]?.summary.hero.prsOpened).toBe(29);
     expect(JSON.stringify(nights)).not.toMatch(/squ_|ghp_|sk-|SONAR_TOKEN/);
   });
 });

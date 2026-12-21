@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Summary } from "../../src/agents/summary.js";
 import {
   securityView, LANES, beforeAfterBars, beforeAfterHeadline, baselineRatings, clock, costLine, heroTiles, nightDate, ratingLetter, repoUrl, sections, sonarGlance, subtitle, waitingRows, diffRows, formatCost, formatDuration, formatMetric, groupByLane, heroSentence,
-  needsYouItems, reviewLine, janitorRows, nightBounds, positionPct, shortPr, sonarBadge, sortItems, statusLabel, trainHeadline, trainView, type ItemView,
+  needsYouItems, reviewLine, janitorRows, nightBounds, positionPct, shortPr, sonarBadge, sortItems, statusLabel, trainHeadline, trainOnly, trainView, headlineParts, type ItemView,
 } from "./format.js";
 
 const item = (over: Partial<ItemView>): ItemView => ({ pkg: "a", from: "1", to: "2", bump: "patch", status: "pr_opened", needsYou: false, rolledBack: false, ...over });
@@ -46,7 +46,11 @@ describe("merge train", () => {
     prUrl: "https://x/pull/9",
     message: "opened",
     included: Array.from({ length: 31 }, (_, i) => ({ ...row(i + 10), byTirion: i === 0, ...(i === 0 ? { note: "Rounded." } : {}), ...(i === 1 ? { severity: "critical" as const } : {}) })),
-    excluded: [{ ...row(4), packages: [], reason: "tests fail: a › b" }],
+    excluded: [
+      { ...row(4), packages: [], reason: "tests fail: a › b" },
+      { ...row(5), reason: "superseded by #6: it moves p5 to 2.1.0 (this PR: 2.0.0)" },
+      { ...row(7), reason: "held back: Sonar (sonar: coverage 82.7 -> 81)" },
+    ],
     auditBefore: counts(107, 10),
     auditAfter: counts(23, 0),
     diffs: [{ metric: "bugs", baseline: 0, candidate: 0, regressed: false }],
@@ -65,7 +69,9 @@ describe("merge train", () => {
     const view = trainView(withTrain);
     expect(view?.included[0]).toEqual({ number: 10, url: "https://x/pull/10", packages: "p10", versions: "1.0.0 → 2.0.0", security: "-", byTirion: true, note: "Rounded." });
     expect(view?.included[1]?.security).toBe("critical");
-    expect(view?.excluded).toEqual([{ number: 4, url: "https://x/pull/4", packages: "(no dependency change)", reason: "tests fail: a › b" }]);
+    expect(view?.leftOut).toEqual([{ number: 4, url: "https://x/pull/4", packages: "(no dependency change)", reason: "tests fail: a › b" }]);
+    expect(view?.superseded.map((out) => out.number)).toEqual([5]);
+    expect(view?.heldBack).toEqual([{ number: 7, url: "https://x/pull/7", packages: "p7", reason: "held back: Sonar (sonar: coverage 82.7 -> 81)" }]);
     expect(view?.audit[0]).toEqual({ severity: "critical", before: "10", after: "0" });
     expect(view?.diffs[0]).toMatchObject({ metric: "bugs", before: "0", after: "0" });
     const running = trainView({ ...summary, train: { status: "running", included: [], excluded: [], auditBefore: counts(1, 0), diffs: [] } } as Summary);
@@ -73,6 +79,15 @@ describe("merge train", () => {
     expect(trainView({ ...summary, train: { ...train, auditBefore: undefined, auditAfter: undefined } } as Summary)?.audit).toEqual([]);
     expect(trainView(summary)).toBeUndefined();
     expect(heroSentence(summary)).toBe("While you slept: 33m, 14 packages checked, 3 PRs opened, 3 fixed by Tirion, 1 needs you");
+  });
+
+  it("tells a train-only night by what the train did", () => {
+    const only = { ...withTrain, hero: { ...summary.hero, packagesChecked: 0 } } as Summary;
+    expect(trainOnly(only)).toBe(true);
+    expect(trainOnly(withTrain)).toBe(false);
+    expect(trainOnly({ ...only, janitor: [{ rule: "r", file: "f", status: "fixed", issues: [] }] } as Summary)).toBe(false);
+    expect(headlineParts(only)).toEqual(["31 PRs combined", "1 left out", "1 superseded", "1 held back"]);
+    expect(headlineParts({ ...only, train: { ...train, included: [], excluded: [] } } as Summary)).toEqual(["0 PRs combined", "0 left out"]);
   });
 });
 

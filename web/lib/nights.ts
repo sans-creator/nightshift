@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Summary } from "../../src/agents/summary.js";
-import { formatDuration, headlineParts, nightDate } from "./format";
+import { formatDuration, headlineParts, nightDate, trainOnly } from "./format";
 
 export interface Night {
   /** Folder name under evidence/, used as the page path (/nights/<slug>/). */
@@ -33,6 +33,11 @@ export function loadNights(env: NodeJS.ProcessEnv = process.env, cwd: string = p
     }));
   if (nights.length === 0) throw new Error(`No summary.json found under ${dir}`);
   return sortNights(nights);
+}
+
+/** The night the home page shows: the newest full night; a train-only night is reached from its sections' links. */
+export function homeNight(nights: readonly Night[]): Night | undefined {
+  return nights.find((night) => !trainOnly(night.summary)) ?? nights[0];
 }
 
 export function findNight(nights: readonly Night[], slug: string): Night | undefined {

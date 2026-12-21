@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Summary } from "../../src/agents/summary.js";
-import { janitorRows, securityView, sections, type TrainView } from "../lib/format";
+import { janitorRows, securityView, sections, type TrainOutRow, type TrainView } from "../lib/format";
 import { pullsCount, severityBars } from "../lib/charts";
 import type { NightRef } from "../lib/overview";
 import { cardText } from "../lib/text";
@@ -72,21 +72,29 @@ export function MergeTrain({ train, elsewhere }: { train: TrainView | undefined;
         {train.included.filter((row) => row.note).map((row) => (
           <details key={`note-${row.number}`}><summary>Tirion&apos;s note on #{row.number}</summary><Rich text={row.note ?? ""} /></details>
         ))}
-        {train.excluded.length > 0 ? (
-          <div className="card table-card scroll-x">
-            <table>
-              <caption>Left out ({train.excluded.length})</caption>
-              <thead><tr><th scope="col">PR</th><th scope="col">package</th><th scope="col">reason</th></tr></thead>
-              <tbody>
-                {train.excluded.map((row) => (
-                  <tr key={row.number}><th scope="row"><PrLink url={row.url} chip /></th><td className="mono">{row.packages}</td><td className="muted">{row.reason}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
+        <OutTable caption="Left out" rows={train.leftOut} />
+        <OutTable caption="Superseded" rows={train.superseded} />
+        <OutTable caption="Held back by the Sonar bisection" rows={train.heldBack} />
       </div>
     </section>
+  );
+}
+
+/** PRs the train did not include, with the train's reason for each; nothing when there are none. */
+function OutTable({ caption, rows }: { caption: string; rows: readonly TrainOutRow[] }) {
+  if (rows.length === 0) return null;
+  return (
+    <div className="card table-card scroll-x">
+      <table>
+        <caption>{caption} ({rows.length})</caption>
+        <thead><tr><th scope="col">PR</th><th scope="col">package</th><th scope="col">reason</th></tr></thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.number}><th scope="row"><PrLink url={row.url} chip /></th><td className="mono">{row.packages}</td><td className="muted">{row.reason}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
