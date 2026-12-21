@@ -17,6 +17,16 @@ export function trainTitle(included: number, before: AuditCounts | undefined, af
   return `merge train: ${included} PRs, vulnerabilities ${total} (critical ${critical})`;
 }
 
+const metricValue = (value: number | undefined): string => (value === undefined ? "n/a" : String(value));
+
+/** `vulnerabilities before -> after: npm audit 6 -> 1 (critical 1 -> 0, ...); Sonar 6 -> 1`. */
+export function vulnerabilityText(before: AuditCounts | undefined, after: AuditCounts | undefined, diffs: readonly MetricDiff[]): string {
+  const severities = SEVERITIES.map((key) => `${key} ${auditValue(before, key)} -> ${auditValue(after, key)}`).join(", ");
+  const sonar = diffs.find((diff) => diff.metric === "vulnerabilities");
+  const audit = `npm audit ${auditValue(before, "total")} -> ${auditValue(after, "total")} (${severities})`;
+  return `vulnerabilities before -> after: ${audit}; Sonar ${metricValue(sonar?.baseline)} -> ${metricValue(sonar?.candidate)}`;
+}
+
 export function packageNames(packages: readonly TrainPackage[]): string {
   return packages.map((entry) => entry.pkg).join(", ") || "(no dependency change)";
 }
@@ -36,6 +46,8 @@ export interface TrainBodyInput {
   before: AuditCounts | undefined;
   after: AuditCounts | undefined;
   diffs: readonly MetricDiff[];
+  /** Tirion's note on the tests it added to keep coverage, while they are on the train. */
+  coverageNote?: string;
 }
 
 function includedTable(included: readonly TrainEntry[]): string[] {
@@ -60,7 +72,6 @@ function auditTable(before: AuditCounts | undefined, after: AuditCounts | undefi
   return ["| Severity | Base branch | With the train |", "| --- | --- | --- |", ...rows];
 }
 
-const metricValue = (value: number | undefined): string => (value === undefined ? "n/a" : String(value));
 
 function sonarTable(diffs: readonly MetricDiff[]): string[] {
   if (diffs.length === 0) {
@@ -70,12 +81,11 @@ function sonarTable(diffs: readonly MetricDiff[]): string[] {
   return ["| Metric | Base branch | With the train | |", "| --- | --- | --- | --- |", ...rows];
 }
 
-function tirionNotes(included: readonly TrainEntry[]): string[] {
-  const notes = included.filter((entry) => entry.byTirion);
-  if (notes.length === 0) {
-    return ["Every PR combined cleanly; Tirion changed nothing."];
-  }
-  return notes.map((entry) => `- #${entry.number}: ${oneLineSummary(entry.note ?? "") || "(no explanation)"}`);
+function tirionNotes(included: readonly TrainEntry[], coverageNote: string | undefined): string[] {
+  const notes = included.filter((entry) => entry.byTirion).map((entry) => `- #${entry.number}: ${oneLineSummary(entry.note ?? "") || "(no explanation)"}`);
+  const coverage = coverageNote === undefined ? [] : [`- tests added to keep coverage: ${oneLineSummary(coverageNote) || "(no explanation)"}`];
+  const all = [...notes, ...coverage];
+  return all.length === 0 ? ["Every PR combined cleanly; Tirion changed nothing."] : all;
 }
 
 /** The train PR's body: what is in it, what is not and why, the audit and Sonar comparison, Tirion's notes. */
@@ -101,10 +111,12 @@ export function trainBody(input: TrainBodyInput): string {
     "### Audit before and after",
     ...auditTable(input.before, input.after),
     "",
+    vulnerabilityText(input.before, input.after, input.diffs),
+    "",
     "### SonarQube (staging scan of the train vs the base branch)",
     ...sonarTable(input.diffs),
     "",
     "### Tirion's notes on combination fixes",
-    ...tirionNotes(input.included),
+    ...tirionNotes(input.included, input.coverageNote),
   ].join("\n");
 }

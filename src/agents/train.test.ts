@@ -5,7 +5,7 @@ import type { RunState } from "../state/state.js";
 import { readTrain } from "../state/train.js";
 import type { OpenPullRequest } from "../tools/gh.js";
 import type { DependencyChange } from "../tools/manifest.js";
-import { CONFIG, failed, makeHarness, ok, tirionOk, type Harness } from "./test-support.js";
+import { BASE_MEASURES, CONFIG, failed, makeHarness, ok, tirionOk, type Harness } from "./test-support.js";
 import { runMergeTrain, runNightTrain, TIME_BOX_REASON } from "./train.js";
 
 const BASE = { dependencies: { a: "1.0.0", b: "1.0.0", c: "1.0.0" } };
@@ -482,6 +482,176 @@ describe("merge train guards and failures", () => {
     fakeRepo(h);
     h.tools.findOpenPullRequest.mockResolvedValue(failed);
     expect((await runMergeTrain(h.ctx)).message).toBe("gh could not open or update the train PR (nonzero-exit)");
+  });
+});
+
+describe("merge train Sonar recovery", () => {
+  type Measures = Partial<typeof BASE_MEASURES>;
+  const staging = (repo: FakeRepo, over: (work: Set<string>) => Measures, tools: Harness["tools"] = h.tools): void => {
+    tools.getMeasures.mockImplementation(async (key) => ({
+      ok: true, measures: { ...BASE_MEASURES, ...(key === CONFIG.STAGING_SONAR_PROJECT_KEY ? over(repo.work) : {}) },
+    }));
+  };
+  const coverageTests = (repo: FakeRepo, inspect: { added?: string; modified?: string[] } = {}): void => {
+    h.tools.startFix.mockImplementation(async () => (repo.work.add("orders.test"), { ...tirionOk(), finalText: "Covers the order totals." }));
+    h.tools.inspectChanges.mockResolvedValue({ ...ok, added: "+expect(total).toBe(3)", modified: [], deleted: [], patch: "tests", ...inspect });
+  };
+  const lowCoverage = (work: Set<string>): Measures => (work.has("orders.test") ? {} : { coverage: 80 });
+  const heldBack = () => ofType("train_item_excluded").filter((event) => event["outcome"] === "held").map((event) => [event["prNumber"], event["message"]]);
+
+  it("asks Tirion once for tests when coverage alone is refused, rescans, and opens the PR with its note", async () => {
+    await harness();
+    const repo = fakeRepo(h);
+    staging(repo, lowCoverage);
+    coverageTests(repo);
+    const outcome = await runMergeTrain(h.ctx);
+    expect(outcome.prUrl).toBe("https://github.com/o/r/pull/1");
+    expect(h.tools.startFix).toHaveBeenCalledTimes(1);
+    expect(h.tools.startFix.mock.calls[0]?.[0]).toMatchObject({ pkg: "merge-train", from: "coverage" });
+    expect(h.tools.startFix.mock.calls[0]?.[0].prompt).toContain("fell from 88.4% to 80%; at most 1 percentage point(s)");
+    expect(repo.messages.at(-1)).toBe("train: add tests to keep coverage (Tirion)");
+    expect(h.tools.scanCandidate).toHaveBeenCalledTimes(2);
+    const body = h.tools.openPullRequest.mock.calls[0]?.[1].body ?? "";
+    expect(body).toContain("- tests added to keep coverage: Covers the order totals.");
+    expect(body).toContain("vulnerabilities before -> after: npm audit 2 -> 0 (critical 1 -> 0, high 1 -> 0, moderate 0 -> 0, low 0 -> 0); Sonar 0 -> 0");
+    expect(ofType("train_done")[0]).toMatchObject({ included: 3, heldBack: 0, vulnerabilities: expect.stringContaining("npm audit 2 -> 0") });
+    expect((await readTrain(h.dir))?.sonar).toMatchObject({ scans: 2, coverageAsked: true, coverage: { note: "Covers the order totals." } });
+    expect((await readTrain(h.dir))?.tirionCalls).toBe(1);
+  });
+
+  it("holds back the newer half when Sonar refuses for another reason, and opens the PR for the prefix that passes", async () => {
+    await harness();
+    const repo = fakeRepo(h);
+    staging(repo, (work) => (work.has("a@2.0.0") ? { bugs: 1 } : {}));
+    await runMergeTrain(h.ctx);
+    expect(h.tools.startFix).not.toHaveBeenCalled();
+    expect(heldBack()).toEqual([[11, "held back: Sonar (sonar: bugs 0 -> 1)"]]);
+    expect(h.tools.resetHard).toHaveBeenCalledWith("/target", "c2", expect.anything());
+    const input = h.tools.openPullRequest.mock.calls[0]?.[1];
+    expect(input?.title).toBe("merge train: 2 PRs, vulnerabilities 2 -> 0 (critical 1 -> 0)");
+    expect(input?.body).toContain("### Held back by SonarQube (1)");
+    expect(input?.body).toContain("| [#11](https://github.com/o/r/pull/11) | a | held back: Sonar (sonar: bugs 0 -> 1) |");
+    expect(ofType("train_done")[0]).toMatchObject({ included: 2, excluded: 0, heldBack: 1, auditAfter: { total: 0 } });
+  });
+
+  it("bisects until no smaller set is left or the scans run out, and records the audit after either way", async () => {
+    await harness();
+    let repo = fakeRepo(h);
+    staging(repo, (work) => (work.has("c@1.1.0") ? { bugs: 1 } : {}));
+    const outcome = await runMergeTrain(h.ctx);
+    expect(outcome.message).toBe("SonarQube refused the train: sonar: bugs 0 -> 1 (no smaller set of PRs is left to try)");
+    expect(heldBack().map(([number]) => number)).toEqual([11, 12]);
+    expect(h.tools.scanCandidate).toHaveBeenCalledTimes(3);
+    expect(h.tools.push).not.toHaveBeenCalled();
+    expect(ofType("train_done")[0]).toMatchObject({ included: 1, heldBack: 2, auditBefore: { total: 2 }, auditAfter: { total: 0 } });
+    expect(ofType("train_done")[0]?.["message"]).toContain("; vulnerabilities before -> after: npm audit 2 -> 0");
+    await harness({ MERGE_TRAIN_MAX_SCANS: 2 });
+    repo = fakeRepo(h);
+    staging(repo, (work) => (work.has("c@1.1.0") ? { bugs: 1 } : {}));
+    expect((await runMergeTrain(h.ctx)).message).toBe("SonarQube refused the train: sonar: bugs 0 -> 1 (no Sonar scans left: MERGE_TRAIN_MAX_SCANS=2)");
+    expect(h.tools.scanCandidate).toHaveBeenCalledTimes(2);
+    expect(ofType("train_done")[0]).toMatchObject({ auditAfter: { total: 0 } });
+    await harness({ MERGE_TRAIN_MAX_MINUTES: 1 });
+    repo = fakeRepo(h);
+    staging(repo, (work) => (work.has("c@1.1.0") ? { bugs: 1 } : {}));
+    // The clock passes the time box once the first scan ran.
+    h.ctx.now = () => new Date(Date.parse("2026-12-17T06:30:00Z") + (h.tools.scanCandidate.mock.calls.length > 0 ? 120_000 : 0));
+    expect((await runMergeTrain(h.ctx)).message).toBe("SonarQube refused the train: sonar: bugs 0 -> 1 (the merge train's time box ended)");
+    expect(h.tools.scanCandidate).toHaveBeenCalledTimes(1);
+  });
+
+  it("bisects when Tirion's tests do not bring coverage back, dropping them with the held PRs", async () => {
+    await harness();
+    const repo = fakeRepo(h);
+    staging(repo, (work) => (work.has("a@2.0.0") ? { coverage: 80 } : {}));
+    coverageTests(repo);
+    await runMergeTrain(h.ctx);
+    expect(h.tools.startFix).toHaveBeenCalledTimes(1);
+    expect(heldBack()).toEqual([[11, "held back: Sonar (sonar: coverage 88.4 -> 80)"]]);
+    expect(h.tools.openPullRequest.mock.calls[0]?.[1].body).not.toContain("tests added to keep coverage");
+    expect((await readTrain(h.dir))?.sonar).toMatchObject({ scans: 3, coverageAsked: true });
+    expect((await readTrain(h.dir))?.sonar?.coverage).toBeUndefined();
+  });
+
+  it("refuses coverage tests that change existing files, and skips Tirion when its calls are spent", async () => {
+    await harness();
+    const repo = fakeRepo(h);
+    staging(repo, (work) => (work.has("a@2.0.0") && !work.has("orders.test") ? { coverage: 80 } : {}));
+    coverageTests(repo, { modified: ["src/orders.js"] });
+    await runMergeTrain(h.ctx);
+    expect(ofType("warning").at(-1)?.["message"]).toBe("merge train: Tirion's coverage tests were refused: they modify existing files (src/orders.js); only new test files may be added");
+    expect(heldBack().map(([number]) => number)).toEqual([11]);
+    await harness({ MERGE_TRAIN_MAX_TIRION: 0 });
+    staging(fakeRepo(h), lowCoverage);
+    await runMergeTrain(h.ctx);
+    expect(h.tools.startFix).not.toHaveBeenCalled();
+    expect(ofType("warning").at(-1)?.["message"]).toBe("merge train: Tirion was not asked for coverage tests: the train's 0 Tirion call(s) are spent");
+  });
+
+  it("refuses coverage tests that cannot be inspected, change nothing, suppress, add non-test files, or never come", async () => {
+    const cases: Array<[(repo: FakeRepo) => void, string]> = [
+      [() => h.tools.inspectChanges.mockResolvedValue(failed), "Tirion's coverage tests were refused: could not inspect them: 3 tests failed"],
+      [() => h.tools.inspectChanges.mockResolvedValue({ ...ok, added: "", modified: [], deleted: [], patch: "" }), "Tirion's coverage tests were refused: Tirion changed nothing"],
+      [(repo) => coverageTests(repo, { added: "+/* istanbul ignore next */" }), `Tirion's coverage tests were refused: they add "istanbul ignore": a suppression is not a test`],
+      [(repo) => {
+        coverageTests(repo);
+        h.tools.startFix.mockImplementation(async () => (repo.work.add("helper"), tirionOk()));
+      }, "Tirion's coverage tests were refused: they add src/helper.js; only new test files may be added"],
+      [() => h.tools.startFix.mockResolvedValue({ ...tirionOk(), ok: false, reason: "rate-limited", message: "slow" }), "Tirion could not add coverage tests (rate-limited)"],
+    ];
+    for (const [setup, expected] of cases) {
+      await harness();
+      const repo = fakeRepo(h);
+      staging(repo, (work) => (work.has("a@2.0.0") ? { coverage: 80 } : {}));
+      setup(repo);
+      await runMergeTrain(h.ctx);
+      expect(ofType("warning").at(-1)?.["message"]).toBe(`merge train: ${expected}`);
+      expect(heldBack().map(([number]) => number)).toEqual([11]);
+      h.cleanup();
+    }
+    await harness();
+  });
+
+  it("resumes a crash mid-bisect from the journal without re-adding PRs", async () => {
+    await harness();
+    const repo = fakeRepo(h);
+    staging(repo, (work) => (work.has("a@2.0.0") ? { bugs: 1 } : {}));
+    h.tools.scanCandidate.mockResolvedValueOnce({ ok: true, taskId: "t1" }).mockRejectedValueOnce(new Error("killed"));
+    await expect(runMergeTrain(h.ctx)).rejects.toThrow("killed");
+    const saved = await readTrain(h.dir);
+    expect(saved?.entries.map((entry) => [entry.number, entry.status])).toEqual([[13, "added"], [12, "added"], [11, "held"]]);
+    const { tools } = await makeHarnessTools();
+    const again = fakeRepo({ ...h, tools });
+    again.commits.set(saved?.head ?? "", new Set(["c@1.1.0", "b@1.0.1"]));
+    tools.audit.mockReset();
+    tools.audit.mockResolvedValue({ ok: true, durationMs: 1, advisories: [] });
+    h.ctx.tools = tools;
+    staging(again, (work) => (work.has("a@2.0.0") ? { bugs: 1 } : {}), tools);
+    expect((await runMergeTrain(h.ctx)).prUrl).toBe("https://github.com/o/r/pull/1");
+    expect(tools.applyDependencyChanges).not.toHaveBeenCalled();
+    expect(tools.scanCandidate).toHaveBeenCalledTimes(1);
+    expect(tools.createBranch).toHaveBeenCalledWith("/target", "nightshift/merge-train-2026-12-17", saved?.head, expect.anything());
+    expect(heldBack()).toHaveLength(1);
+    expect((await readTrain(h.dir))?.sonar?.scans).toBe(2);
+  });
+
+  it("never asks Tirion for coverage twice after a crash during the call, and reuses the saved scan", async () => {
+    await harness();
+    const onlyA = (work: Set<string>): Measures => (work.has("a@2.0.0") ? { coverage: 80 } : {});
+    staging(fakeRepo(h), onlyA);
+    h.tools.startFix.mockRejectedValue(new Error("killed"));
+    await expect(runMergeTrain(h.ctx)).rejects.toThrow("killed");
+    const saved = await readTrain(h.dir);
+    expect(saved).toMatchObject({ tirionCalls: 1, sonar: { scans: 1, coverageAsked: true } });
+    const { tools } = await makeHarnessTools();
+    const again = fakeRepo({ ...h, tools });
+    again.commits.set(saved?.head ?? "", new Set(["c@1.1.0", "b@1.0.1", "a@2.0.0"]));
+    h.ctx.tools = tools;
+    staging(again, onlyA, tools);
+    expect((await runMergeTrain(h.ctx)).prUrl).toBe("https://github.com/o/r/pull/1");
+    expect(tools.startFix).not.toHaveBeenCalled();
+    expect(tools.scanCandidate).toHaveBeenCalledTimes(1);
+    expect(ofType("train_item_excluded").filter((event) => event["outcome"] === "held").map((event) => event["prNumber"])).toEqual([11]);
   });
 });
 

@@ -177,6 +177,32 @@ export function buildTrainPrompt(context: TrainPromptContext): string {
   ].join("\n");
 }
 
+export interface CoveragePromptContext {
+  /** The PRs on the train as `#12 chore(deps): bump x`. */
+  onTrain: readonly string[];
+  /** Coverage in percent on the base branch and with the train. */
+  baseline: number | undefined;
+  candidate: number | undefined;
+  tolerancePct: number;
+}
+
+const percent = (value: number | undefined): string => (value === undefined ? "n/a" : `${value}%`);
+
+/** Asks Tirion to add real tests on the train branch when lost coverage is SonarQube's only objection. */
+export function buildCoveragePrompt(context: CoveragePromptContext): string {
+  return [
+    `This branch combines several dependency PRs (a merge train): ${context.onTrain.join("; ") || "(none)"}.`,
+    `SonarQube refused it only because test coverage fell from ${percent(context.baseline)} to ${percent(context.candidate)}; at most ${context.tolerancePct} percentage point(s) may be lost.`,
+    "",
+    "Add real tests, in new test files, for the code paths that are not covered, so coverage comes back within that tolerance.",
+    "Every test must assert real behaviour: no empty tests, no tests that only import a file.",
+    "Do not change source code or existing tests, do not edit package.json or any lockfile, and do not add, upgrade or remove dependencies.",
+    "Do not suppress anything: no NOSONAR, no eslint-disable, no istanbul/c8 ignore comments, no coverage exclusions.",
+    "All scripts (lint, tests) must still pass.",
+    "End with one paragraph saying which behaviour the new tests cover.",
+  ].join("\n");
+}
+
 export interface SonarPromptContext {
   pkg: string;
   from: string;

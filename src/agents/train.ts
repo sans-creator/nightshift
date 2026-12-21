@@ -1,19 +1,19 @@
-import { readEvents, type NightEvent } from "../state/events.js";
-import { countAudit, entriesWith, newTrain, readTrain, resumable, withEntry, type AuditCounts, type EntryStatus, type TrainEntry } from "../state/train.js";
+import { countAudit, entriesWith, newTrain, readTrain, resumable, type AuditCounts } from "../state/train.js";
 import type { OpenPullRequest } from "../tools/gh.js";
 import { managerFromTracked } from "../tools/lockfile.js";
 import type { MetricDiff } from "../tools/sonar.js";
 import { errorMessage } from "../tools/util.js";
-import { AUDIT_LIMITS, GIT_LIMITS, INSTALL_LIMITS, NETWORK_GIT_LIMITS, redact, type RunContext } from "./context.js";
+import { AUDIT_LIMITS, GIT_LIMITS, NETWORK_GIT_LIMITS, redact, type RunContext } from "./context.js";
 import { NO_TEST_SCRIPT_REASON } from "./failure-class.js";
-import { verdictFor } from "./gatekeeper.js";
 import { managerOf } from "./manager.js";
 import { report } from "./reporter.js";
 import { returnToMain } from "./rollback.js";
-import { trainBody, trainTitle } from "./train-body.js";
+import { trainBody, trainTitle, vulnerabilityText } from "./train-body.js";
 import { dedupeCandidates } from "./train-dedupe.js";
 import { eligiblePrs, excludedEntry, loadCandidate, orderCandidates, trainBranch, type Candidate } from "./train-candidates.js";
+import { record, reportMissing } from "./train-events.js";
 import { tryCandidate } from "./train-pr.js";
+import { scanTrain } from "./train-sonar.js";
 import { checkReason } from "./train-reasons.js";
 import { persist, spentBeforeTrain, trainDeadline, type TrainRun } from "./train-run.js";
 import { outputOf, runChecks } from "./verify.js";
@@ -51,58 +51,6 @@ async function auditNow(ctx: RunContext): Promise<AuditCounts | undefined> {
   return countAudit(result.advisories.map((advisory) => advisory.severity));
 }
 
-function itemFields(entry: TrainEntry): Record<string, unknown> {
-  return {
-    prNumber: entry.number,
-    prTitle: entry.title,
-    prUrl: entry.url,
-    packages: entry.packages,
-    ...(entry.severity === undefined ? {} : { severity: entry.severity }),
-    ...(entry.bump === undefined ? {} : { bump: entry.bump }),
-    ...(entry.costUsd === undefined ? {} : { costUsd: entry.costUsd }),
-  };
-}
-
-async function reportEntry(ctx: RunContext, entry: TrainEntry): Promise<void> {
-  if (entry.status === "added") {
-    await report(ctx, "system", "train_item_added", { ...itemFields(entry), byTirion: entry.byTirion, ...(entry.note === undefined ? {} : { note: entry.note }) });
-    return;
-  }
-  const outcome = entry.status === "excluded" ? {} : { outcome: entry.status };
-  await report(ctx, "system", "train_item_excluded", { ...itemFields(entry), message: entry.reason ?? "no reason recorded", ...outcome });
-}
-
-/** The status an event reported for its PR. */
-function reportedStatus(event: NightEvent): EntryStatus | undefined {
-  if (event.type === "train_item_added") {
-    return "added";
-  }
-  return event.type === "train_item_excluded" ? (event.outcome ?? "excluded") : undefined;
-}
-
-/** Saved first, then reported: a crash in between is repaired by reportMissing on resume. */
-async function record(ctx: RunContext, run: TrainRun, entry: TrainEntry, head?: string): Promise<void> {
-  await persist(ctx, run, withEntry(run.train, entry, head));
-  await reportEntry(ctx, entry);
-}
-
-/** Entries saved before a crash whose event (or latest change, such as a hold-back) never reached the log. */
-async function reportMissing(ctx: RunContext, run: TrainRun): Promise<void> {
-  const { events } = await readEvents(ctx.eventsPath);
-  const ours = events.filter((event) => event.runId === ctx.runId);
-  const start = ours.map((event) => event.type).lastIndexOf("train_started");
-  const seen = new Map<number, EntryStatus>();
-  for (const event of ours.slice(Math.max(start, 0))) {
-    const status = reportedStatus(event);
-    if (status !== undefined && "prNumber" in event) {
-      seen.set(event.prNumber, status);
-    }
-  }
-  for (const entry of run.train.entries.filter((candidate) => seen.get(candidate.number) !== candidate.status)) {
-    await reportEntry(ctx, entry);
-  }
-}
-
 interface Finish {
   prUrl?: string;
   diffs?: MetricDiff[];
@@ -112,8 +60,11 @@ interface Finish {
 /** Reported first, then saved: a crash in between re-runs the (idempotent) publication. */
 async function finish(ctx: RunContext, run: TrainRun, message: string, extra: Finish = {}): Promise<TrainOutcome> {
   const before = run.train.baseline?.audit;
+  const measured = extra.after !== undefined || extra.diffs !== undefined;
+  const vulnerabilities = measured ? vulnerabilityText(before, extra.after, extra.diffs ?? []) : undefined;
   await report(ctx, "system", "train_done", {
-    message,
+    message: vulnerabilities === undefined ? message : `${message}; ${vulnerabilities}`,
+    ...(vulnerabilities === undefined ? {} : { vulnerabilities }),
     included: entriesWith(run.train, "added").length,
     excluded: entriesWith(run.train, "excluded").length,
     superseded: entriesWith(run.train, "superseded").length,
@@ -202,14 +153,6 @@ async function addAll(ctx: RunContext, run: TrainRun, candidates: readonly Candi
   }
 }
 
-/** A clean install from the train's lockfile, and the lockfile must satisfy package.json. */
-async function finalIntegrity(ctx: RunContext): Promise<string | undefined> {
-  const manager = managerOf(ctx);
-  const installed = await ctx.tools.install(repoOf(ctx), INSTALL_LIMITS, { manager });
-  const synced = installed.ok ? await ctx.tools.verifyLockfile(repoOf(ctx), INSTALL_LIMITS, manager) : installed;
-  return synced.ok ? undefined : outputOf(synced).slice(-300);
-}
-
 /** Updates the train's open PR when there is one, else opens it. */
 async function upsertPr(ctx: RunContext, run: TrainRun, title: string, body: string): Promise<{ ok: true; url: string } | { ok: false; reason: string }> {
   const repo = repoOf(ctx);
@@ -225,22 +168,28 @@ async function upsertPr(ctx: RunContext, run: TrainRun, title: string, body: str
   return pr.ok ? pr : { ok: false, reason: pr.reason };
 }
 
-/** Final checks, the staging Sonar scan and the audit, then push and open (or update) the one train PR. */
+/** The staging Sonar scan (with its recovery) and the audit of what was scanned last; then the PR when accepted. */
 async function publish(ctx: RunContext, run: TrainRun): Promise<TrainOutcome> {
-  const included = run.train.entries.filter((entry) => entry.status === "added");
-  if (included.length === 0) {
+  if (entriesWith(run.train, "added").length === 0) {
     return finish(ctx, run, "no PR could be added to the train, so no PR was opened");
   }
-  const integrity = await finalIntegrity(ctx);
-  if (integrity !== undefined) {
-    return finish(ctx, run, `Lockfile integrity check failed for the train: ${integrity}`);
+  const scanned = await scanTrain(ctx, run);
+  if (scanned.ok) {
+    return openTrainPr(ctx, run, await measure(ctx, scanned.diffs));
   }
-  const verdict = await verdictFor(ctx);
-  if (verdict.reasons.length > 0) {
-    return finish(ctx, run, `SonarQube refused the train: ${verdict.reasons.join("; ")}`, { diffs: verdict.diffs });
-  }
+  return finish(ctx, run, scanned.message, scanned.diffs === undefined ? {} : await measure(ctx, scanned.diffs));
+}
+
+/** The audit of the branch scanned last, with that scan's measures; also when Sonar refused it. */
+async function measure(ctx: RunContext, diffs: MetricDiff[]): Promise<Finish & { diffs: MetricDiff[] }> {
   const after = await auditNow(ctx);
-  const measured: Finish = { diffs: verdict.diffs, ...(after === undefined ? {} : { after }) };
+  return { diffs, ...(after === undefined ? {} : { after }) };
+}
+
+/** Pushes the train branch (the largest prefix Sonar accepted) and opens or updates its one PR. */
+async function openTrainPr(ctx: RunContext, run: TrainRun, measured: Finish & { diffs: MetricDiff[] }): Promise<TrainOutcome> {
+  const { after, diffs } = measured;
+  const included = entriesWith(run.train, "added");
   const pushed = await ctx.tools.push(repoOf(ctx), run.train.branch, NETWORK_GIT_LIMITS);
   if (!pushed.ok) {
     return finish(ctx, run, `the train branch could not be pushed (${pushed.reason}); it stays local as ${run.train.branch}`, measured);
@@ -249,7 +198,8 @@ async function publish(ctx: RunContext, run: TrainRun): Promise<TrainOutcome> {
   const title = trainTitle(included.length, before, after);
   const body = trainBody({
     base: ctx.baseBranch, included, excluded: entriesWith(run.train, "excluded"), superseded: entriesWith(run.train, "superseded"),
-    held: entriesWith(run.train, "held"), before, after, diffs: verdict.diffs,
+    held: entriesWith(run.train, "held"), before, after, diffs,
+    ...(run.train.sonar?.coverage === undefined ? {} : { coverageNote: run.train.sonar.coverage.note }),
   });
   const pr = await upsertPr(ctx, run, title, body);
   if (!pr.ok) {
@@ -277,7 +227,8 @@ async function build(ctx: RunContext, run: TrainRun, resumed: boolean): Promise<
   if (blocked !== undefined) {
     return finish(ctx, run, blocked);
   }
-  const candidates = await loadAll(ctx, run, prs);
+  // Once the Sonar stage began, the set of PRs is settled: a resume only goes on scanning.
+  const candidates = run.train.sonar === undefined ? await loadAll(ctx, run, prs) : [];
   await openBranch(ctx, run);
   await addAll(ctx, run, orderCandidates(candidates));
   return publish(ctx, run);

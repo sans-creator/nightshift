@@ -12,6 +12,35 @@ const count = z.number().int().nonnegative();
 export const auditCountsSchema = z.object({ critical: count, high: count, moderate: count, low: count, total: count });
 export type AuditCounts = z.infer<typeof auditCountsSchema>;
 
+export const metricDiffSchema = z.object({
+  metric: z.string(),
+  baseline: z.number().optional(),
+  candidate: z.number().optional(),
+  regressed: z.boolean(),
+});
+
+/** One staging scan of the train: the commit scanned and what Sonar said. */
+const scanSchema = z.object({
+  head: z.string(),
+  reasons: z.array(z.string()),
+  diffs: z.array(metricDiffSchema),
+  /** True when coverage is the only metric that got worse. */
+  coverageOnly: z.boolean(),
+});
+export type TrainScan = z.infer<typeof scanSchema>;
+
+/** The Sonar stage after every PR was tried: scans, the one coverage call, the bisection's progress. */
+const sonarStageSchema = z.object({
+  scans: count,
+  /** Set before Tirion is asked for coverage tests, so a crash never asks twice. */
+  coverageAsked: z.boolean(),
+  /** The last scan; a resume on the same head reuses it instead of scanning again. */
+  last: scanSchema.optional(),
+  /** Tirion's tests commit while it is still on the train. */
+  coverage: z.object({ commit: z.string(), note: z.string() }).optional(),
+});
+export type SonarStage = z.infer<typeof sonarStageSchema>;
+
 export const trainPackageSchema = z.object({ pkg: z.string().min(1), from: z.string().optional(), to: z.string().optional() });
 export type TrainPackage = z.infer<typeof trainPackageSchema>;
 
@@ -53,6 +82,7 @@ const trainSchema = z.object({
   tirionTried: z.array(z.number().int().positive()),
   costUsd: z.number().nonnegative(),
   entries: z.array(entrySchema),
+  sonar: sonarStageSchema.optional(),
   prUrl: z.string().optional(),
 });
 export type TrainState = z.infer<typeof trainSchema>;
@@ -94,6 +124,36 @@ export type EntryStatus = TrainEntry["status"];
 
 export const entriesWith = (train: Pick<TrainState, "entries">, status: EntryStatus): TrainEntry[] =>
   train.entries.filter((entry) => entry.status === status);
+
+const NO_SONAR_STAGE: SonarStage = { scans: 0, coverageAsked: false };
+
+/** Pure: the Sonar stage with `patch` applied (started when it had not yet). */
+export function withSonar(train: TrainState, patch: Partial<SonarStage>): TrainState {
+  return { ...train, sonar: { ...(train.sonar ?? NO_SONAR_STAGE), ...patch } };
+}
+
+/** Pure: the one coverage call counted against the train's Tirion calls before it is made. */
+export function withCoverageCall(train: TrainState): TrainState {
+  return withSonar({ ...train, tirionCalls: train.tirionCalls + 1 }, { coverageAsked: true });
+}
+
+/**
+ * Pure: the most recently added half of the kept PRs held back with `reason`, the head moved to the
+ * commit of the last PR still kept (Tirion's coverage tests go with it). Undefined when fewer than two
+ * PRs are kept or that commit is unknown.
+ */
+export function holdBackHalf(train: TrainState, reason: string): { train: TrainState; held: TrainEntry[] } | undefined {
+  const added = entriesWith(train, "added");
+  const dropped = new Set(added.slice(added.length - Math.floor(added.length / 2)).map((entry) => entry.number));
+  const head = added.at(-dropped.size - 1)?.commit;
+  if (dropped.size === 0 || head === undefined) {
+    return undefined;
+  }
+  const entries = train.entries.map((entry): TrainEntry => (dropped.has(entry.number) ? { ...entry, status: "held", reason } : entry));
+  const stage = train.sonar ?? NO_SONAR_STAGE;
+  const sonar: SonarStage = { scans: stage.scans, coverageAsked: stage.coverageAsked, ...(stage.last === undefined ? {} : { last: stage.last }) };
+  return { train: { ...train, entries, head, sonar }, held: entries.filter((entry) => dropped.has(entry.number)) };
+}
 
 export function withTirionCall(train: TrainState, number: number): TrainState {
   return { ...train, tirionCalls: train.tirionCalls + 1, tirionTried: [...train.tirionTried, number] };

@@ -35,10 +35,15 @@ export function trainCallsLeft(ctx: RunContext, run: TrainRun): number {
 
 /** Why Tirion may not be asked about PR `number`, else undefined. */
 export function trainTirionBlocked(ctx: RunContext, run: TrainRun, number: number): string | undefined {
-  const max = ctx.config.MERGE_TRAIN_MAX_TIRION;
   if (run.train.tirionTried.includes(number)) {
     return "Tirion was already asked about this PR before a restart";
   }
+  return trainBudgetBlocked(ctx, run);
+}
+
+/** Why the train may not make another Tirion call (its cap, the USD budget, the night's calls), else undefined. */
+export function trainBudgetBlocked(ctx: RunContext, run: TrainRun): string | undefined {
+  const max = ctx.config.MERGE_TRAIN_MAX_TIRION;
   if (run.train.tirionCalls >= max) {
     return `the train's ${max} Tirion call(s) are spent`;
   }

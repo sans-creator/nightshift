@@ -59,6 +59,8 @@ const configSchema = z.object({
   MERGE_TRAIN_MAX_TIRION: z.coerce.number().int().nonnegative().default(3),
   /** The train's time box in minutes, from the later of the night window's end and the train's start. */
   MERGE_TRAIN_MAX_MINUTES: positiveNumber.default(120),
+  /** Staging Sonar scans one merge train may run: the first, the rescan after Tirion's coverage tests, and the bisection's. */
+  MERGE_TRAIN_MAX_SCANS: positiveInt.default(4),
   RUN_BUDGET_USD: positiveNumber,
   HEARTBEAT_INTERVAL_SEC: positiveNumber,
   WORKER_IDLE_TIMEOUT_SEC: positiveNumber,

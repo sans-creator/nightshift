@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { z } from "zod";
 import { advisorySchema, severitySchema } from "./security.js";
-import { auditCountsSchema, trainPackageSchema } from "./train.js";
+import { auditCountsSchema, metricDiffSchema, trainPackageSchema } from "./train.js";
 import { PRIVATE_FILE_MODE, makePrivateDir } from "./private.js";
 
 export const DEFAULT_EVENTS_PATH = join("data", "events.jsonl");
@@ -30,12 +30,7 @@ const item = base.extend({
 });
 
 const sessionId = z.string().min(1);
-export const metricDiffSchema = z.object({
-  metric: z.string(),
-  baseline: z.number().optional(),
-  candidate: z.number().optional(),
-  regressed: z.boolean(),
-});
+export { metricDiffSchema };
 const diffs = z.array(metricDiffSchema).optional();
 const text = z.string().min(1);
 
@@ -131,6 +126,8 @@ export const eventSchema = z.discriminatedUnion("type", [
     prUrl: z.string().optional(),
     auditBefore: auditCountsSchema.optional(),
     auditAfter: auditCountsSchema.optional(),
+    /** npm audit counts by severity and Sonar's vulnerabilities, before -> after, as one line. */
+    vulnerabilities: z.string().optional(),
     diffs,
   }),
 ]);

@@ -79,7 +79,8 @@ async function commitKept(ctx: RunContext, message: string, extra: { byTirion: b
   return { ok: true, head: head.sha, ...extra };
 }
 
-function onTrain(run: TrainRun): string[] {
+/** The PRs on the train as `#12 title`, for Tirion's prompts. */
+export function onTrain(run: TrainRun): string[] {
   return run.train.entries.filter((entry) => entry.status === "added").map((entry) => `#${entry.number} ${entry.title}`);
 }
 
@@ -90,10 +91,15 @@ async function askTirion(ctx: RunContext, run: TrainRun, candidate: Candidate, p
     conflicts: problem.kind === "conflict" ? problem.files : [],
     output: problem.kind === "check" ? problem.check.output : "",
   });
+  return callTrainTirion(ctx, run, `pr-${candidate.number}`, prompt, callsRemaining);
+}
+
+/** One Tirion call for the train in a session of its own per `from`; its cost is saved at once. */
+export async function callTrainTirion(ctx: RunContext, run: TrainRun, from: string, prompt: string, callsRemaining: number): Promise<TirionResult> {
   const options: FixOptions = {
     runId: sessionScope(ctx),
     pkg: "merge-train",
-    from: `pr-${candidate.number}`,
+    from,
     to: run.train.date,
     repoPath: repoOf(ctx),
     prompt: redact(ctx, prompt),

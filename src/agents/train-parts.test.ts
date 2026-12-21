@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { countAudit, newTrain, resumable, withEntry, withTirionCall, type TrainEntry } from "../state/train.js";
+import { countAudit, holdBackHalf, newTrain, resumable, withCoverageCall, withEntry, withSonar, withTirionCall, type TrainEntry } from "../state/train.js";
+import { buildCoveragePrompt } from "../tools/tirion.js";
 import { CONFIG, makeHarness, type Harness } from "./test-support.js";
-import { trainBody, trainTitle, versionText } from "./train-body.js";
+import { trainBody, trainTitle, versionText, vulnerabilityText } from "./train-body.js";
 import { bumpOf, eligiblePrs, isTestTooling, orderCandidates, severityFor } from "./train-candidates.js";
+import { isCoverageOnly } from "./train-sonar.js";
 import { checkReason, conflictReason, failingTest, installReason, lintRule, versionClash } from "./train-reasons.js";
 import { trainDeadline, trainTirionBlocked, type TrainRun } from "./train-run.js";
 
@@ -124,6 +126,54 @@ describe("train candidates", () => {
     expect(severityFor(h.ctx, { head: "nightshift/axios-1.7.9", title: "security: bump" })).toBe("high");
     expect(severityFor(h.ctx, { head: "nightshift/axios-1.7.9", title: "chore" })).toBeUndefined();
     h.cleanup();
+  });
+});
+
+describe("train Sonar stage", () => {
+  const train = newTrain({ runId: "n", date: "2026-12-17", branch: "b", base: "main", now: new Date("2026-12-17T06:00:00Z") });
+  const kept = (numbers: number[]) => numbers.reduce((next, number) => withEntry(next, entry({ number }), `sha${number}`), train);
+  const diff = (metric: string, regressed: boolean) => ({ metric, baseline: 1, candidate: 2, regressed });
+
+  it("holds back the most recently added half and resets to the last PR kept", () => {
+    const five = withEntry(kept([1, 2, 3, 4, 5]), entry({ number: 9, status: "superseded" }));
+    const staged = withSonar(five, { scans: 1, coverageAsked: true, coverage: { commit: "tests", note: "n" } });
+    const plan = holdBackHalf(staged, "held back: Sonar (x)");
+    expect(plan?.held.map((held) => held.number)).toEqual([4, 5]);
+    expect(plan?.train.head).toBe("sha3");
+    expect(plan?.train.entries.map((held) => held.status)).toEqual(["added", "added", "added", "held", "held", "superseded"]);
+    expect(plan?.train.entries[3]?.reason).toBe("held back: Sonar (x)");
+    expect(plan?.train.sonar).toEqual({ scans: 1, coverageAsked: true });
+    expect(holdBackHalf(kept([1, 2]), "r")?.train.head).toBe("sha1");
+    expect(holdBackHalf(kept([1]), "r")).toBeUndefined();
+    expect(holdBackHalf(withEntry(withEntry(train, entry({ number: 1 })), entry({ number: 2 }), "sha2"), "r")).toBeUndefined();
+  });
+
+  it("counts the coverage call against the train's Tirion calls before it is made", () => {
+    expect(withCoverageCall(train)).toMatchObject({ tirionCalls: 1, sonar: { scans: 0, coverageAsked: true } });
+  });
+
+  it("recovers with tests only when coverage is the one measured regression", () => {
+    expect(isCoverageOnly({ regression: true, diffs: [diff("coverage", true), diff("bugs", false)] })).toBe(true);
+    expect(isCoverageOnly({ regression: true, diffs: [diff("coverage", true), diff("bugs", true)] })).toBe(false);
+    expect(isCoverageOnly({ regression: false, diffs: [] })).toBe(false);
+  });
+
+  it("says vulnerabilities before -> after from the audit and Sonar, n/a when unknown", () => {
+    const sonar = [{ metric: "vulnerabilities", baseline: 6, candidate: 1, regressed: false }];
+    expect(vulnerabilityText(countAudit(["critical", "high"]), countAudit(["low"]), sonar)).toBe(
+      "vulnerabilities before -> after: npm audit 2 -> 1 (critical 1 -> 0, high 1 -> 0, moderate 0 -> 0, low 0 -> 1); Sonar 6 -> 1",
+    );
+    expect(vulnerabilityText(undefined, undefined, [])).toBe(
+      "vulnerabilities before -> after: npm audit n/a -> n/a (critical n/a -> n/a, high n/a -> n/a, moderate n/a -> n/a, low n/a -> n/a); Sonar n/a -> n/a",
+    );
+  });
+
+  it("asks Tirion for real tests, never suppressions or source changes", () => {
+    const prompt = buildCoveragePrompt({ onTrain: ["#1 a", "#2 b"], baseline: 82.7, candidate: 81, tolerancePct: 1 });
+    expect(prompt).toContain("(a merge train): #1 a; #2 b.");
+    expect(prompt).toContain("fell from 82.7% to 81%; at most 1 percentage point(s)");
+    expect(prompt).toContain("no istanbul/c8 ignore comments");
+    expect(buildCoveragePrompt({ onTrain: [], baseline: undefined, candidate: 80, tolerancePct: 0.5 })).toContain("(a merge train): (none).\nSonarQube refused it only because test coverage fell from n/a to 80%; at most 0.5");
   });
 });
 
