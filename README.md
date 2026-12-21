@@ -3,6 +3,16 @@
 [![CI](https://github.com/sans-creator/nightshift/actions/workflows/ci.yml/badge.svg)](https://github.com/sans-creator/nightshift/actions/workflows/ci.yml)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=sans-creator_nightshift&metric=alert_status)](https://sonarcloud.io/dashboard?id=sans-creator_nightshift)
 
+## Judge's 2-minute tour
+
+| Criterion | Proof |
+|---|---|
+| Tirion + Sonar, issues found and fixed in the open | In run 14 Sonar rejected Tirion's 3 NoSQL-injection fixes; with Sonar data flows all 3 passed: [#39](https://github.com/sans-creator/node-express-boilerplate/pull/39), [#40](https://github.com/sans-creator/node-express-boilerplate/pull/40), [#41](https://github.com/sans-creator/node-express-boilerplate/pull/41). Every open Sonar issue on the fork has a verified fix PR ([#37 to #45](https://github.com/sans-creator/node-express-boilerplate/pulls?q=is%3Apr)). Sonar's gate also caught Tirion's own bug in this repo: [d217b1f](https://github.com/sans-creator/nightshift/commit/d217b1f) (S7727/S8786). |
+| Omega durability | Crash drills: [pull-the-plug](evidence/2026-12-18-pull-the-plug/), [orphan-reaped](evidence/2026-12-18-orphan-reaped/), [window-crash](evidence/2026-12-18-window-crash/) (see [Crash recovery](evidence/README.md#crash-recovery)); 6-hour logs: [overnight](evidence/2026-12-18-overnight/), [janitor](evidence/2026-12-19-janitor/). |
+| Tools together | Every change goes to Tirion; nothing opens a PR until the staging Sonar scan passes: [src/agents/gatekeeper.ts](src/agents/gatekeeper.ts). |
+| Morning Report | https://sans-creator.github.io/nightshift/ |
+| Honest limits | [Honest limits](#honest-limits) |
+
 An overnight agent crew that upgrades your outdated dependencies, repairs the breaking ones with
 Tirion, checks every change with SonarQube Cloud, and leaves a Morning Report instead of a wall of
 red PRs.
