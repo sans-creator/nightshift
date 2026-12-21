@@ -147,6 +147,8 @@ export interface RunContext {
   flags: {
     tirionDisabled: boolean;
     ready: boolean;
+    /** Set once job_finished is being written; heartbeats stop, the state flips when all is on disk. */
+    finishing?: boolean | undefined;
     tirionSummary?: string | undefined;
     prTitle?: string | undefined;
     prNote?: string | undefined;

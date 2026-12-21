@@ -127,14 +127,18 @@ export interface Night {
 }
 
 async function finishJob(ctx: RunContext): Promise<string> {
-  ctx.holder.state = finishRun(ctx.holder.state);
-  await saveState(ctx.holder.state, ctx.dataDir);
+  // Heartbeats stop now, but the in-memory status flips to finished only once everything is on
+  // disk: that flip is what lets the process stop, so it must be the last step.
+  ctx.flags.finishing = true;
+  const finished = finishRun(ctx.holder.state);
+  await saveState(finished, ctx.dataDir);
   await report(ctx, "system", "job_finished", {
-    message: `${ctx.holder.state.items.length} package(s) processed`,
+    message: `${finished.items.length} package(s) processed`,
   });
   await generateSummary(ctx.dataDir, ctx.config.HEARTBEAT_INTERVAL_SEC, ctx.config.TARGET_REPO_SLUG);
   // A journal compaction during the night (after a torn line) writes with the default mode.
   await secureDataDir(ctx.dataDir);
+  ctx.holder.state = finished;
   return "finished";
 }
 

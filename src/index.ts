@@ -138,7 +138,7 @@ export async function submitOnce(night: NightProcess): Promise<boolean> {
 
 export function startHeartbeat(night: NightProcess): () => void {
   const beat = (): void => {
-    if (night.ctx.holder.state.status === "finished") {
+    if (night.ctx.holder.state.status === "finished" || night.ctx.flags.finishing === true) {
       return; // nothing may follow job_finished
     }
     void report(night.ctx, "system", "heartbeat").catch((error: unknown) => {
