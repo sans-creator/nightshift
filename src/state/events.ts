@@ -3,6 +3,7 @@ import { appendFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { z } from "zod";
+import { advisorySchema, severitySchema } from "./security.js";
 import { PRIVATE_FILE_MODE, makePrivateDir } from "./private.js";
 
 export const DEFAULT_EVENTS_PATH = join("data", "events.jsonl");
@@ -37,6 +38,9 @@ export const metricDiffSchema = z.object({
 const diffs = z.array(metricDiffSchema).optional();
 const text = z.string().min(1);
 
+/** Optional on item_started, pr_opened and item_skipped; older logs lack them. */
+const securityFields = { severity: severitySchema.optional(), advisories: z.array(advisorySchema).optional() };
+
 const janitorFields = {
   rule: text,
   file: text,
@@ -52,6 +56,7 @@ export const eventSchema = z.discriminatedUnion("type", [
     type: z.literal("item_started"),
     index: z.number().int().positive().optional(),
     total: z.number().int().positive().optional(),
+    ...securityFields,
   }),
   item.extend({ type: z.literal("installed"), durationMs: z.number().nonnegative() }),
   item.extend({ type: z.literal("tests_passed"), durationMs: z.number().nonnegative() }),
@@ -71,8 +76,8 @@ export const eventSchema = z.discriminatedUnion("type", [
   base.extend({ type: z.literal("patrol_cycle_done"), cycle: z.number().int().positive(), queued: z.number().int().nonnegative(), message: text }),
   item.extend({ type: z.literal("sonar_passed"), diffs }),
   item.extend({ type: z.literal("sonar_failed"), message: text, diffs }),
-  item.extend({ type: z.literal("pr_opened"), prUrl: text, title: z.string().optional() }),
-  item.extend({ type: z.literal("item_skipped"), message: text }),
+  item.extend({ type: z.literal("pr_opened"), prUrl: text, title: z.string().optional(), ...securityFields }),
+  item.extend({ type: z.literal("item_skipped"), message: text, ...securityFields }),
   item.extend({ type: z.literal("item_failed"), message: text }),
   base.extend({
     type: z.literal("resumed"),

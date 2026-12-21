@@ -156,8 +156,22 @@ export function heroTiles(summary: Summary): Array<{ label: string; value: strin
     { label: "fixed by Tirion", value: String(hero.fixedByTirion) },
     { label: "Sonar issues fixed", value: String(sonarFixed(summary)) },
     { label: "needs you", value: String(hero.needsYou) },
+    ...(summary.security === undefined ? [] : [{ label: "Security", value: String(summary.security.resolved + summary.security.mayResolve) }]),
     { label: "duration", value: formatDuration(night.durationMs) },
   ];
+}
+
+export interface SecurityView {
+  resolved: number;
+  mayResolve: number;
+  highest: string | undefined;
+  waiting: NonNullable<Summary["security"]>["waiting"];
+}
+
+/** The Security card and section data; undefined for summaries written before advisories were tracked. */
+export function securityView(summary: Summary): SecurityView | undefined {
+  const security = summary.security;
+  return security === undefined ? undefined : { resolved: security.resolved, mayResolve: security.mayResolve, highest: security.highest, waiting: security.waiting };
 }
 
 export function costLine(summary: Summary): string {

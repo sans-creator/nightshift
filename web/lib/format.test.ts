@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Summary } from "../../src/agents/summary.js";
 import {
-  LANES, beforeAfterBars, beforeAfterHeadline, baselineRatings, clock, costLine, heroTiles, nightDate, ratingLetter, repoUrl, sections, sonarGlance, subtitle, waitingRows, diffRows, formatCost, formatDuration, formatMetric, groupByLane, heroSentence,
+  securityView, LANES, beforeAfterBars, beforeAfterHeadline, baselineRatings, clock, costLine, heroTiles, nightDate, ratingLetter, repoUrl, sections, sonarGlance, subtitle, waitingRows, diffRows, formatCost, formatDuration, formatMetric, groupByLane, heroSentence,
   needsYouItems, reviewLine, janitorRows, nightBounds, positionPct, shortPr, sonarBadge, sortItems, statusLabel, type ItemView,
 } from "./format.js";
 
@@ -180,5 +180,15 @@ describe("janitorRows", () => {
       { rule: "c", file: "c.js", status: "failed", issues: [], reason: "BEHAVIOUR CHANGE: x" },
     ] } as Summary;
     expect(janitorRows(s).map((r) => r.needsHuman)).toEqual(["exits with code 2", undefined, undefined]);
+  });
+});
+
+describe("securityView", () => {
+  it("is absent for old summaries and adds a Security tile otherwise", () => {
+    expect(securityView(summary)).toBeUndefined();
+    expect(heroTiles(summary).some((t) => t.label === "Security")).toBe(false);
+    const withSecurity = { ...summary, security: { resolved: 3, mayResolve: 1, highest: "critical", waiting: [] } } as Summary;
+    expect(securityView(withSecurity)).toEqual({ resolved: 3, mayResolve: 1, highest: "critical", waiting: [] });
+    expect(heroTiles(withSecurity).find((t) => t.label === "Security")?.value).toBe("4");
   });
 });

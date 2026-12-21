@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import type { AuditResult } from "../tools/audit.js";
 import { buildQueue, runScout } from "./scout.js";
 import { failed, makeHarness, ok, type Harness } from "./test-support.js";
 
@@ -16,6 +17,43 @@ describe("buildQueue", () => {
   it("orders patch, minor, major, ties by name, and caps the size", () => {
     expect(buildQueue(pkgs, 10).map((item) => item.pkg)).toEqual(["c", "z", "a", "b"]);
     expect(buildQueue(pkgs, 1)).toEqual([{ pkg: "c", from: "1.0.0", to: "1.0.1", bump: "patch" }]);
+  });
+});
+
+describe("buildQueue with advisories", () => {
+  const sec = (severity: "critical" | "high" | "low") => ({ severity, advisories: [{ id: "G", severity, title: "t", url: "u", certainty: "resolved" as const }] });
+  it("orders critical, high, moderate, low, then the existing order", () => {
+    const pkgs = [
+      { name: "a", current: "1.0.0", wanted: "1.0.1", latest: "1.0.1", bump: "patch" as const },
+      { name: "b", current: "1.0.0", wanted: "2.0.0", latest: "2.0.0", bump: "major" as const },
+      { name: "c", current: "1.0.0", wanted: "1.1.0", latest: "1.1.0", bump: "minor" as const },
+      { name: "d", current: "1.0.0", wanted: "2.0.0", latest: "2.0.0", bump: "major" as const },
+    ];
+    const queue = buildQueue(pkgs, 10, new Map([["b", sec("critical")], ["c", sec("low")], ["d", sec("high")]]));
+    expect(queue.map((item) => item.pkg)).toEqual(["b", "d", "c", "a"]);
+    expect(queue[0]?.security?.severity).toBe("critical");
+    expect(queue[3]).not.toHaveProperty("security");
+  });
+});
+
+describe("runScout audit", () => {
+  const report: AuditResult = { ok: true, durationMs: 1, advisories: [{ id: "GHSA-1", pkg: "zod", severity: "critical", title: "Bad", url: "https://x/1", range: "<4.0.0" }] };
+
+  it("runs the audit once, queues the vulnerable package first and keeps the advisories", async () => {
+    h = await makeHarness([]);
+    h.tools.audit.mockResolvedValue(report);
+    await runScout(h.ctx);
+    expect(h.tools.audit).toHaveBeenCalledTimes(1);
+    expect(h.ctx.holder.state.items.map((item) => item.pkg)).toEqual(["zod", "lodash", "chalk"]);
+    expect(h.ctx.holder.state.items[0]?.security).toMatchObject({ severity: "critical", advisories: [{ id: "GHSA-1", certainty: "resolved" }] });
+  });
+
+  it("logs a warning and keeps the old order when the audit fails", async () => {
+    h = await makeHarness([]);
+    h.tools.audit.mockResolvedValue({ ok: false, reason: "timeout", message: "offline" });
+    await runScout(h.ctx);
+    expect(h.ctx.holder.state.items.map((item) => item.pkg)).toEqual(["lodash", "chalk", "zod"]);
+    expect(h.events().filter((event) => event.type === "warning")).toMatchObject([{ message: expect.stringContaining("security audit unavailable (timeout)") }]);
   });
 });
 

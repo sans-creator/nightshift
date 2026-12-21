@@ -1,6 +1,6 @@
 import { appendEvent, readEvents, type NightEvent } from "../state/events.js";
 import { scrubDeep } from "../tools/util.js";
-import { findItem, secretsOf, type RunContext } from "./context.js";
+import { findItem, secretsOf, securityFields, type RunContext } from "./context.js";
 
 export type AgentName = "scout" | "upgrader" | "gatekeeper" | "reporter" | "system";
 
@@ -56,6 +56,7 @@ export async function runReporter(ctx: RunContext, pkg: string | undefined, to?:
     from: item.from,
     to: item.to,
     bump: item.bump,
+    ...(type === "item_skipped" ? securityFields(item) : {}),
     message: item.reason ?? "no reason recorded",
   });
 }

@@ -11,7 +11,7 @@ import {
 import { feedbackBlocked, feedbackRound } from "./feedback.js";
 import { groupDone } from "./group.js";
 import { managerOf } from "./manager.js";
-import { pullRequestBody } from "./pr-body.js";
+import { pullRequestBody, securityTitlePrefix } from "./pr-body.js";
 import {
   COVERAGE_LIMITS,
   NETWORK_GIT_LIMITS,
@@ -22,6 +22,7 @@ import {
   branchFor,
   findItem,
   itemFields,
+  securityFields,
   redact,
   transition,
   type RunContext,
@@ -161,7 +162,7 @@ async function decide(ctx: RunContext, item: Item): Promise<Verdict> {
 
 async function openPr(ctx: RunContext, item: Item, diffs: MetricDiff[], fixed: string[]): Promise<void> {
   const branch = branchFor(item);
-  const title = redact(ctx, ctx.flags.prTitle ?? `chore(deps): bump ${item.pkg} from ${item.from} to ${item.to}`);
+  const title = redact(ctx, ctx.flags.prTitle ?? `${securityTitlePrefix(item)}chore(deps): bump ${item.pkg} from ${item.from} to ${item.to}`);
   const pr = await ctx.tools.openPullRequest(
     ctx.config.TARGET_REPO_PATH,
     {
@@ -176,7 +177,7 @@ async function openPr(ctx: RunContext, item: Item, diffs: MetricDiff[], fixed: s
   if (!pr.ok) {
     return reject(ctx, item, [`The branch passed SonarQube but \`gh pr create\` failed (${pr.reason}).`]);
   }
-  await report(ctx, "gatekeeper", "pr_opened", { ...itemFields(item), prUrl: pr.url, title });
+  await report(ctx, "gatekeeper", "pr_opened", { ...itemFields(item), ...securityFields(item), prUrl: pr.url, title });
   await transition(ctx, (state) => finishItem(state, item.pkg, { branch, prUrl: pr.url }, ctx.now()));
   ctx.flags.ready = false;
   await groupDone(ctx, item, pr.url);

@@ -20,6 +20,7 @@ import {
   cleanUntracked,
   inspectChanges,
 } from "../tools/git.js";
+import { audit } from "../tools/audit.js";
 import { findOpenPullRequest, openPullRequest } from "../tools/gh.js";
 import { installedMismatches, readLocked } from "../tools/lockfile.js";
 import { addExact, addExactGroup, viewDeprecation, install, outdated, readPinned, readScripts, runScript, uninstall, verifyLockfile } from "../tools/npm.js";
@@ -39,11 +40,13 @@ export const INSTALL_LIMITS = { timeoutMs: 15 * 60_000 };
 export const SCRIPT_LIMITS = { timeoutMs: 20 * 60_000 };
 export const COVERAGE_LIMITS = { timeoutMs: 20 * 60_000 };
 export const SCANNER_LIMITS = { timeoutMs: 20 * 60_000 };
+export const AUDIT_LIMITS = { timeoutMs: 90_000 };
 export const SONAR_WAIT_MS = 30 * 60_000;
 export const SONAR_POLL_MS = 15_000;
 
 /** Every external effect the agents use, so tests can replace them. */
 export interface Tools {
+  audit: typeof audit;
   outdated: typeof outdated;
   createBranch: typeof createBranch;
   checkout: typeof checkout;
@@ -89,6 +92,7 @@ export interface Tools {
 }
 
 export const realTools: Tools = {
+  audit,
   outdated,
   createBranch,
   checkout,
@@ -243,6 +247,11 @@ export function findItem(ctx: RunContext, pkg: string, to?: string): Item | unde
 
 export function itemFields(item: Item): Pick<Item, "pkg" | "from" | "to" | "bump"> {
   return { pkg: item.pkg, from: item.from, to: item.to, bump: item.bump };
+}
+
+/** The optional severity/advisories fields for events about an item; empty when it has none. */
+export function securityFields(item: Pick<Item, "security">): { severity?: NonNullable<Item["security"]>["severity"]; advisories?: NonNullable<Item["security"]>["advisories"] } {
+  return item.security === undefined ? {} : { severity: item.security.severity, advisories: item.security.advisories };
 }
 
 export function branchFor(item: Pick<Item, "pkg" | "to">): string {

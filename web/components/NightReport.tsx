@@ -6,7 +6,7 @@ import { ItemCard, PrLink } from "./ItemCard";
 import { Rich } from "./Rich";
 import { Timeline } from "./Timeline";
 import {
-  NIGHTSHIFT_REPO, baselineRatings, janitorRows, beforeAfterBars, beforeAfterHeadline, costLine, heroSentence, heroTiles, repoUrl, sections, subtitle,
+  NIGHTSHIFT_REPO, baselineRatings, janitorRows, beforeAfterBars, beforeAfterHeadline, costLine, heroSentence, heroTiles, repoUrl, securityView, sections, subtitle,
 } from "../lib/format";
 import { cardText } from "../lib/text";
 
@@ -17,6 +17,7 @@ export function NightReport({ summary, nights, home = false }: { summary: Summar
   const janitor = janitorRows(summary);
   const target = repoUrl(summary.night.targetRepo);
   const ratings = baselineRatings(summary);
+  const security = securityView(summary);
   return (
     <main>
       <header className="masthead">
@@ -43,6 +44,26 @@ export function NightReport({ summary, nights, home = false }: { summary: Summar
         </ul>
         <p className="muted small">{costLine(summary)}</p>
       </section>
+      {security ? (
+        <section aria-labelledby="security">
+          <h2 id="security">Security</h2>
+          <p>
+            {security.resolved} {security.resolved === 1 ? "advisory" : "advisories"} resolved by the PRs opened tonight
+            {security.mayResolve > 0 ? `, ${security.mayResolve} more may resolve` : ""}
+            {security.highest ? ` (highest severity: ${security.highest})` : ""}.
+          </p>
+          {security.waiting.length > 0 ? (
+            <ul>
+              {security.waiting.map((row) => (
+                <li key={row.pkg}>
+                  <strong>{row.pkg}</strong> · {row.severity} · {row.count} {row.count === 1 ? "advisory" : "advisories"} ·{" "}
+                  {row.state === "open-pr" ? (row.prUrl ? <PrLink url={row.prUrl} /> : "PR already open") : "needs you"}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
       <section aria-labelledby="needs">
         <h2 id="needs">Needs you ({needs.length + blockers.length})</h2>
         {needs.length + blockers.length === 0 ? <p>Nothing needs you this morning.</p> : null}

@@ -1,3 +1,4 @@
+import { resolvesCriticalOrHigh, type Security } from "../state/security.js";
 import type { Item } from "../state/state.js";
 import type { MetricDiff } from "../tools/sonar.js";
 
@@ -9,6 +10,23 @@ const cell = (value: number | undefined): string => (value === undefined ? "n/a"
 export function diffTable(diffs: readonly MetricDiff[]): string {
   const rows = diffs.map((diff) => `| ${diff.metric} | ${cell(diff.baseline)} | ${cell(diff.candidate)} |`);
   return ["| metric | main | this PR |", "| --- | --- | --- |", ...rows].join("\n");
+}
+
+/** "security: " when the upgrade definitely resolves a critical or high advisory, else nothing. */
+export function securityTitlePrefix(item: Pick<Item, "security">): string {
+  return resolvesCriticalOrHigh(item.security) ? "security: " : "";
+}
+
+const tableCell = (value: string): string => value.replaceAll("|", "\\|").replaceAll("\n", " ");
+
+/** id | severity | title | link, one row per advisory; "may resolve" is marked where the range was unclear. */
+export function advisoryTable(security: Security): string {
+  const rows = security.advisories.map((a) => {
+    const link = a.url === "" ? "" : `[advisory](${a.url})`;
+    const severity = a.certainty === "may" ? `${a.severity} (may resolve)` : a.severity;
+    return `| ${tableCell(a.id)} | ${severity} | ${tableCell(a.title)} | ${link} |`;
+  });
+  return ["| id | severity | title | link |", "| --- | --- | --- | --- |", ...rows].join("\n");
 }
 
 /** One line of Tirion's final answer, cut to about SUMMARY_MAX_CHARS. */
@@ -61,6 +79,9 @@ export function pullRequestBody(item: Item, diffs: readonly MetricDiff[], tirion
   ];
   if (note !== undefined) {
     lines.push("", note);
+  }
+  if (item.security !== undefined) {
+    lines.push("", "### Security advisories", "", `Resolved by ${item.to} according to the package manager's audit:`, "", advisoryTable(item.security));
   }
   if (fixedFindings.length > 0) {
     lines.push("", "### Sonar findings fixed by Tirion", "", ...[...new Set(fixedFindings)].map((finding) => `- \`${finding}\``));

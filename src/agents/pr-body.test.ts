@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "../state/state.js";
 import { judge } from "../tools/sonar.js";
-import { diffTable, oneLineSummary, pullRequestBody, SUMMARY_MAX_CHARS } from "./pr-body.js";
+import { advisoryTable, securityTitlePrefix, diffTable, oneLineSummary, pullRequestBody, SUMMARY_MAX_CHARS } from "./pr-body.js";
 import { BASE_MEASURES } from "./test-support.js";
 
 const item: Item = {
@@ -94,5 +94,33 @@ describe("behaviourChange", () => {
     expect(behaviourChange("BEHAVIOUR CHANGE: None")).toBeUndefined();
     expect(behaviourChange("BEHAVIOUR CHANGE:")).toBeUndefined();
     expect(behaviourChange("just text")).toBeUndefined();
+  });
+});
+
+describe("security in the PR", () => {
+  const security = {
+    severity: "critical" as const,
+    advisories: [
+      { id: "GHSA-1", severity: "critical" as const, title: "a | b", url: "https://x/1", certainty: "resolved" as const },
+      { id: "GHSA-2", severity: "moderate" as const, title: "c", url: "", certainty: "may" as const },
+    ],
+  };
+
+  it("prefixes security: only for a definite critical/high resolution", () => {
+    expect(securityTitlePrefix({ security })).toBe("security: ");
+    expect(securityTitlePrefix({})).toBe("");
+    expect(securityTitlePrefix({ security: { severity: "high", advisories: [{ ...security.advisories[0]!, certainty: "may" }] } })).toBe("");
+    expect(securityTitlePrefix({ security: { severity: "low", advisories: [{ ...security.advisories[0]!, severity: "low" }] } })).toBe("");
+  });
+
+  it("renders an advisories table and adds it to the body only when there are advisories", () => {
+    expect(advisoryTable(security).split("\n")).toEqual([
+      "| id | severity | title | link |",
+      "| --- | --- | --- | --- |",
+      "| GHSA-1 | critical | a \\| b | [advisory](https://x/1) |",
+      "| GHSA-2 | moderate (may resolve) | c |  |",
+    ]);
+    expect(pullRequestBody({ ...item, security }, diffs)).toContain("### Security advisories");
+    expect(pullRequestBody(item, diffs)).not.toContain("Security advisories");
   });
 });

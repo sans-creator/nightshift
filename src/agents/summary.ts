@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SEVERITY_RANK, highestSeverity, securitySchema, severitySchema, type Severity } from "../state/security.js";
 import { metricDiffSchema, type NightEvent } from "../state/events.js";
 import type { Item, RunState } from "../state/state.js";
 import { conflictingPackages, tidyInstallReason } from "../tools/peer.js";
@@ -43,6 +44,8 @@ const itemSummary = z.object({
       feedbackIssues: z.array(z.string()),
     })
     .optional(),
+  /** Advisories the target version resolves; absent in older summaries. */
+  security: securitySchema.optional(),
   replacedBy: z.object({ kind: z.enum(["replaced", "removed"]), with: z.string().optional() }).optional(),
 });
 
@@ -67,6 +70,15 @@ export const summarySchema = z.object({
     costUsd: z.number(),
   }),
   items: z.array(itemSummary),
+  /** Advisories resolved by opened PRs and advisory-carrying packages that wait; absent when nothing had advisories. */
+  security: z
+    .object({
+      resolved: z.number(),
+      mayResolve: z.number(),
+      highest: severitySchema.optional(),
+      waiting: z.array(z.object({ pkg: z.string(), severity: severitySchema, count: z.number(), state: z.enum(["open-pr", "needs-you"]), prUrl: z.string().optional() })),
+    })
+    .optional(),
   /** Things that stopped the night before any package: shown first under "Needs you". */
   blockers: z.array(z.object({ kind: z.literal("baseline_failed"), title: z.string(), reason: z.string(), decision: z.string() })).optional(),
   /** Sonar issues the janitor fixed (or gave up on) tonight. */
@@ -313,6 +325,34 @@ function itemOf(item: Item, events: readonly NightEvent[]): ItemSummary {
     ...(tirion === undefined ? {} : { tirion }),
     ...(sonar === undefined ? {} : { sonar }),
     ...(replacedBy === undefined ? {} : { replacedBy }),
+    ...(item.security === undefined ? {} : { security: item.security }),
+  };
+}
+
+const PR_OPEN = "PR already open: ";
+
+/** Advisories the opened PRs resolve, and advisory-carrying items that have an open PR or need a person. */
+export function securityOf(items: readonly ItemSummary[]): Summary["security"] {
+  const withAdvisories = items.filter((item) => item.security !== undefined);
+  if (withAdvisories.length === 0) {
+    return undefined;
+  }
+  const opened = withAdvisories.filter((item) => item.status === "pr_opened").flatMap((item) => item.security?.advisories ?? []);
+  const unique = [...new Map(opened.map((a) => [a.id, a])).values()];
+  const waiting: NonNullable<Summary["security"]>["waiting"] = [];
+  for (const item of withAdvisories) {
+    const state = item.reason?.startsWith(PR_OPEN) === true ? "open-pr" : item.needsYou ? "needs-you" : undefined;
+    if (item.security !== undefined && state !== undefined && item.status !== "pr_opened") {
+      waiting.push({ pkg: item.pkg, severity: item.security.severity, count: item.security.advisories.length, state, ...(state === "open-pr" && item.reason !== undefined ? { prUrl: item.reason.slice(PR_OPEN.length) } : {}) });
+    }
+  }
+  waiting.sort((a: { severity: Severity }, b: { severity: Severity }) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);
+  const highest = highestSeverity(unique.map((a) => a.severity));
+  return {
+    resolved: unique.filter((a) => a.certainty === "resolved").length,
+    mayResolve: unique.filter((a) => a.certainty === "may").length,
+    ...(highest === undefined ? {} : { highest }),
+    waiting,
   };
 }
 
@@ -428,6 +468,7 @@ export function buildSummary(allEvents: readonly NightEvent[], state: RunState, 
   const prs = items.filter((item) => item.status === "pr_opened");
   const alreadyOpen = items.filter((item) => item.reason?.startsWith("PR already open") === true);
   const outdatedBefore = outdatedOf(events, items.length);
+  const security = securityOf(items);
   const baseline: Record<string, number> = {};
   for (const diffs of items.map((item) => item.sonar?.diffs ?? [])) {
     for (const entry of diffs) {
@@ -455,6 +496,7 @@ export function buildSummary(allEvents: readonly NightEvent[], state: RunState, 
       costUsd: sum(events.map((event) => event.costUsd)),
     },
     items,
+    ...(security === undefined ? {} : { security }),
     ...(blockers.length === 0 ? {} : { blockers }),
     ...(janitor.length === 0 ? {} : { janitor }),
     timeline: events.map((event) => ({

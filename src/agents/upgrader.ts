@@ -15,6 +15,7 @@ import {
   branchFor,
   findItem,
   itemFields,
+  securityFields,
   redact,
   serialTransitions,
   sessionScope,
@@ -322,6 +323,7 @@ async function begin(ctx: RunContext, item: Item): Promise<Item> {
       ...itemFields(item),
       index,
       total: ctx.holder.state.items.length,
+      ...securityFields(item),
     });
   }
   return findItem(ctx, item.pkg) ?? item;

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { NightEvent } from "../state/events.js";
 import type { RunState } from "../state/state.js";
 import { run as runCli, parseArgs } from "../report-cli.js";
-import { buildSummary, decisionFor, firstFailureLine, latestInstance, needsYou, summarySchema } from "./summary.js";
+import { securityOf, buildSummary, decisionFor, firstFailureLine, latestInstance, needsYou, summarySchema } from "./summary.js";
 import { generateSummary, writeSummary } from "./summary-file.js";
 
 const fixture = (name: string): string => readFileSync(join(import.meta.dirname, "__fixtures__", name), "utf8");
@@ -324,5 +324,34 @@ describe("specific decisions and tidy install reasons", () => {
     expect(decisionFor("skipped", "Tirion examined the failure and made no changes: n", "x")).toBe("Read Tirion's explanation and decide whether to upgrade by hand or skip this version.");
     expect(decisionFor("skipped", "Peer dependency conflict: a cannot. Found: eslint@8", "a")).toContain("peer dependencies");
     expect(decisionFor("failed", "Installing a@1 failed: boom", "a")).toContain("could not finish");
+  });
+});
+
+describe("security in the summary", () => {
+  const adv = (id: string, severity: "critical" | "low", certainty: "resolved" | "may" = "resolved") => ({ id, severity, title: "t", url: "u", certainty });
+  const base = { from: "1", to: "2", bump: "patch" as const, needsYou: false, fixedByTirion: false, rolledBack: false };
+
+  it("leaves old runs without a security block", () => {
+    expect(summarySchema.safeParse(buildSummary(realEvents, realState)).success).toBe(true);
+    expect(buildSummary(realEvents, realState).security).toBeUndefined();
+    expect(securityOf([{ ...base, pkg: "a", status: "pr_opened" }])).toBeUndefined();
+  });
+
+  it("counts advisories of opened PRs and lists waiting packages by severity", () => {
+    const result = securityOf([
+      { ...base, pkg: "a", status: "pr_opened", security: { severity: "critical", advisories: [adv("1", "critical"), adv("2", "low", "may")] } },
+      { ...base, pkg: "b", status: "skipped", reason: "PR already open: https://x/pull/3", security: { severity: "low", advisories: [adv("3", "low")] } },
+      { ...base, pkg: "c", status: "skipped", needsYou: true, reason: "r", security: { severity: "critical", advisories: [adv("4", "critical")] } },
+      { ...base, pkg: "d", status: "skipped", reason: "Not queued", security: { severity: "low", advisories: [adv("5", "low")] } },
+    ]);
+    expect(result).toEqual({
+      resolved: 1,
+      mayResolve: 1,
+      highest: "critical",
+      waiting: [
+        { pkg: "c", severity: "critical", count: 1, state: "needs-you" },
+        { pkg: "b", severity: "low", count: 1, state: "open-pr", prUrl: "https://x/pull/3" },
+      ],
+    });
   });
 });

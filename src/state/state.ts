@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { z } from "zod";
 import { writeJsonAtomic } from "./atomic.js";
+import { securitySchema } from "./security.js";
 
 export const MAX_RESTART_ATTEMPTS = 2;
 export const DEFAULT_DATA_DIR = "data";
@@ -13,6 +14,8 @@ const itemSchema = z.object({
   from: z.string().min(1),
   to: z.string().min(1),
   bump: z.enum(["patch", "minor", "major"]),
+  /** Advisories the target version resolves, from the scout's audit; absent when none or no audit. */
+  security: securitySchema.optional(),
   status: z.enum(["pending", "in_progress", "done", "skipped", "failed"]),
   attempts: z.number().int().nonnegative(),
   restartAttempts: z.number().int().nonnegative(),
@@ -53,7 +56,7 @@ const runStateSchema = z.object({
 export type Item = z.infer<typeof itemSchema>;
 export type ItemStatus = Item["status"];
 export type RunState = z.infer<typeof runStateSchema>;
-export type QueueItem = Pick<Item, "pkg" | "from" | "to" | "bump">;
+export type QueueItem = Pick<Item, "pkg" | "from" | "to" | "bump" | "security">;
 
 export interface TransitionError {
   ok: false;

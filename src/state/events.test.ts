@@ -161,3 +161,25 @@ describe("summarise", () => {
     expect(summarise([])).toMatchObject({ durationMs: 0, packagesSeen: 0, runId: undefined });
   });
 });
+
+describe("security fields", () => {
+  const advisory = { id: "GHSA-1", severity: "critical", title: "t", url: "u", certainty: "resolved" };
+
+  it("are optional on item_started, pr_opened and item_skipped and old events still load", async () => {
+    const events = [
+      at(ts, { type: "item_started", ...axios }),
+      at(ts, { type: "item_started", ...axios, severity: "critical", advisories: [advisory] }),
+      at(ts, { type: "pr_opened", ...axios, prUrl: "https://x/1", severity: "high", advisories: [advisory] }),
+      at(ts, { type: "item_skipped", ...axios, message: "m", severity: "low", advisories: [advisory] }),
+    ];
+    for (const event of events) {
+      expect(await appendEvent(event, path)).toEqual({ ok: true });
+    }
+    expect((await readEvents(path)).events).toHaveLength(4);
+  });
+
+  it("rejects an unknown severity", async () => {
+    const bad = at(ts, { type: "item_started", ...axios, severity: "scary" });
+    expect((await appendEvent(bad, path)).ok).toBe(false);
+  });
+});

@@ -1,18 +1,52 @@
+import { SEVERITY_RANK, type Security } from "../state/security.js";
 import { saveState, setBaselineFailed, skipItem, withQueue, type QueueItem, type RunState } from "../state/state.js";
+import { securityFor, type AuditAdvisory } from "../tools/audit.js";
 import { classifyBump, type Bump, type OutdatedPackage } from "../tools/npm.js";
 import { ensureManager, managerOf } from "./manager.js";
 import { baselineProblem } from "./baseline.js";
-import { NPM_LIMITS, transition, type RunContext } from "./context.js";
+import { AUDIT_LIMITS, NPM_LIMITS, transition, type RunContext } from "./context.js";
 import { report } from "./reporter.js";
 
 const BUMP_ORDER: Record<Bump, number> = { patch: 0, minor: 1, major: 2 };
 
 /** Patch first, then minor, then major; ties by name so the order is deterministic. */
-export function buildQueue(packages: readonly OutdatedPackage[], maxItems: number): QueueItem[] {
+export function buildQueue(packages: readonly OutdatedPackage[], maxItems: number, security: ReadonlyMap<string, Security> = new Map()): QueueItem[] {
+  const rank = (name: string): number => {
+    const found = security.get(name);
+    return found === undefined ? Number.MAX_SAFE_INTEGER : SEVERITY_RANK[found.severity];
+  };
   return [...packages]
-    .sort((a, b) => BUMP_ORDER[a.bump] - BUMP_ORDER[b.bump] || a.name.localeCompare(b.name))
+    .sort((a, b) => rank(a.name) - rank(b.name) || BUMP_ORDER[a.bump] - BUMP_ORDER[b.bump] || a.name.localeCompare(b.name))
     .slice(0, maxItems)
-    .map((pkg) => ({ pkg: pkg.name, from: pkg.current, to: pkg.latest, bump: pkg.bump }));
+    .map((pkg) => {
+      const found = security.get(pkg.name);
+      return { pkg: pkg.name, from: pkg.current, to: pkg.latest, bump: pkg.bump, ...(found === undefined ? {} : { security: found }) };
+    });
+}
+
+interface AuditOutcome {
+  security: Map<string, Security>;
+  warning?: string;
+}
+
+/** One audit per run, time-limited; a failed or offline audit only costs the security ordering. */
+async function auditPackages(ctx: RunContext, packages: readonly OutdatedPackage[]): Promise<AuditOutcome> {
+  const result = await ctx.tools.audit(ctx.config.TARGET_REPO_PATH, AUDIT_LIMITS, managerOf(ctx));
+  if (!result.ok) {
+    return { security: new Map(), warning: `security audit unavailable (${result.reason}): ${result.message}; queue order unchanged` };
+  }
+  return { security: securityMap(result.advisories, packages) };
+}
+
+function securityMap(advisories: readonly AuditAdvisory[], packages: readonly OutdatedPackage[]): Map<string, Security> {
+  const map = new Map<string, Security>();
+  for (const pkg of packages) {
+    const found = securityFor(advisories, pkg.name, pkg.latest);
+    if (found !== undefined) {
+      map.set(pkg.name, found);
+    }
+  }
+  return map;
 }
 
 /** Builds and persists the queue once; a resumed run keeps the queue it already has. */
@@ -37,13 +71,17 @@ export async function runScout(ctx: RunContext, maxItems = ctx.config.MAX_ITEMS_
     throw new Error(`scout: could not list outdated packages (${result.reason})`);
   }
   const pinned = await withPinnedVersions(ctx, result.packages);
-  const queue = buildQueue(pinned.packages, Number.MAX_SAFE_INTEGER);
+  const audited = await auditPackages(ctx, pinned.packages);
+  const queue = buildQueue(pinned.packages, Number.MAX_SAFE_INTEGER, audited.security);
   ctx.holder.state = skipBeyondCap(withQueue(ctx.holder.state, queue), maxItems, ctx.now());
   await saveState(ctx.holder.state, ctx.dataDir);
   await report(ctx, "scout", "queue_built", {
     count: Math.min(queue.length, maxItems),
     message: `${result.packages.length} outdated, ${result.unclassified.length + pinned.notOlder.length} unclassified, ${Math.min(queue.length, maxItems)} queued, ${Math.max(queue.length - maxItems, 0)} over the cap`,
   });
+  if (audited.warning !== undefined) {
+    await report(ctx, "scout", "warning", { message: audited.warning });
+  }
   for (const warning of pinned.warnings) {
     await report(ctx, "scout", "warning", warning);
   }

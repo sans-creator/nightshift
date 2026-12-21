@@ -92,6 +92,7 @@ export function makeTools(): MockTools {
   const repairCalls = (): number =>
     [...tools.startFix.mock.calls, ...tools.resumeFix.mock.calls].filter(([options]) => !isReview(options)).length;
   const tools = {
+    audit: vi.fn().mockResolvedValue({ ok: true, advisories: [], durationMs: 1 }),
     outdated: vi.fn().mockResolvedValue({
       ok: true,
       durationMs: 1,
