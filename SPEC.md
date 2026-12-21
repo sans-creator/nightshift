@@ -55,7 +55,15 @@ nightshift/
 3. After the queue and the patrol window: the **merge train** (unless `MERGE_TRAIN=off`; also `pnpm train`)
    combines the open green `nightshift/*` PRs, one at a time, into `nightshift/merge-train-<date>`, keeps
    each only when lint and tests pass (one guarded Tirion fix per combination), and opens or updates ONE PR.
-   It never merges, closes or pushes to the base branch; `data/train.json` makes it resumable.
+   Before merging, a PR that bumps the same package as another open PR to a lower version is marked
+   "superseded by #N" (listed apart from exclusions). Test-tooling upgrades (jest, jest-*, test config) go
+   first. If the staging Sonar scan refuses the train: for coverage alone, one Tirion call (counted in
+   `MERGE_TRAIN_MAX_TIRION`) adds real tests, then a rescan; otherwise, or if still refused, the newest half of
+   the PRs is held back ("held back: Sonar") and the rest rescanned, up to `MERGE_TRAIN_MAX_SCANS` (default 4)
+   scans. The PR is opened for the largest prefix that passes. The audit always runs on the branch scanned
+   last, and `train_done` and the PR body give "vulnerabilities before -> after" (npm audit by severity plus
+   Sonar vulnerabilities). It never merges, closes or pushes to the base branch; `data/train.json` journals
+   every step, so a crash (also mid-bisect) resumes where it stopped, within `MERGE_TRAIN_MAX_MINUTES`.
 4. Reporter writes `data/summary.json` (morning report data).
 
 ## Pull-the-plug requirement

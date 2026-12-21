@@ -166,8 +166,14 @@ Night Shift leaves one PR per package, and every one changes the lockfile, so pl
 conflict. The merge train (`src/agents/train.ts`) combines them into one PR. It runs once at the end of the
 night, just before `job_finished` (unless `MERGE_TRAIN=off`), and `pnpm train` runs it on its own.
 
-- Takes the open `nightshift/*` PRs on the base branch whose checks are green, security first, then
-  patch, minor and major, then by PR number. The train's own PR is never included.
+- Takes the open `nightshift/*` PRs on the base branch whose checks are green. The train's own PR is never
+  included. When two of them bump the same package, the one with the higher target version stays and the
+  other is marked `superseded by #N` before anything is merged (equal targets: the PR that changes more
+  packages, then the newer PR). A superseded PR is not counted as a conflict; it gets its own section in
+  the train PR and its own `outcome: "superseded"` on the `train_item_excluded` event.
+- Order: test-tooling upgrades first (`jest`, `jest-*`, `@jest/*`, `ts-jest`, `vitest`, `mocha`, ... and any
+  PR that changes a `jest.config.*`, `jest.setup.*` or similar test config file), so the later PRs build on
+  the new test config and conflict less. Then security, then patch, minor and major, then by PR number.
 - The base branch must pass lint and tests first, and its audit is recorded.
 - Adds the PRs one at a time on `nightshift/merge-train-<date>`. For each PR, its non-lockfile changes are
   applied with `git apply --3way`, its dependency specs are set in `package.json`, and the lockfile is
@@ -176,12 +182,24 @@ night, just before `job_finished` (unless `MERGE_TRAIN=off`), and `pnpm train` r
   no test edits, no suppressions, no dependency edits, lockfile integrity. If Tirion cannot fix it, the PR
   is left out and the train resets to its previous commit. The exact reason is recorded: `conflict with
   #12 in src/x.js`, `tests fail: orders › totals`, or `lint fails: rule no-unused-vars`.
-- At the end: a lockfile integrity check, a staging Sonar scan against the baseline (no metric may get
-  worse), and the audit again. Then one PR is opened, or updated:
+- At the end: a lockfile integrity check and a staging Sonar scan against the baseline (no metric may get
+  worse). If SonarQube refuses the train:
+  - when coverage is the only reason, Tirion gets one call (counted in `MERGE_TRAIN_MAX_TIRION`) to add
+    real tests on the train branch, in new test files only (no source or existing-test edits, no ignore
+    comments, checks must pass), to bring coverage back within `COVERAGE_TOLERANCE_PCT`. Then it rescans.
+  - if it is still refused, or refused for any other reason, the train bisects: it holds back the most
+    recently added half of the PRs (`held back: Sonar (<reason>)`), resets to the last PR still kept, and
+    rescans. It repeats this up to `MERGE_TRAIN_MAX_SCANS` scans in total (default 4) and within the time box.
+  The PR is opened for the largest prefix that passes, with the held-back PRs and their Sonar reason in it.
+- The audit always runs again on the branch scanned last, also when SonarQube refuses it. `train_done` and
+  the PR body say `vulnerabilities before -> after: npm audit B -> A (critical ..., high ..., moderate ...,
+  low ...); Sonar b -> a`. The PR is opened, or updated, as
   `merge train: N PRs, vulnerabilities B -> A (critical b -> a)`. Night Shift never merges or closes a PR
   and never pushes the base branch.
-- `data/train.json` is saved after each PR, so a kill -9 resumes without redoing a PR. The train stops
-  adding PRs `MERGE_TRAIN_MAX_MINUTES` (default 120) after the later of the window's end and its own start.
+- `data/train.json` is saved after each PR and after each step of the Sonar stage (scan results, the
+  coverage call before it is made, each hold-back), so a kill -9 resumes without redoing a PR, without
+  asking Tirion twice, and mid-bisect from the last saved step. The train stops adding PRs, and stops
+  rescanning, `MERGE_TRAIN_MAX_MINUTES` (default 120) after the later of the window's end and its own start.
 
 ## Earlier runs on the fixture target
 
@@ -223,7 +241,7 @@ SONAR_PROJECT_KEY  TARGET_SONAR_PROJECT_KEY  STAGING_SONAR_PROJECT_KEY
 TIRION_TIMEOUT_SEC  MAX_TIRION_CALLS_PER_RUN  MAX_TIRION_ATTEMPTS_PER_PKG
 RUN_BUDGET_USD  HEARTBEAT_INTERVAL_SEC  OMEGA_STORE_KEY  WORKER_IDLE_TIMEOUT_SEC
 optional: COVERAGE_TOLERANCE_PCT  MAX_ITEMS_PER_RUN  OMEGA_HOME  TARGET_BASE_BRANCH
-          MERGE_TRAIN  MERGE_TRAIN_MAX_TIRION  MERGE_TRAIN_MAX_MINUTES
+          MERGE_TRAIN  MERGE_TRAIN_MAX_TIRION  MERGE_TRAIN_MAX_MINUTES  MERGE_TRAIN_MAX_SCANS
 ```
 
 `TARGET_BASE_BRANCH` defaults to the remote default branch (`git symbolic-ref refs/remotes/origin/HEAD`).
