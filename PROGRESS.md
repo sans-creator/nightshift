@@ -220,3 +220,10 @@ except 11 lines where local paths became <path>; checked line by line).
 
 ## Notes / blockers
 - Tirion Desktop GUI deps installed (libxkbcommon-x11-0, libasound2t64) for demo video.
+
+## 21-22 Dec
+- Security advisories (npm audit, critical-first, "security:" PRs), fork ruleset "master-quality-gate", README trust model.
+- Dark dashboard Morning Report: all-nights band, bento tiles, heatmap, donut, lane timeline, nights index, mobile fixes.
+- Merge train v2: superseded PRs, test-tooling first, Sonar recovery (Tirion coverage tests, bisect, MERGE_TRAIN_MAX_SCANS), auditAfter always, one Tirion call reserved for coverage.
+- Real train on the fork: PR #50, 10 PRs, npm audit 174 -> 122 (critical 9 -> 6), SonarCloud check passed. Evidence: evidence/2026-12-21-merge-train.
+- Next: video (22 Dec morning), feedback form, restore power settings after the hackathon.
