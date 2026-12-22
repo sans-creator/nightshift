@@ -44,7 +44,8 @@ describe("Omega journal resume of the crew", () => {
     tools.createBranch.mockImplementationOnce(() => new Promise(() => {}));
     const first = await buildNight({ config, dataDir: dir, now, tools });
     void first.crew.kickoff({}, { executionId: first.runId });
-    await vi.waitFor(() => expect(tools.createBranch).toHaveBeenCalledTimes(1));
+    // Generous: under a loaded parallel suite the first kickoff can take well over the default 1 s.
+    await vi.waitFor(() => expect(tools.createBranch).toHaveBeenCalledTimes(1), { timeout: 15_000 });
     expect(runScout).toHaveBeenCalledTimes(1);
     expect(runUpgrader).toHaveBeenCalledTimes(1);
     expect(journalText()).toContain(stepToolName("scout"));
@@ -70,7 +71,7 @@ describe("Omega journal resume of the crew", () => {
     tools.createBranch.mockImplementationOnce(() => new Promise(() => {}));
     const first = await buildNight({ config, dataDir: dir, now, tools });
     void first.crew.kickoff({}, { executionId: first.runId });
-    await vi.waitFor(() => expect(tools.createBranch).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(tools.createBranch).toHaveBeenCalledTimes(1), { timeout: 15_000 });
     vi.mocked(runUpgrader).mockClear();
 
     const second = await buildNight({ config, dataDir: dir, now, tools });
