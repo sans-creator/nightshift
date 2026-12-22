@@ -11,6 +11,7 @@
     "build": "tsc",
     "start": "node --env-file=.env dist/index.js",
     "report": "node dist/report-cli.js",
+    "demo": "node --import ./scripts/register-ts.mjs src/demo/cli.ts",
     "night": "node --env-file=.env dist/index.js",
     "train": "node --env-file=.env dist/train-cli.js",
     "test": "vitest run",
