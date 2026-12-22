@@ -1,7 +1,7 @@
 import type { Summary } from "../../src/agents/summary.js";
 import type { Night } from "../lib/nights";
 import {
-  activityBuckets, bentoTiles, donutSegments, evidenceUrl, featureKeys, isQuiet, navSections, nightCard, outcomeCounts, pullsUrl, statusPill, timelineChart, type Tile,
+  activityBuckets, bentoTiles, donutSegments, featureKeys, isQuiet, navSections, nightCard, outcomeCounts, pullsUrl, runsUrl, statusPill, timelineChart, type Tile,
 } from "../lib/charts";
 import { elsewhere, overviewTiles } from "../lib/overview";
 import { baselineRatings, beforeAfterBars, beforeAfterHeadline, heroSentence, subtitle, trainView } from "../lib/format";
@@ -26,7 +26,7 @@ function Hero({ summary, slug }: { summary: Summary; slug: string }) {
       <p className="headline">{heroSentence(summary)}</p>
       <div className="ctas">
         {pulls ? <a className="cta primary" href={pulls} target="_blank" rel="noopener noreferrer">View PRs on GitHub <span aria-hidden="true">↗</span><span className="sr"> (opens in a new tab)</span></a> : null}
-        <a className="cta" href={evidenceUrl(slug)} target="_blank" rel="noopener noreferrer">Raw logs <span className="mono">(evidence/)</span> <span aria-hidden="true">↗</span><span className="sr"> (opens in a new tab)</span></a>
+        <a className="cta" href={runsUrl(slug)} target="_blank" rel="noopener noreferrer">Raw logs <span className="mono">(runs/)</span> <span aria-hidden="true">↗</span><span className="sr"> (opens in a new tab)</span></a>
       </div>
     </section>
   );

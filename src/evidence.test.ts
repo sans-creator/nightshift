@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { computeStats, humanDuration, parseEvents, statsForFile } from "./evidence.js";
 
-const ROOT = join(import.meta.dirname, "..", "evidence");
+const ROOT = join(import.meta.dirname, "..", "runs");
 const dirs = readdirSync(ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
 /** Merge trains ship a train.json; 6-hour runs ship a summary.json; the crash drills ship only events.jsonl and run.log. */
 const trains = dirs.filter((dir) => existsSync(join(ROOT, dir, "train.json")));
@@ -39,7 +39,7 @@ describe("humanDuration", () => {
   });
 });
 
-describe("committed evidence", () => {
+describe("committed runs/ folder", () => {
   const readme = readFileSync(join(ROOT, "README.md"), "utf8");
 
   it("has at least one run of 6h or more, per the hackathon rule", () => {

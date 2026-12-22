@@ -8,7 +8,7 @@
 | Criterion | Proof |
 |---|---|
 | Tirion + Sonar, issues found and fixed in the open | In run 14 Sonar rejected Tirion's 3 NoSQL-injection fixes; with Sonar data flows all 3 passed: [#39](https://github.com/sans-creator/node-express-boilerplate/pull/39), [#40](https://github.com/sans-creator/node-express-boilerplate/pull/40), [#41](https://github.com/sans-creator/node-express-boilerplate/pull/41). Every open Sonar issue on the fork has a verified fix PR ([#37 to #45](https://github.com/sans-creator/node-express-boilerplate/pulls?q=is%3Apr)). Sonar's gate also caught Tirion's own bug in this repo: [d217b1f](https://github.com/sans-creator/nightshift/commit/d217b1f) (S7727/S8786). |
-| Omega durability | Crash drills: [pull-the-plug](evidence/2026-12-18-pull-the-plug/), [orphan-reaped](evidence/2026-12-18-orphan-reaped/), [window-crash](evidence/2026-12-18-window-crash/) (see [Crash recovery](evidence/README.md#crash-recovery)); 6-hour logs: [overnight](evidence/2026-12-18-overnight/), [janitor](evidence/2026-12-19-janitor/). |
+| Omega durability | Crash drills: [pull-the-plug](runs/2026-12-18-pull-the-plug/), [orphan-reaped](runs/2026-12-18-orphan-reaped/), [window-crash](runs/2026-12-18-window-crash/) (see [Crash recovery](runs/README.md#crash-recovery)); 6-hour logs: [overnight](runs/2026-12-18-overnight/), [janitor](runs/2026-12-19-janitor/). |
 | Tools together | Every change goes to Tirion; nothing opens a PR until the staging Sonar scan passes: [src/agents/gatekeeper.ts](src/agents/gatekeeper.ts). |
 | Morning Report | https://sans-creator.github.io/nightshift/ |
 | Honest limits | [Honest limits](#honest-limits) |
@@ -109,7 +109,7 @@ Real runs against [sans-creator/node-express-boilerplate](https://github.com/san
 a fork of a public Express starter. Every number comes from the archived `events.jsonl` and `summary.json`
 of the run. The live [Morning Report](https://sans-creator.github.io/nightshift/) is built from the
 overnight run below, and the fork's [pull requests](https://github.com/sans-creator/node-express-boilerplate/pulls?q=is%3Apr)
-are the artifacts. Raw logs: [evidence/](evidence/).
+are the artifacts. Raw logs: [runs/](runs/).
 
 ### Overnight run (6h15m, unattended)
 
@@ -169,7 +169,7 @@ night, just before `job_finished` (unless `MERGE_TRAIN=off`), and `pnpm train` r
 **Merge train result (21 Dec, 22:25 to 22:57 UTC, on the fork):** train PR
 [#50](https://github.com/sans-creator/node-express-boilerplate/pull/50) combines 10 PRs (5 left out for conflicts,
 2 superseded, 28 held back by the Sonar bisection). npm audit went from 174 to 122 (critical 9 -> 6, high 74 -> 50),
-and the SonarCloud check on the PR passed. Raw data: [evidence/2026-12-21-merge-train](evidence/2026-12-21-merge-train/).
+and the SonarCloud check on the PR passed. Raw data: [runs/2026-12-21-merge-train](runs/2026-12-21-merge-train/).
 
 - Takes the open `nightshift/*` PRs on the base branch whose checks are green. The train's own PR is never
   included. When two of them bump the same package, the one with the higher target version stays and the

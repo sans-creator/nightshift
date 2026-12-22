@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ItemView, Summary, TimelineEvent } from "./format.js";
 import {
-  activityBuckets, activityLevel, activitySummary, bentoTiles, chartLane, donutSegments, evidenceUrl, featureKeys, hasPulls, hasSecurity, hasSonar, hasTrain, heatmapColumns, isQuiet,
-  labelStride, maxGapMs, navSections, nightCard, outcomeCounts, pullsCount, pullsUrl, severityBars, sparklinePoints, statusPill, timelineChart,
+  activityBuckets, activityLevel, activitySummary, bentoTiles, chartLane, donutSegments, featureKeys, hasPulls, hasSecurity, hasSonar, hasTrain, heatmapColumns, isQuiet,
+  labelStride, maxGapMs, navSections, nightCard, outcomeCounts, pullsCount, pullsUrl, runsUrl, severityBars, sparklinePoints, statusPill, timelineChart,
 } from "./charts.js";
 
 const item = (over: Partial<ItemView>): ItemView => ({ pkg: "a", from: "1", to: "2", bump: "patch", status: "pr_opened", needsYou: false, fixedByTirion: false, rolledBack: false, ...over });
@@ -183,8 +183,8 @@ describe("links and nav", () => {
     expect(pullsUrl(base)).toBe("https://github.com/o/r/pulls");
     expect(pullsUrl({ ...base, items: [], janitor: [{ rule: "r", file: "f", status: "fixed", issues: [], prUrl: "https://github.com/o/j/pull/43" }] })).toBe("https://github.com/o/j/pulls");
     expect(pullsUrl({ ...base, items: [] })).toBeUndefined();
-    expect(evidenceUrl("n1")).toBe("https://github.com/sans-creator/nightshift/tree/main/evidence/n1");
-    expect(evidenceUrl(undefined)).toBe("https://github.com/sans-creator/nightshift/tree/main/evidence");
+    expect(runsUrl("n1")).toBe("https://github.com/sans-creator/nightshift/tree/main/runs/n1");
+    expect(runsUrl(undefined)).toBe("https://github.com/sans-creator/nightshift/tree/main/runs");
   });
 
   it("lists exactly the sections the page renders", () => {

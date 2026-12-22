@@ -4,14 +4,14 @@ import type { Summary } from "../../src/agents/summary.js";
 import { formatDuration, headlineParts, nightDate, trainOnly } from "./format";
 
 export interface Night {
-  /** Folder name under evidence/, used as the page path (/nights/<slug>/). */
+  /** Folder name under runs/, used as the page path (/nights/<slug>/). */
   slug: string;
   summary: Summary;
 }
 
-/** NIGHTS_DIR (default ../evidence): one folder per night, each holding a summary.json. */
+/** NIGHTS_DIR (default ../runs): one folder per night, each holding a summary.json. */
 export function nightsDir(env: NodeJS.ProcessEnv, cwd: string): string {
-  return resolve(cwd, env["NIGHTS_DIR"] ?? "../evidence");
+  return resolve(cwd, env["NIGHTS_DIR"] ?? "../runs");
 }
 
 /** Newest first by start time; ties keep a stable order by slug. */

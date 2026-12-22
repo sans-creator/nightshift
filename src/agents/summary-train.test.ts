@@ -74,7 +74,7 @@ describe("the merge train in the summary", () => {
   });
 
   it("rebuilds the committed merge train night's Tirion calls from its events, matching train.json", () => {
-    const dir = join(import.meta.dirname, "..", "..", "evidence", "2026-12-21-merge-train");
+    const dir = join(import.meta.dirname, "..", "..", "runs", "2026-12-21-merge-train");
     const read = (file: string): string => readFileSync(join(dir, file), "utf8");
     const events = read("events.jsonl").trim().split("\n").map((line) => JSON.parse(line) as NightEvent);
     const train = JSON.parse(read("train.json")) as { runId: string; startedAt: string; tirionCalls: number; costUsd: number };
@@ -86,8 +86,8 @@ describe("the merge train in the summary", () => {
     expect(trainOf(events)?.included.filter((row) => row.byTirion).map((row) => row.number)).toEqual([18, 19, 20]);
   });
 
-  it("parses every committed evidence summary unchanged", () => {
-    const root = join(import.meta.dirname, "..", "..", "evidence");
+  it("parses every committed run summary unchanged", () => {
+    const root = join(import.meta.dirname, "..", "..", "runs");
     const files = readdirSync(root, { withFileTypes: true })
       .filter((entry) => entry.isDirectory() && existsSync(join(root, entry.name, "summary.json")))
       .map((entry) => join(root, entry.name, "summary.json"));

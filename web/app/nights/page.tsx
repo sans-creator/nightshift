@@ -15,7 +15,7 @@ export default function NightsPage() {
       <main id="main" className="wrap">
         <section id="nights" className="section hero" aria-labelledby="nights-label">
           <Label id="nights" count={nights.length}>nights.</Label>
-          <p className="lede">Each card is one unattended night, built from its own evidence/&lt;night&gt;/summary.json.</p>
+          <p className="lede">Each card is one unattended night, built from its own runs/&lt;night&gt;/summary.json.</p>
           <NightCards cards={nights.map((night) => nightCard(night.slug, night.summary))} />
         </section>
       </main>

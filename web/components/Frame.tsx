@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { NightCard } from "../lib/charts";
-import { evidenceUrl } from "../lib/charts";
+import { runsUrl } from "../lib/charts";
 import { NIGHTSHIFT_REPO } from "../lib/format";
 import { Sparkline } from "./Charts";
 
@@ -44,7 +44,7 @@ export function Footer() {
         <p>Built with Tirion · runs on Omega · gated by SonarQube Cloud</p>
         <nav aria-label="Project links">
           <a href={NIGHTSHIFT_REPO} target="_blank" rel="noopener noreferrer">Repository<span className="sr"> (opens in a new tab)</span></a>
-          <a href={evidenceUrl(undefined)} target="_blank" rel="noopener noreferrer">Evidence<span className="sr"> (opens in a new tab)</span></a>
+          <a href={runsUrl(undefined)} target="_blank" rel="noopener noreferrer">Run logs<span className="sr"> (opens in a new tab)</span></a>
         </nav>
       </div>
     </footer>

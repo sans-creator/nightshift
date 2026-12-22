@@ -1,4 +1,4 @@
-# Evidence: raw logs of the 6-hour runs
+# Runs: raw logs of the 6-hour runs
 
 Each folder is one unattended run of Dependency Night Shift against
 [sans-creator/node-express-boilerplate](https://github.com/sans-creator/node-express-boilerplate).
@@ -11,10 +11,10 @@ tokens, `mongodb://`, emails and `/root/.secrets` before commit.
 ## Recompute duration and max gap yourself
 
 ```sh
-jq -rs '[.[].ts|sub("\\.[0-9]+Z$";"Z")|fromdateiso8601] as $t | ($t[-1]-$t[0]) as $d | ([range(1;$t|length)|$t[.]-$t[.-1]]|max) as $g | {durationSec: $d, duration: "\($d/3600|floor)h\($d%3600/60|floor)m", maxGapSec: $g, maxGap: "\($g/60|floor)m\($g%60)s"}' evidence/2026-12-18-overnight/events.jsonl
+jq -rs '[.[].ts|sub("\\.[0-9]+Z$";"Z")|fromdateiso8601] as $t | ($t[-1]-$t[0]) as $d | ([range(1;$t|length)|$t[.]-$t[.-1]]|max) as $g | {durationSec: $d, duration: "\($d/3600|floor)h\($d%3600/60|floor)m", maxGapSec: $g, maxGap: "\($g/60|floor)m\($g%60)s"}' runs/2026-12-18-overnight/events.jsonl
 ```
 
-Or with node: `node -e 'const t=require("fs").readFileSync(process.argv[1],"utf8").trim().split("\n").map(l=>Date.parse(JSON.parse(l).ts));console.log({durationMs:t.at(-1)-t[0],maxGapMs:Math.max(...t.slice(1).map((x,i)=>x-t[i]))})' evidence/2026-12-18-overnight/events.jsonl`
+Or with node: `node -e 'const t=require("fs").readFileSync(process.argv[1],"utf8").trim().split("\n").map(l=>Date.parse(JSON.parse(l).ts));console.log({durationMs:t.at(-1)-t[0],maxGapMs:Math.max(...t.slice(1).map((x,i)=>x-t[i]))})' runs/2026-12-18-overnight/events.jsonl`
 
 `pnpm test` (`src/evidence.test.ts`) recomputes every number below from the committed files and fails if this README drifts.
 (`fromdateiso8601` only accepts whole seconds, so the command first strips the milliseconds from each `ts`; its numbers can
@@ -87,13 +87,13 @@ State files are not published, so the copy got a minimal `state.json`:
 startedAt from `train.json`, no queue items). `src/evidence.test.ts` recomputes every value below from the committed files.
 
 ```sh
-jq -c 'select(.type=="train_done") | {included, excluded, superseded, heldBack, prUrl, auditBefore, auditAfter}' evidence/2026-12-21-merge-train/events.jsonl
-jq -c '[.entries[].status] | group_by(.) | map({(.[0]): length}) | add' evidence/2026-12-21-merge-train/train.json   # added 10, excluded 5, held 28, superseded 2
+jq -c 'select(.type=="train_done") | {included, excluded, superseded, heldBack, prUrl, auditBefore, auditAfter}' runs/2026-12-21-merge-train/events.jsonl
+jq -c '[.entries[].status] | group_by(.) | map({(.[0]): length}) | add' runs/2026-12-21-merge-train/train.json   # added 10, excluded 5, held 28, superseded 2
 ```
 
-Or with node: `node -e 'const e=require("fs").readFileSync(process.argv[1],"utf8").trim().split("\n").map(JSON.parse).find(x=>x.type==="train_done");console.log(e.included,e.excluded,e.superseded,e.heldBack,e.prUrl,e.auditBefore,e.auditAfter)' evidence/2026-12-21-merge-train/events.jsonl`
+Or with node: `node -e 'const e=require("fs").readFileSync(process.argv[1],"utf8").trim().split("\n").map(JSON.parse).find(x=>x.type==="train_done");console.log(e.included,e.excluded,e.superseded,e.heldBack,e.prUrl,e.auditBefore,e.auditAfter)' runs/2026-12-21-merge-train/events.jsonl`
 
-Duration and max gap: the commands above with `evidence/2026-12-21-merge-train/events.jsonl`.
+Duration and max gap: the commands above with `runs/2026-12-21-merge-train/events.jsonl`.
 
 ### 2026-12-21-merge-train
 
@@ -154,9 +154,9 @@ the kill happened after the last event before the gap and before the `resumed` e
 `kill -9` while Tirion was fixing the `glob` upgrade (item 11/14). On restart the run resumed item 11 and continued the same Tirion session.
 
 ```sh
-grep '"resumed"' evidence/2026-12-18-pull-the-plug/events.jsonl   # "Resuming from item 11/14: ... 1 with a resumable Tirion session ..."
-grep -E '"tirion_fix_started"|"tirion_session_resumed"' evidence/2026-12-18-pull-the-plug/events.jsonl   # same sessionId twice
-cat evidence/2026-12-18-pull-the-plug/run.log   # "previous run (pid 158966) is gone; treating it as crashed and recovering"
+grep '"resumed"' runs/2026-12-18-pull-the-plug/events.jsonl   # "Resuming from item 11/14: ... 1 with a resumable Tirion session ..."
+grep -E '"tirion_fix_started"|"tirion_session_resumed"' runs/2026-12-18-pull-the-plug/events.jsonl   # same sessionId twice
+cat runs/2026-12-18-pull-the-plug/run.log   # "previous run (pid 158966) is gone; treating it as crashed and recovering"
 ```
 
 ### 2026-12-18-orphan-reaped
@@ -164,9 +164,9 @@ cat evidence/2026-12-18-pull-the-plug/run.log   # "previous run (pid 158966) is 
 `kill -9` while the Tirion child process was running. On restart the orphaned child process group was killed before the run resumed.
 
 ```sh
-grep 'orphaned' evidence/2026-12-18-orphan-reaped/run.log   # "killing orphaned child process group 165563 left by the crashed run"
-grep '"resumed"' evidence/2026-12-18-orphan-reaped/events.jsonl
-grep -E '"tirion_fix_started"|"tirion_session_resumed"' evidence/2026-12-18-orphan-reaped/events.jsonl   # same sessionId twice
+grep 'orphaned' runs/2026-12-18-orphan-reaped/run.log   # "killing orphaned child process group 165563 left by the crashed run"
+grep '"resumed"' runs/2026-12-18-orphan-reaped/events.jsonl
+grep -E '"tirion_fix_started"|"tirion_session_resumed"' runs/2026-12-18-orphan-reaped/events.jsonl   # same sessionId twice
 ```
 
 ### 2026-12-18-window-crash
@@ -174,6 +174,6 @@ grep -E '"tirion_fix_started"|"tirion_session_resumed"' evidence/2026-12-18-orph
 `kill -9` during the patrol wait of the night window (after cycle 1). The restarted run did not redo cycle 1 and waited for the next cycle.
 
 ```sh
-grep '"resumed"' evidence/2026-12-18-window-crash/events.jsonl   # "Resumed after a crash during the patrol wait: next cycle 2 at 13:43:52 UTC, window ends 13:44:44 UTC"
-grep '"patrol_cycle_started"' evidence/2026-12-18-window-crash/events.jsonl   # cycle 2 starts at 13:43:52.118Z
+grep '"resumed"' runs/2026-12-18-window-crash/events.jsonl   # "Resumed after a crash during the patrol wait: next cycle 2 at 13:43:52 UTC, window ends 13:44:44 UTC"
+grep '"patrol_cycle_started"' runs/2026-12-18-window-crash/events.jsonl   # cycle 2 starts at 13:43:52.118Z
 ```

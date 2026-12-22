@@ -26,7 +26,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build the Morning Report
         env:
-          # Built from the committed evidence/*/summary.json, never data/ from a real night.
+          # Built from the committed runs/*/summary.json, never data/ from a real night.
           BASE_PATH: /${{ github.event.repository.name }}
         run: pnpm build:web
       - uses: actions/upload-pages-artifact@v3

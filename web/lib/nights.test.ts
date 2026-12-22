@@ -19,9 +19,9 @@ const write = (slug: string, body: unknown): void => {
 };
 
 describe("nightsDir", () => {
-  it("prefers NIGHTS_DIR, else ../evidence", () => {
+  it("prefers NIGHTS_DIR, else ../runs", () => {
     expect(nightsDir({ NIGHTS_DIR: "/x/n" }, "/w/web")).toBe("/x/n");
-    expect(nightsDir({}, "/w/web")).toBe(resolve("/w/web", "../evidence"));
+    expect(nightsDir({}, "/w/web")).toBe(resolve("/w/web", "../runs"));
   });
 });
 
@@ -58,7 +58,7 @@ describe("loadNights", () => {
     expect(() => loadNights({ NIGHTS_DIR: join(dir, "nope") }, "/")).toThrow("No nights directory");
   });
 
-  it("loads the committed evidence: merge train newest, then janitor and overnight; home is the janitor night", () => {
+  it("loads the committed runs: merge train newest, then janitor and overnight; home is the janitor night", () => {
     const nights = loadNights({}, join(import.meta.dirname, ".."));
     expect(nights.map((n) => n.slug)).toEqual(["2026-12-21-merge-train", "2026-12-19-janitor", "2026-12-18-overnight"]);
     expect(nights[0]?.summary.train).toMatchObject({ prUrl: "https://github.com/sans-creator/node-express-boilerplate/pull/50", auditBefore: { total: 174 }, auditAfter: { total: 122 } });

@@ -287,8 +287,9 @@ export function pullsUrl(summary: Summary): string | undefined {
   return repo === undefined ? undefined : `${repo}/pulls`;
 }
 
-export function evidenceUrl(slug: string | undefined): string {
-  return `${NIGHTSHIFT_REPO}/tree/main/evidence${slug === undefined ? "" : `/${slug}`}`;
+/** The committed raw logs on GitHub: the runs/ folder, or one night's folder in it. */
+export function runsUrl(slug: string | undefined): string {
+  return `${NIGHTSHIFT_REPO}/tree/main/runs${slug === undefined ? "" : `/${slug}`}`;
 }
 
 export const hasTrain = (summary: Summary): boolean => trainView(summary) !== undefined;
