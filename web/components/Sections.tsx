@@ -1,10 +1,13 @@
 import Link from "next/link";
 import type { Summary } from "../../src/agents/summary.js";
-import { janitorRows, needsYouCount, securityView, sections, type TrainOutRow, type TrainView } from "../lib/format";
+import { janitorRows, needsYouCount, securityView, sections, type JanitorRow, type TrainOutcome, type TrainOutRow, type TrainView } from "../lib/format";
 import { pullsCount, severityBars } from "../lib/charts";
+import { outSummary, tally } from "../lib/lists";
 import type { NightRef } from "../lib/overview";
+import { PR_STATE, prRows, type PrRow, type PrState } from "../lib/pulls";
 import { cardText } from "../lib/text";
 import { SeverityBars } from "./Charts";
+import { FoldList, FoldStack, FoldTable, type FoldRow } from "./Fold";
 import { BumpPill, ItemCard, PrLink, SeverityPill, StatusPill } from "./ItemCard";
 import { Rich } from "./Rich";
 
@@ -76,20 +79,49 @@ export function MergeTrain({ train, elsewhere, from }: { train: TrainView | unde
             </table>
           </div>
         ) : null}
-        {train.included.filter((row) => row.note).map((row) => (
-          <details key={`note-${row.number}`}><summary>Tirion&apos;s note on #{row.number}</summary><Rich text={row.note ?? ""} /></details>
-        ))}
-        <OutTable caption="Left out" rows={train.leftOut} />
-        <OutTable caption="Superseded" rows={train.superseded} />
-        <OutTable caption="Held back by the Sonar bisection" rows={train.heldBack} />
+        <TrainNotes rows={train.included} />
+        <OutGroup outcome="leftOut" rows={train.leftOut} />
+        <OutGroup outcome="superseded" rows={train.superseded} />
+        <OutGroup outcome="heldBack" rows={train.heldBack} />
       </div>
     </section>
   );
 }
 
-/** PRs the train did not include, with the train's reason for each; nothing when there are none. */
-function OutTable({ caption, rows }: { caption: string; rows: readonly TrainOutRow[] }) {
+/** Tirion's notes on the PRs it combined, all behind one collapsed disclosure. */
+function TrainNotes({ rows }: { rows: TrainView["included"] }) {
+  const notes = rows.filter((row) => row.note);
+  if (notes.length === 0) return null;
+  return (
+    <details className="disclosure">
+      <summary>Tirion&apos;s notes ({notes.length})</summary>
+      <div className="stack">
+        {notes.map((row) => (
+          <article key={row.number} className="card">
+            <p className="card-title">note on <PrLink url={row.url} /></p>
+            <Rich text={row.note ?? ""} />
+          </article>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+const OUT_CAPTION: Record<TrainOutcome, string> = { leftOut: "Left out", superseded: "Superseded", heldBack: "Held back by the Sonar bisection" };
+
+/** One group of PRs kept off the train, collapsed behind its count and reason. */
+function OutGroup({ outcome, rows }: { outcome: TrainOutcome; rows: readonly TrainOutRow[] }) {
   if (rows.length === 0) return null;
+  return (
+    <details className="disclosure">
+      <summary>{outSummary(outcome, rows)} · show all</summary>
+      <OutTable caption={OUT_CAPTION[outcome]} rows={rows} />
+    </details>
+  );
+}
+
+/** PRs the train did not include, with the train's reason for each. */
+function OutTable({ caption, rows }: { caption: string; rows: readonly TrainOutRow[] }) {
   return (
     <div className="card table-card scroll-x">
       <table>
@@ -123,16 +155,21 @@ export function Security({ summary, elsewhere, from }: { summary: Summary; elsew
               {security.highest ? <> (highest severity: <span className={`sev-${security.highest}`}>{security.highest}</span>)</> : null}.
             </p>
             {security.waiting.length > 0 ? (
-              <ul className="key">
-                {security.waiting.map((row) => (
-                  <li key={row.pkg}>
-                    <span className="mono">{row.pkg}</span> <SeverityPill severity={row.severity} />
-                    <span className="n small">
-                      {row.count} {row.count === 1 ? "advisory" : "advisories"} · {row.state === "open-pr" ? (row.prUrl ? <PrLink url={row.prUrl} /> : "PR already open") : "needs you"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <FoldList
+                className="key"
+                rows={security.waiting.map((row) => ({
+                  key: row.pkg,
+                  label: row.state === "open-pr" ? "PR already open" : "needs you",
+                  node: (
+                    <li>
+                      <span className="mono">{row.pkg}</span> <SeverityPill severity={row.severity} />
+                      <span className="n small">
+                        {row.count} {row.count === 1 ? "advisory" : "advisories"} · {row.state === "open-pr" ? (row.prUrl ? <PrLink url={row.prUrl} /> : "PR already open") : "needs you"}
+                      </span>
+                    </li>
+                  ),
+                }))}
+              />
             ) : null}
           </article>
         ) : null}
@@ -147,44 +184,53 @@ export function Security({ summary, elsewhere, from }: { summary: Summary; elsew
   );
 }
 
+function NeedCard({ item }: { item: Summary["items"][number] }) {
+  const text = cardText(item);
+  return (
+    <article className="card attention">
+      <div className="card-head">
+        <h3 className="mono">{item.pkg}</h3>
+        <span className="mono muted small">{item.from} → {item.to}</span>
+      </div>
+      {text.headline ? <p className="reason">{text.headline}</p> : null}
+      {item.firstFailure ? <p><strong>What broke:</strong> <code>{item.firstFailure}</code></p> : null}
+      <p className="decide"><strong>Decide:</strong> {item.decision}</p>
+      <div className="chips">
+        <BumpPill bump={item.bump} />
+        <StatusPill item={item} />
+        <SeverityPill severity={item.security?.severity} />
+        {item.fixedByTirion ? <span className="pill accent">◆ Tirion tried</span> : null}
+        {item.prUrl ? <PrLink url={item.prUrl} chip /> : null}
+      </div>
+      {text.more ? <details><summary>Tirion&apos;s full explanation</summary><Rich text={text.more} /></details> : null}
+    </article>
+  );
+}
+
 export function NeedsYou({ summary }: { summary: Summary }) {
   const { needs } = sections(summary.items);
   const blockers = summary.blockers ?? [];
   const count = needsYouCount(summary);
+  const rows: FoldRow[] = [
+    ...blockers.map((blocker) => ({
+      key: `blocker-${blocker.kind}`,
+      label: "to decide",
+      node: (
+        <article className="card failed">
+          <h3>{blocker.title}</h3>
+          <p className="reason">{blocker.reason}</p>
+          <p className="decide"><strong>Decide:</strong> {blocker.decision}</p>
+        </article>
+      ),
+    })),
+    ...needs.map((item) => ({ key: item.pkg, label: "to decide", node: <NeedCard item={item} /> })),
+  ];
   return (
     <section id="needs" className="section" aria-labelledby="needs-label">
       <Label id="needs" count={count}>needs you.</Label>
       {count === 0 ? <p className="card muted">Nothing needs you this morning.</p> : null}
       <div className="stack">
-        {blockers.map((blocker) => (
-          <article key={blocker.kind} className="card failed">
-            <h3>{blocker.title}</h3>
-            <p className="reason">{blocker.reason}</p>
-            <p className="decide"><strong>Decide:</strong> {blocker.decision}</p>
-          </article>
-        ))}
-        {needs.map((item) => {
-          const text = cardText(item);
-          return (
-            <article key={item.pkg} className="card attention">
-              <div className="card-head">
-                <h3 className="mono">{item.pkg}</h3>
-                <span className="mono muted small">{item.from} → {item.to}</span>
-              </div>
-              {text.headline ? <p className="reason">{text.headline}</p> : null}
-              {item.firstFailure ? <p><strong>What broke:</strong> <code>{item.firstFailure}</code></p> : null}
-              <p className="decide"><strong>Decide:</strong> {item.decision}</p>
-              <div className="chips">
-                <BumpPill bump={item.bump} />
-                <StatusPill item={item} />
-                <SeverityPill severity={item.security?.severity} />
-                {item.fixedByTirion ? <span className="pill accent">◆ Tirion tried</span> : null}
-                {item.prUrl ? <PrLink url={item.prUrl} chip /> : null}
-              </div>
-              {text.more ? <details><summary>Tirion&apos;s full explanation</summary><Rich text={text.more} /></details> : null}
-            </article>
-          );
-        })}
+        <FoldStack rows={rows} />
       </div>
     </section>
   );
@@ -198,79 +244,75 @@ export function SonarFixes({ summary, elsewhere }: { summary: Summary; elsewhere
       <Label id="sonar" count={rows.filter((row) => row.status === "fixed").length}>sonar fixes.</Label>
       <p className="lede">Real SonarQube Cloud issues on the base branch, handed to Tirion during patrol. A fix only becomes a PR once a staging Sonar scan proves the issue gone.</p>
       <div className="stack">
-        {rows.map((row) => (
-          <article key={row.title} className={`card${row.status === "fixed" ? "" : " failed"}`}>
-            <div className="card-head">
-              <span className="pill mono accent">{row.rule}</span>
-              <h3 className="mono">{row.file}</h3>
-              <span className="spacer" />
-              <span className={`pill ${row.status === "fixed" ? "ok" : "bad"}`}><span aria-hidden="true">{row.glyph}</span> {row.status === "fixed" ? "fixed" : "not fixed"}</span>
-              {row.needsHuman ? <span className="pill warn">needs-human</span> : null}
-            </div>
-            {row.needsHuman ? <p className="decide"><strong>Needs a human:</strong> {row.needsHuman}</p> : null}
-            <div className="chips">
-              {row.prUrl ? <PrLink url={row.prUrl} chip /> : null}
-              {row.issues.map((issue) => (
-                <a key={issue.key} className="chip mono" href={issue.url} target="_blank" rel="noopener noreferrer">{issue.key}<span className="sr"> (Sonar issue, opens in a new tab)</span></a>
-              ))}
-            </div>
-            {row.note ? <details><summary>{row.status === "fixed" ? "Tirion's explanation" : "Why not"}</summary><Rich text={row.note} /></details> : null}
-          </article>
-        ))}
+        <FoldStack rows={rows.map((row) => ({ key: row.title, label: row.status === "fixed" ? "fixed" : "not fixed", node: <JanitorCard row={row} /> }))} />
       </div>
     </section>
   );
 }
 
+function JanitorCard({ row }: { row: JanitorRow }) {
+  return (
+    <article className={`card${row.status === "fixed" ? "" : " failed"}`}>
+      <div className="card-head">
+        <span className="pill mono accent">{row.rule}</span>
+        <h3 className="mono">{row.file}</h3>
+        <span className="spacer" />
+        <span className={`pill ${row.status === "fixed" ? "ok" : "bad"}`}><span aria-hidden="true">{row.glyph}</span> {row.status === "fixed" ? "fixed" : "not fixed"}</span>
+        {row.needsHuman ? <span className="pill warn">needs-human</span> : null}
+      </div>
+      {row.needsHuman ? <p className="decide"><strong>Needs a human:</strong> {row.needsHuman}</p> : null}
+      <div className="chips">
+        {row.prUrl ? <PrLink url={row.prUrl} chip /> : null}
+        {row.issues.map((issue) => (
+          <a key={issue.key} className="chip mono" href={issue.url} target="_blank" rel="noopener noreferrer">{issue.key}<span className="sr"> (Sonar issue, opens in a new tab)</span></a>
+        ))}
+      </div>
+      {row.note ? <details><summary>{row.status === "fixed" ? "Tirion's explanation" : "Why not"}</summary><Rich text={row.note} /></details> : null}
+    </article>
+  );
+}
+
+/** The status of a PR in words and a glyph: "needs you", "PR open" or "already open". */
+function PrStatePill({ state }: { state: PrState }) {
+  const pill = PR_STATE[state];
+  return <span className={`pill ${pill.tone}`}><span aria-hidden="true">{pill.glyph}</span> {pill.label}</span>;
+}
+
+const PR_HEAD = <tr><th scope="col">package</th><th scope="col">change</th><th scope="col">bump</th><th scope="col">security</th><th scope="col">status</th><th scope="col">PR</th></tr>;
+
+function PrTableRow({ row }: { row: PrRow }) {
+  return (
+    <tr>
+      <th scope="row" className="mono">{row.pkg}</th>
+      <td className="mono muted">{row.from} → {row.to}</td>
+      <td><BumpPill bump={row.bump} /></td>
+      <td>{row.severity ? <SeverityPill severity={row.severity} /> : <span className="muted">–</span>}</td>
+      <td><PrStatePill state={row.state} />{row.byTirion ? <> <span className="pill accent">◆ fixed by Tirion</span></> : null}</td>
+      <td>{row.url ? <PrLink url={row.url} chip /> : null}</td>
+    </tr>
+  );
+}
+
 export function PullRequests({ summary }: { summary: Summary }) {
-  const { opened, waiting, other } = sections(summary.items);
-  if (opened.length + waiting.length + other.length === 0) return null;
+  const { opened, other } = sections(summary.items);
+  const rows = prRows(summary.items);
+  if (rows.length + other.length === 0) return null;
+  const labels = rows.map((row) => PR_STATE[row.state].label);
   return (
     <section id="prs" className="section" aria-labelledby="prs-label">
       <Label id="prs" count={pullsCount(summary)}>pull requests.</Label>
-      {opened.length > 0 ? (
-        <>
-          <div className="card table-card scroll-x">
-            <table>
-              <caption>Opened tonight ({opened.length})</caption>
-              <thead><tr><th scope="col">package</th><th scope="col">change</th><th scope="col">bump</th><th scope="col">security</th><th scope="col">outcome</th><th scope="col">PR</th></tr></thead>
-              <tbody>
-                {opened.map((item) => (
-                  <tr key={item.pkg}>
-                    <th scope="row" className="mono">{item.pkg}</th>
-                    <td className="mono muted">{item.from} → {item.to}</td>
-                    <td><BumpPill bump={item.bump} /></td>
-                    <td>{item.security ? <SeverityPill severity={item.security.severity} /> : <span className="muted">–</span>}</td>
-                    <td>{item.fixedByTirion ? <span className="pill accent">◆ fixed by Tirion</span> : <StatusPill item={item} />}</td>
-                    <td>{item.prUrl ? <PrLink url={item.prUrl} chip /> : null}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <details className="disclosure">
-            <summary>Tirion and Sonar notes for each PR ({opened.length})</summary>
-            <div className="stack">{opened.map((item) => <ItemCard key={item.pkg} item={item} />)}</div>
-          </details>
-        </>
+      {rows.length > 0 ? (
+        <FoldTable
+          caption={`Pull requests: ${tally(labels)}`}
+          head={PR_HEAD}
+          rows={rows.map((row) => ({ key: row.pkg, label: PR_STATE[row.state].label, node: <PrTableRow row={row} /> }))}
+        />
       ) : null}
-      {waiting.length > 0 ? (
-        <div className="card table-card scroll-x" style={{ marginTop: "0.85rem" }}>
-          <table>
-            <caption>Already waiting for review ({waiting.length})</caption>
-            <thead><tr><th scope="col">package</th><th scope="col">change</th><th scope="col">bump</th><th scope="col">PR</th></tr></thead>
-            <tbody>
-              {waiting.map((row) => (
-                <tr key={row.pkg}>
-                  <th scope="row" className="mono">{row.pkg}</th>
-                  <td className="mono muted">{row.from} → {row.to}</td>
-                  <td><BumpPill bump={row.bump} /></td>
-                  <td><PrLink url={row.url} chip /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {opened.length > 0 ? (
+        <details className="disclosure">
+          <summary>Tirion and Sonar notes for each PR ({opened.length})</summary>
+          <div className="stack">{opened.map((item) => <ItemCard key={item.pkg} item={item} />)}</div>
+        </details>
       ) : null}
       {other.length > 0 ? (
         <details className="disclosure">

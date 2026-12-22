@@ -133,7 +133,13 @@ details[open] > summary::before { transform: rotate(90deg); }
 details > :not(summary) { color: var(--muted); }
 .disclosure { margin-top: 1rem; }
 .disclosure > summary { font-size: 0.95rem; }
-.disclosure[open] > .stack { margin-top: 0.85rem; }
+.disclosure[open] > .stack, .disclosure[open] > .card { margin-top: 0.85rem; }
+.stack > details { margin-top: 0; }
+.fold { margin: 0; border-top: 1px solid var(--line); }
+.fold > summary { padding: 0.6rem 1.25rem; }
+.fold > table, .disclosure > .table-card { color: var(--text); }
+summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; border-radius: 6px; }
+.fold > summary:focus-visible { outline-offset: -2px; }
 
 /* tables */
 .table-card { padding: 0.35rem 0; overflow: hidden; }
