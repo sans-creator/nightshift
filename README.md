@@ -3,6 +3,8 @@
 [![CI](https://github.com/sans-creator/nightshift/actions/workflows/ci.yml/badge.svg)](https://github.com/sans-creator/nightshift/actions/workflows/ci.yml)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=sans-creator_nightshift&metric=alert_status)](https://sonarcloud.io/dashboard?id=sans-creator_nightshift)
 
+**Demo video (2:40):** https://youtu.be/qf4YoJSThnk
+
 ## Judge's 2-minute tour
 
 | Criterion | Proof |
@@ -10,6 +12,8 @@
 | Tirion + Sonar, issues found and fixed in the open | In run 14 Sonar rejected Tirion's 3 NoSQL-injection fixes; with Sonar data flows all 3 passed: [#39](https://github.com/sans-creator/node-express-boilerplate/pull/39), [#40](https://github.com/sans-creator/node-express-boilerplate/pull/40), [#41](https://github.com/sans-creator/node-express-boilerplate/pull/41). Every open Sonar issue on the fork has a verified fix PR ([#37 to #45](https://github.com/sans-creator/node-express-boilerplate/pulls?q=is%3Apr)). Sonar's gate also caught Tirion's own bug in this repo: [d217b1f](https://github.com/sans-creator/nightshift/commit/d217b1f) (S7727/S8786). |
 | Omega durability | Crash drills: [pull-the-plug](runs/2026-12-18-pull-the-plug/), [orphan-reaped](runs/2026-12-18-orphan-reaped/), [window-crash](runs/2026-12-18-window-crash/) (see [Crash recovery](runs/README.md#crash-recovery)); 6-hour logs: [overnight](runs/2026-12-18-overnight/), [janitor](runs/2026-12-19-janitor/). |
 | Tools together | Every change goes to Tirion; nothing opens a PR until the staging Sonar scan passes: [src/agents/gatekeeper.ts](src/agents/gatekeeper.ts). |
+| Merge train | One PR, ten upgrades, npm audit 174 -> 122 (critical 9 -> 6), SonarCloud check passed, humans merge: [PR #50](https://github.com/sans-creator/node-express-boilerplate/pull/50), [runs/2026-12-21-merge-train](runs/2026-12-21-merge-train/). |
+| Try it in 1 minute | `pnpm demo`: offline crash-resume through the real Omega crew, see [Live demo](#live-demo-offline-1-minute). |
 | Morning Report | https://sans-creator.github.io/nightshift/ |
 | Honest limits | [Honest limits](#honest-limits) |
 
