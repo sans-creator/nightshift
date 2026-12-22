@@ -72,9 +72,14 @@ export function trainHeadline(summary: Summary): string | undefined {
   return `${lead}: vulnerabilities ${before.total} -> ${after.total}, critical ${before.critical} -> ${after.critical}`;
 }
 
+/** The night on its own: "While you slept: 6h, 39 packages checked, ...". */
+export function nightSentence(summary: Summary): string {
+  return [`While you slept: ${formatDuration(summary.night.durationMs)}`, ...headlineParts(summary)].join(", ");
+}
+
 /** The night's headline; when a merge train PR exists, it leads. */
 export function heroSentence(summary: Summary): string {
-  const night = [`While you slept: ${formatDuration(summary.night.durationMs)}`, ...headlineParts(summary)].join(", ");
+  const night = nightSentence(summary);
   const train = trainHeadline(summary);
   return train === undefined ? night : `${train}. ${night}`;
 }
@@ -305,6 +310,11 @@ export function sections(items: readonly ItemView[]): Sections {
     waiting: waitingRows(items.filter((item) => !item.needsYou)),
     other: sortItems(rest.filter((item) => item.status !== "pr_opened")),
   };
+}
+
+/** The needs-you section's count: items that need a decision plus blockers. */
+export function needsYouCount(summary: Summary): number {
+  return sections(summary.items).needs.length + (summary.blockers ?? []).length;
 }
 
 /** "Sonar: no regression" or "Sonar: bugs 0 -> 1"; undefined when Sonar did not run. */

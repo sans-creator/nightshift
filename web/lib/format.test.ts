@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Summary } from "../../src/agents/summary.js";
 import {
   securityView, LANES, beforeAfterBars, beforeAfterHeadline, baselineRatings, clock, costLine, heroTiles, nightDate, ratingLetter, repoUrl, sections, sonarGlance, subtitle, waitingRows, diffRows, formatCost, formatDuration, formatMetric, groupByLane, heroSentence,
-  needsYouItems, reviewLine, janitorRows, nightBounds, positionPct, shortPr, sonarBadge, sortItems, statusLabel, trainHeadline, trainOnly, trainView, headlineParts, type ItemView,
+  needsYouCount, needsYouItems, nightSentence, reviewLine, janitorRows, nightBounds, positionPct, shortPr, sonarBadge, sortItems, statusLabel, trainHeadline, trainOnly, trainView, headlineParts, type ItemView,
 } from "./format.js";
 
 const item = (over: Partial<ItemView>): ItemView => ({ pkg: "a", from: "1", to: "2", bump: "patch", status: "pr_opened", needsYou: false, rolledBack: false, ...over });
@@ -97,6 +97,19 @@ describe("heroSentence", () => {
     const one = { ...summary, hero: { ...summary.hero, packagesChecked: 1, prsOpened: 1, needsYou: 2 } } as Summary;
     expect(heroSentence(one)).toContain("1 package checked, 1 PR opened");
     expect(heroSentence(one)).toContain("2 need you");
+  });
+
+  it("has a night-only sentence without the train lead", () => {
+    expect(nightSentence(summary)).toBe(heroSentence(summary));
+    expect(nightSentence({ ...summary, train: { status: "done", prUrl: "https://x/pull/1", included: [{ number: 1 }], excluded: [], diffs: [] } } as unknown as Summary)).toBe(heroSentence(summary));
+  });
+});
+
+describe("needsYouCount", () => {
+  it("counts needs-you items and blockers, like the section heading", () => {
+    expect(needsYouCount(summary)).toBe(0);
+    const blocker = { kind: "k", title: "t", reason: "r", decision: "d" };
+    expect(needsYouCount({ ...summary, items: [item({ needsYou: true }), item({ pkg: "b" })], blockers: [blocker] } as Summary)).toBe(2);
   });
 });
 

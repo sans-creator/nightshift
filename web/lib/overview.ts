@@ -1,7 +1,7 @@
 import type { Night } from "./nights";
 import type { Tile } from "./charts";
 import { hasSecurity, hasSonar, hasTrain } from "./charts";
-import { formatDuration, nightDate, sonarFixed } from "./format";
+import { formatDuration, needsYouCount, nightDate, shortPr, sonarFixed, type Summary } from "./format";
 
 export interface Totals {
   prsOpened: number;
@@ -49,10 +49,54 @@ export interface NightRef {
   date: string;
 }
 
+const refOf = (night: Night): NightRef => ({ slug: night.slug, date: nightDate(night.summary.night.startedAt) });
+
+const newestWith = (nights: readonly Night[], section: DataSection, current: string): Night | undefined =>
+  nights.find((entry) => entry.slug !== current && HAS[section](entry.summary));
+
 /** The newest other night that has data for the section, for an empty state to link to. */
 export function nightWith(nights: readonly Night[], section: DataSection, current: string): NightRef | undefined {
-  const night = nights.find((entry) => entry.slug !== current && HAS[section](entry.summary));
-  return night === undefined ? undefined : { slug: night.slug, date: nightDate(night.summary.night.startedAt) };
+  const night = newestWith(nights, section, current);
+  return night === undefined ? undefined : refOf(night);
+}
+
+export interface Source {
+  /** The summary the section renders. */
+  summary: Summary;
+  /** The night it was borrowed from; undefined when it is the home night's own data (or nobody has any). */
+  from: NightRef | undefined;
+}
+
+/** Home page: a section the home night lacks is shown from the newest night that has it; the home night otherwise (its own data, or its empty state). */
+export function sectionSource(nights: readonly Night[], section: DataSection, home: Night): Source {
+  const night = HAS[section](home.summary) ? undefined : newestWith(nights, section, home.slug);
+  return night === undefined ? { summary: home.summary, from: undefined } : { summary: night.summary, from: refOf(night) };
+}
+
+export interface MorningAction {
+  /** "1 merge-train PR ready to review: 10 upgrades, npm audit 174 → 122, critical 9 → 6 · 4 need you". */
+  headline: string;
+  prUrl: string;
+  /** "PR #50". */
+  prLabel: string;
+  /** The home night's needs-you count. */
+  needs: number;
+  /** The night the train ran, when it is not the home night. */
+  from: NightRef | undefined;
+}
+
+const needsPhrase = (needs: number): string => (needs === 0 ? "nothing needs you" : `${needs} ${needs === 1 ? "needs" : "need"} you`);
+
+/** What to do this morning: review the newest merge-train PR, then the home night's needs-you; undefined when no night opened a train PR. */
+export function morningAction(nights: readonly Night[], home: Night): MorningAction | undefined {
+  const { summary, from } = sectionSource(nights, "train", home);
+  const train = summary.train;
+  if (train?.prUrl === undefined || train.included.length === 0) return undefined;
+  const { auditBefore: before, auditAfter: after } = train;
+  const audit = before === undefined || after === undefined ? "" : `, npm audit ${before.total} → ${after.total}, critical ${before.critical} → ${after.critical}`;
+  const needs = needsYouCount(home.summary);
+  const lead = `1 merge-train PR ready to review: ${plural(train.included.length, "upgrade")}${audit}`;
+  return { headline: `${lead} · ${needsPhrase(needs)}`, prUrl: train.prUrl, prLabel: shortPr(train.prUrl), needs, from };
 }
 
 export type Elsewhere = Partial<Record<DataSection, NightRef>>;
