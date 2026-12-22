@@ -1,10 +1,12 @@
+import Link from "next/link";
 import type { Summary } from "../../src/agents/summary.js";
 import type { Night } from "../lib/nights";
 import {
-  activityBuckets, bentoTiles, donutSegments, featureKeys, foldTiles, isQuiet, navSections, nightCard, outcomeCounts, pullsUrl, runsUrl, statusPill, timelineChart, type Tile,
+  activityBuckets, bentoTiles, donutSegments, featureKeys, foldTiles, isQuiet, navSections, nightCard, outcomeCounts, pullsUrl, runsUrl, timelineChart, type Tile,
 } from "../lib/charts";
+import { factRows, MERGE_RULE, nightPills, runLead, type NightPill } from "../lib/hero";
 import { elsewhere, morningAction, overviewTiles, sectionSource, type MorningAction, type Source } from "../lib/overview";
-import { baselineRatings, beforeAfterBars, beforeAfterHeadline, heroSentence, nightSentence, subtitle, trainView } from "../lib/format";
+import { baselineRatings, beforeAfterBars, beforeAfterHeadline, heroSentence, subtitle, trainView } from "../lib/format";
 import { Heatmap, OutcomeDonut } from "./Charts";
 import { Footer, NightCards, TopNav } from "./Frame";
 import { NightTimeline } from "./NightTimeline";
@@ -28,21 +30,57 @@ function Ctas({ summary, slug, action }: { summary: Summary; slug: string; actio
   );
 }
 
-function Hero({ summary, slug, action }: { summary: Summary; slug: string; action: MorningAction | undefined }) {
+/** One pill tab per archived night, newest first; the night on screen is aria-current. */
+function NightSwitcher({ pills }: { pills: readonly NightPill[] }) {
+  return (
+    <nav className="night-switcher" aria-label="Nights">
+      <ul>
+        {pills.map((pill) => (
+          <li key={pill.slug}>
+            <Link href={`/nights/${pill.slug}/`} className="night-tab num" aria-current={pill.current ? "page" : undefined}>{pill.label}</Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+/** The run's facts in one card; rows without data in summary.json are left out by factRows. */
+function Facts({ summary }: { summary: Summary }) {
+  return (
+    <aside className="card facts" aria-labelledby="facts-title">
+      <p id="facts-title" className="card-title">this run</p>
+      <p className="merge-badge">{MERGE_RULE}</p>
+      <dl>
+        {factRows(summary).map((row) => (
+          <div key={row.key}>
+            <dt>{row.label}</dt>
+            <dd className="num">{row.href ? <a href={row.href} target="_blank" rel="noopener noreferrer">{row.value}<span className="sr"> (opens in a new tab)</span></a> : row.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </aside>
+  );
+}
+
+function Hero({ summary, slug, action, nights }: { summary: Summary; slug: string; action: MorningAction | undefined; nights: readonly Night[] }) {
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <span className="status-pill num">
-        <span className={`pulse${summary.night.status === "running" ? " running" : ""}`} aria-hidden="true" />
-        {statusPill(summary)}
-      </span>
-      <p className="eyebrow">{subtitle(summary)}</p>
-      <h1 id="hero-title">Dependency Night Shift</h1>
-      {action ? <p className="headline">{action.headline}</p> : null}
-      <p className="pitch">
-        An overnight agent crew that upgrades outdated dependencies, repairs the breaking ones with Tirion, checks every change with SonarQube Cloud, and leaves this report instead of a wall of red PRs.
-      </p>
-      {action ? <p className="pitch">{nightSentence(summary)}</p> : <p className="headline">{heroSentence(summary)}</p>}
-      <Ctas summary={summary} slug={slug} action={action} />
+      <NightSwitcher pills={nightPills(nights, slug)} />
+      <div className="hero-main">
+        <span className="status-pill num">
+          <span className={`pulse${summary.night.status === "running" ? " running" : ""}`} aria-hidden="true" />
+          {runLead(summary)}
+        </span>
+        <p className="eyebrow">{subtitle(summary)}</p>
+        <h1 id="hero-title">Dependency Night Shift</h1>
+        <p className="headline">{action ? action.headline : heroSentence(summary)}</p>
+        <p className="pitch">
+          An overnight agent crew that upgrades outdated dependencies, repairs the breaking ones with Tirion, checks every change with SonarQube Cloud, and leaves this report instead of a wall of red PRs.
+        </p>
+        <Ctas summary={summary} slug={slug} action={action} />
+      </div>
+      <Facts summary={summary} />
     </section>
   );
 }
@@ -115,7 +153,7 @@ export function NightReport({ summary, nights, slug, overview = false }: { summa
     <div className="page">
       <TopNav links={navSections(summary, { overview, sonarElsewhere: other.sonar !== undefined })} />
       <main id="main" className="wrap">
-        <Hero summary={summary} slug={slug} action={action} />
+        <Hero summary={summary} slug={slug} action={action} nights={nights} />
         {overview ? <AllNights nights={nights} /> : null}
         <Tonight summary={summary} />
         <MergeTrain train={trainView(trainSource.summary)} elsewhere={other.train} from={trainSource.from} />

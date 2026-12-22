@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ItemView, Summary, TimelineEvent } from "./format.js";
 import {
   activityBuckets, activityLevel, activitySummary, bentoTiles, chartLane, donutSegments, featureKeys, foldTiles, hasPulls, hasSecurity, hasSonar, hasTrain, heatmapColumns, isQuiet,
-  labelStride, maxGapMs, navSections, nightCard, outcomeCounts, pullsCount, pullsUrl, runsUrl, severityBars, sparklinePoints, statusPill, timelineChart,
+  labelStride, maxGapMs, navSections, nightCard, outcomeCounts, pullsCount, pullsUrl, runsUrl, severityBars, sparklinePoints, timelineChart,
 } from "./charts.js";
 
 const item = (over: Partial<ItemView>): ItemView => ({ pkg: "a", from: "1", to: "2", bump: "patch", status: "pr_opened", needsYou: false, fixedByTirion: false, rolledBack: false, ...over });
@@ -79,12 +79,9 @@ describe("activity", () => {
   });
 });
 
-describe("statusPill", () => {
-  it("reports duration, restarts and the longest silence", () => {
+describe("maxGapMs", () => {
+  it("reports the longest silence", () => {
     expect(maxGapMs(base)).toBe(30 * 60_000);
-    expect(statusPill(base)).toBe("1h 8m unattended · 0 restarts · max gap 30m");
-    const resumed = { ...base, markers: [{ ts: "2026-12-18T17:30:00Z", kind: "resumed" as const, label: "" }], night: { ...base.night, status: "running" as const } };
-    expect(statusPill(resumed)).toBe("running · 1h 8m so far · 1 restart · max gap 30m");
   });
 });
 

@@ -141,14 +141,6 @@ export function maxGapMs(summary: Summary): number {
   return gap;
 }
 
-/** "6h 15m unattended · 0 restarts · max gap 5m". */
-export function statusPill(summary: Summary): string {
-  const restarts = summary.markers.filter((marker) => marker.kind === "resumed").length;
-  const duration = formatDuration(summary.night.durationMs);
-  const lead = summary.night.status === "running" ? `running · ${duration} so far` : `${duration} unattended`;
-  return `${lead} · ${plural(restarts, "restart")} · max gap ${formatDuration(maxGapMs(summary))}`;
-}
-
 export interface Tile {
   key: string;
   label: string;
