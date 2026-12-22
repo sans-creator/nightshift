@@ -43,7 +43,7 @@ const unique = (values: readonly string[]): string[] => [...new Set(values)];
 export function sonarRefusal(reason: string): string | undefined {
   const match = /^held back: Sonar \((.*)\)$/s.exec(reason);
   if (match === null) return undefined;
-  return (match[1] ?? "").split("; ").map((part) => part.replace(/^sonar: /, "").trim()).filter((part) => part !== "").join("; ");
+  return String(match[1]).split("; ").map((part) => part.replace(/^sonar: /, "").trim()).filter((part) => part !== "").join("; ");
 }
 
 function heldBackSummary(reasons: readonly string[]): string {
