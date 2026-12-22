@@ -41,6 +41,18 @@ describe("trap guards", () => {
     expect(night.worker.idleTimeoutMs).toBe(25_200_000);
   });
 
+  it("uses the production timing by default, and an injected prefix and timing when given", async () => {
+    const night = await buildNight(options());
+    expect(night.worker.pollIntervalMs).toBe(2000);
+    expect(night.worker.recoverStaleAfterMs).toBe(60_000);
+    rmSync(join(dir, "state.json"));
+    const timing = { pollIntervalMs: 100, staleRunMs: 1500, heartbeatMs: 500 };
+    const demo = await buildNight({ ...options(), runPrefix: "demo", timing });
+    expect(demo.runId).toBe("demo-2026-12-17");
+    expect(demo.worker.pollIntervalMs).toBe(100);
+    expect(demo.worker.recoverStaleAfterMs).toBe(1500);
+  });
+
   it("(c) derives an identical run id on two startups on the same date", async () => {
     const first = await buildNight(options());
     const second = await buildNight(options());

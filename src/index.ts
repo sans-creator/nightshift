@@ -16,15 +16,24 @@ import { loadOrCreate, readState, recover, saveState } from "./state/state.js";
 import { acquireRunLock, installSignalHandlers } from "./tools/lifecycle.js";
 
 export const DATA_DIR = "data";
-const POLL_INTERVAL_MS = 2000;
-const STALE_RUN_MS = 60_000;
-const CONTROLLER_HEARTBEAT_MS = 15_000;
+
+/** How often the worker polls, when a `running` run counts as crashed, and how often it heartbeats. */
+export interface NightTiming {
+  pollIntervalMs: number;
+  staleRunMs: number;
+  heartbeatMs: number;
+}
+
+export const NIGHT_TIMING: NightTiming = { pollIntervalMs: 2000, staleRunMs: 60_000, heartbeatMs: 15_000 };
 
 export interface NightOptions {
   config: Config;
   dataDir?: string;
   now?: () => Date;
   tools?: Tools;
+  /** Run ids are `<prefix>-<date>`; "night" unless set (the offline demo uses "demo"). */
+  runPrefix?: string;
+  timing?: NightTiming;
 }
 
 export interface NightProcess extends CrewParts {
@@ -39,12 +48,12 @@ export interface NightProcess extends CrewParts {
  * Deterministic: derived from the date, never random. A run that is still `running` on
  * disk keeps its id, so a restart after midnight still resumes the same night.
  */
-export async function resolveRunId(dataDir: string, now: Date): Promise<string> {
+export async function resolveRunId(dataDir: string, now: Date, prefix = "night"): Promise<string> {
   const saved = await readState(dataDir);
   if (saved?.status === "running") {
     return saved.runId;
   }
-  return `night-${now.toISOString().slice(0, 10)}`;
+  return `${prefix}-${now.toISOString().slice(0, 10)}`;
 }
 
 /** TARGET_BASE_BRANCH, else the remote default branch; never a guess. */
@@ -61,9 +70,9 @@ export async function resolveBaseBranch(config: Config, tools: Tools, ): Promise
 
 /** Wires state, Omega crew, a FILE-backed durable store and a worker that outlives the queue. */
 export async function buildNight(options: NightOptions): Promise<NightProcess> {
-  const { config, dataDir = DATA_DIR } = options;
+  const { config, dataDir = DATA_DIR, timing = NIGHT_TIMING } = options;
   const now = options.now ?? (() => new Date());
-  const runId = await resolveRunId(dataDir, now());
+  const runId = await resolveRunId(dataDir, now(), options.runPrefix);
   const state = await loadOrCreate(runId, dataDir, now());
   const baseBranch = await resolveBaseBranch(config, options.tools ?? realTools);
   const ctx: RunContext = {
@@ -83,15 +92,15 @@ export async function buildNight(options: NightOptions): Promise<NightProcess> {
   const controller = new DurableRunController({
     runtime: parts.app.runtime,
     store,
-    heartbeatIntervalMs: CONTROLLER_HEARTBEAT_MS,
+    heartbeatIntervalMs: timing.heartbeatMs,
   });
   const worker = new DurableRunWorker({
     controller,
     workerId: `nightshift-${runId}`,
-    pollIntervalMs: POLL_INTERVAL_MS,
+    pollIntervalMs: timing.pollIntervalMs,
     // The worker must outlive the whole night window, so idle handling never ends the night early.
     idleTimeoutMs: Math.max(config.WORKER_IDLE_TIMEOUT_SEC * 1000, config.NIGHT_WINDOW_HOURS * 3_600_000),
-    recoverStaleAfterMs: STALE_RUN_MS,
+    recoverStaleAfterMs: timing.staleRunMs,
   });
   return { ...parts, runId, ctx, store, controller, worker };
 }
@@ -180,6 +189,8 @@ export interface MainOptions {
   tools?: Tools;
   log?: (message: string) => void;
   exit?: (code: number) => void;
+  runPrefix?: string;
+  timing?: NightTiming;
 }
 
 export async function main(options: MainOptions = {}): Promise<number> {
@@ -205,6 +216,8 @@ export async function main(options: MainOptions = {}): Promise<number> {
       dataDir,
       ...(options.now ? { now: options.now } : {}),
       ...(options.tools ? { tools: options.tools } : {}),
+      ...(options.runPrefix ? { runPrefix: options.runPrefix } : {}),
+      ...(options.timing ? { timing: options.timing } : {}),
     });
     for (const pid of lock.reaped) {
       await report(night.ctx, "system", "orphan_killed", { pid, message: `killed orphaned child process group ${pid} left by the crashed run` });
