@@ -504,6 +504,20 @@ export function trainOf(events: readonly NightEvent[]): Summary["train"] {
   };
 }
 
+/** The merge train's Tirion calls: one per PR whose decision carries a cost, once per train however often it was re-reported. */
+export function trainTirionCalls(events: readonly NightEvent[]): number {
+  const asked = new Set<string>();
+  let train = 0;
+  for (const event of events) {
+    if (event.type === "train_started") {
+      train += 1;
+    } else if ((event.type === "train_item_added" || event.type === "train_item_excluded") && event.costUsd !== undefined) {
+      asked.add(`${train}:${event.prNumber}`);
+    }
+  }
+  return asked.size;
+}
+
 function outdatedOf(events: readonly NightEvent[], fallback: number): number {
   const message = last(events, "queue_built")?.message;
   const found = message === undefined ? undefined : countBefore(message, " outdated");
@@ -566,7 +580,7 @@ export function buildSummary(allEvents: readonly NightEvent[], state: RunState, 
       rolledBack: items.filter((item) => item.rolledBack).length,
       skipped: items.filter((item) => item.status === "skipped" && !item.rolledBack).length,
       needsYou: items.filter((item) => item.needsYou).length + blockers.length,
-      tirionCalls: sum(state.items.map((item) => item.tirionCallsUsed)) + (state.janitor?.calls ?? 0),
+      tirionCalls: sum(state.items.map((item) => item.tirionCallsUsed)) + (state.janitor?.calls ?? 0) + trainTirionCalls(events),
       costUsd: sum(events.map((event) => event.costUsd)),
     },
     items,

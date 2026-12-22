@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { NightEvent } from "../state/events.js";
 import type { RunState } from "../state/state.js";
-import { buildSummary, summarySchema, trainOf } from "./summary.js";
+import { buildSummary, summarySchema, trainOf, trainTirionCalls } from "./summary.js";
 
 const fixture = (name: string): string => readFileSync(join(import.meta.dirname, "__fixtures__", name), "utf8");
 const realEvents = fixture("run4.events.jsonl").trim().split("\n").map((line) => JSON.parse(line) as NightEvent);
@@ -58,6 +58,32 @@ describe("the merge train in the summary", () => {
     const summary = buildSummary(realEvents, realState);
     expect("train" in summary).toBe(false);
     expect(trainOf(realEvents)).toBeUndefined();
+  });
+
+  it("counts the train's Tirion calls in the hero numbers: once per PR asked, per train", () => {
+    const base = buildSummary(realEvents, realState).hero;
+    const hero = buildSummary([...realEvents, ...TRAIN], realState).hero;
+    expect(hero.tirionCalls).toBe(base.tirionCalls + 1);
+    expect(hero.costUsd).toBeCloseTo(base.costUsd + 0.5);
+    const refused = { ts: at(5), runId, agent: "system" as const, type: "train_item_excluded" as const, ...item(4), message: "Tirion's fix was refused", costUsd: 0.1 };
+    const again = { ...refused, ts: at(6), outcome: "held" as const };
+    const second: NightEvent[] = [{ ...(TRAIN[0] as NightEvent), ts: at(7) }, { ...refused, ts: at(8) }];
+    expect(trainTirionCalls([...TRAIN, refused, again])).toBe(2);
+    expect(trainTirionCalls([...TRAIN, refused, again, ...second])).toBe(3);
+    expect(trainTirionCalls(realEvents)).toBe(0);
+  });
+
+  it("rebuilds the committed merge train night's Tirion calls from its events, matching train.json", () => {
+    const dir = join(import.meta.dirname, "..", "..", "evidence", "2026-12-21-merge-train");
+    const read = (file: string): string => readFileSync(join(dir, file), "utf8");
+    const events = read("events.jsonl").trim().split("\n").map((line) => JSON.parse(line) as NightEvent);
+    const train = JSON.parse(read("train.json")) as { runId: string; startedAt: string; tirionCalls: number; costUsd: number };
+    const state: RunState = { runId: train.runId, startedAt: train.startedAt, status: "finished", items: [] };
+    const hero = buildSummary(events, state).hero;
+    expect(train.tirionCalls).toBe(3);
+    expect(hero.tirionCalls).toBe(train.tirionCalls);
+    expect(hero.costUsd).toBeCloseTo(train.costUsd);
+    expect(trainOf(events)?.included.filter((row) => row.byTirion).map((row) => row.number)).toEqual([18, 19, 20]);
   });
 
   it("parses every committed evidence summary unchanged", () => {
