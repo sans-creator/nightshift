@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { recordTirionSession, startItem, withQueue, type Item } from "../state/state.js";
 import { branchFor } from "./context.js";
 import { AXIOS, failed, isReview, makeHarness, ok, tirionFailed, tirionOk, type Harness } from "./test-support.js";
@@ -412,8 +412,8 @@ describe("runUpgrader", () => {
     failTestsOnce();
     h.tools.startFix.mockImplementation(async (options) => {
       options.onSpawn?.(process.pid);
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      expect(item().tirionChild).toEqual({ pid: process.pid, startTime: expect.stringMatching(/^\d+$/) });
+      // The save is asynchronous (fsync + rename): wait for it rather than a fixed delay a loaded suite can outrun.
+      await vi.waitFor(() => expect(item().tirionChild).toEqual({ pid: process.pid, startTime: expect.stringMatching(/^\d+$/) }), { timeout: 10_000 });
       return tirionOk();
     });
     await runUpgrader(h.ctx);
