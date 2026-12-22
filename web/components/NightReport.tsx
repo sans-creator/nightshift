@@ -1,17 +1,34 @@
 import type { Summary } from "../../src/agents/summary.js";
 import type { Night } from "../lib/nights";
 import {
-  activityBuckets, bentoTiles, donutSegments, featureKeys, isQuiet, navSections, nightCard, outcomeCounts, pullsUrl, runsUrl, statusPill, timelineChart, type Tile,
+  activityBuckets, bentoTiles, donutSegments, featureKeys, foldTiles, isQuiet, navSections, nightCard, outcomeCounts, pullsUrl, runsUrl, statusPill, timelineChart, type Tile,
 } from "../lib/charts";
-import { elsewhere, overviewTiles } from "../lib/overview";
-import { baselineRatings, beforeAfterBars, beforeAfterHeadline, heroSentence, subtitle, trainView } from "../lib/format";
+import { elsewhere, morningAction, overviewTiles, sectionSource, type MorningAction, type Source } from "../lib/overview";
+import { baselineRatings, beforeAfterBars, beforeAfterHeadline, heroSentence, nightSentence, subtitle, trainView } from "../lib/format";
 import { Heatmap, OutcomeDonut } from "./Charts";
 import { Footer, NightCards, TopNav } from "./Frame";
 import { NightTimeline } from "./NightTimeline";
 import { Label, MergeTrain, NeedsYou, PullRequests, Security, SonarFixes } from "./Sections";
 
-function Hero({ summary, slug }: { summary: Summary; slug: string }) {
+/** The hero's buttons: the train PR and needs-you when there is a morning action, else the PR list; raw logs always. */
+function Ctas({ summary, slug, action }: { summary: Summary; slug: string; action: MorningAction | undefined }) {
   const pulls = pullsUrl(summary);
+  const external = <><span aria-hidden="true">↗</span><span className="sr"> (opens in a new tab)</span></>;
+  return (
+    <div className="ctas">
+      {action ? (
+        <>
+          <a className="cta primary" href={action.prUrl} target="_blank" rel="noopener noreferrer">Review {action.prLabel} {external}</a>
+          {action.needs > 0 ? <a className="cta" href="#needs">Needs you · <span className="num">{action.needs}</span></a> : null}
+        </>
+      ) : null}
+      {!action && pulls ? <a className="cta primary" href={pulls} target="_blank" rel="noopener noreferrer">View PRs on GitHub {external}</a> : null}
+      <a className="cta" href={runsUrl(slug)} target="_blank" rel="noopener noreferrer">Raw logs <span className="mono">(runs/)</span> {external}</a>
+    </div>
+  );
+}
+
+function Hero({ summary, slug, action }: { summary: Summary; slug: string; action: MorningAction | undefined }) {
   return (
     <section className="hero" aria-labelledby="hero-title">
       <span className="status-pill num">
@@ -20,14 +37,12 @@ function Hero({ summary, slug }: { summary: Summary; slug: string }) {
       </span>
       <p className="eyebrow">{subtitle(summary)}</p>
       <h1 id="hero-title">Dependency Night Shift</h1>
+      {action ? <p className="headline">{action.headline}</p> : null}
       <p className="pitch">
         An overnight agent crew that upgrades outdated dependencies, repairs the breaking ones with Tirion, checks every change with SonarQube Cloud, and leaves this report instead of a wall of red PRs.
       </p>
-      <p className="headline">{heroSentence(summary)}</p>
-      <div className="ctas">
-        {pulls ? <a className="cta primary" href={pulls} target="_blank" rel="noopener noreferrer">View PRs on GitHub <span aria-hidden="true">↗</span><span className="sr"> (opens in a new tab)</span></a> : null}
-        <a className="cta" href={runsUrl(slug)} target="_blank" rel="noopener noreferrer">Raw logs <span className="mono">(runs/)</span> <span aria-hidden="true">↗</span><span className="sr"> (opens in a new tab)</span></a>
-      </div>
+      {action ? <p className="pitch">{nightSentence(summary)}</p> : <p className="headline">{heroSentence(summary)}</p>}
+      <Ctas summary={summary} slug={slug} action={action} />
     </section>
   );
 }
@@ -62,11 +77,12 @@ function AllNights({ nights }: { nights: readonly Night[] }) {
 
 function Tonight({ summary }: { summary: Summary }) {
   const ratings = baselineRatings(summary);
-  const tiles = bentoTiles(summary);
+  const { tiles, quiet } = foldTiles(bentoTiles(summary));
   return (
     <section id="tonight" className="section" aria-labelledby="tonight-label">
       <Label id="tonight">tonight.</Label>
       <Tiles tiles={tiles} featured={featureKeys(tiles)} />
+      {quiet === "" ? null : <p className="hint">{quiet}</p>}
       <div className="dash">
         <article className="card">
           <p className="card-title">activity · events per 10 minutes</p>
@@ -89,17 +105,21 @@ function Tonight({ summary }: { summary: Summary }) {
 }
 
 export function NightReport({ summary, nights, slug, overview = false }: { summary: Summary; nights: readonly Night[]; slug: string; overview?: boolean }) {
-  const train = trainView(summary);
   const other = elsewhere(nights, slug);
+  const home: Night = { slug, summary };
+  const own: Source = { summary, from: undefined };
+  const trainSource = overview ? sectionSource(nights, "train", home) : own;
+  const securitySource = overview ? sectionSource(nights, "security", home) : own;
+  const action = overview ? morningAction(nights, home) : undefined;
   return (
     <div className="page">
       <TopNav links={navSections(summary, { overview, sonarElsewhere: other.sonar !== undefined })} />
       <main id="main" className="wrap">
-        <Hero summary={summary} slug={slug} />
+        <Hero summary={summary} slug={slug} action={action} />
         {overview ? <AllNights nights={nights} /> : null}
         <Tonight summary={summary} />
-        <MergeTrain train={train} elsewhere={other.train} />
-        <Security summary={summary} elsewhere={other.security} />
+        <MergeTrain train={trainView(trainSource.summary)} elsewhere={other.train} from={trainSource.from} />
+        <Security summary={securitySource.summary} elsewhere={other.security} from={securitySource.from} />
         <NeedsYou summary={summary} />
         <SonarFixes summary={summary} elsewhere={other.sonar} />
         <PullRequests summary={summary} />

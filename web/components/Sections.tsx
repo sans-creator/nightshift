@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Summary } from "../../src/agents/summary.js";
-import { janitorRows, securityView, sections, type TrainOutRow, type TrainView } from "../lib/format";
+import { janitorRows, needsYouCount, securityView, sections, type TrainOutRow, type TrainView } from "../lib/format";
 import { pullsCount, severityBars } from "../lib/charts";
 import type { NightRef } from "../lib/overview";
 import { cardText } from "../lib/text";
@@ -21,6 +21,12 @@ export function EmptySection({ id, title, none, elsewhere }: { id: string; title
   );
 }
 
+/** The small label on a home-page section borrowed from another night, linking to that night's own section. */
+function FromNight({ id, from }: { id: string; from: NightRef | undefined }) {
+  if (from === undefined) return null;
+  return <p className="lede">from the night of <Link href={`/nights/${from.slug}/#${id}`}>{from.date}</Link></p>;
+}
+
 export function Label({ id, children, count }: { id: string; children: string; count?: number | string }) {
   return (
     <h2 className="label" id={`${id}-label`}>
@@ -30,11 +36,12 @@ export function Label({ id, children, count }: { id: string; children: string; c
   );
 }
 
-export function MergeTrain({ train, elsewhere }: { train: TrainView | undefined; elsewhere?: NightRef | undefined }) {
+export function MergeTrain({ train, elsewhere, from }: { train: TrainView | undefined; elsewhere?: NightRef | undefined; from?: NightRef | undefined }) {
   if (train === undefined) return <EmptySection id="train" title="merge train." none="No merge train ran this night." elsewhere={elsewhere} />;
   return (
     <section id="train" className="section" aria-labelledby="train-label">
       <Label id="train">merge train.</Label>
+      <FromNight id="train" from={from} />
       <div className="stack">
         <article className="card">
           <p className="reason">{train.headline ?? train.message ?? (train.running ? "The merge train is still running." : "")}</p>
@@ -98,13 +105,14 @@ function OutTable({ caption, rows }: { caption: string; rows: readonly TrainOutR
   );
 }
 
-export function Security({ summary, elsewhere }: { summary: Summary; elsewhere?: NightRef | undefined }) {
+export function Security({ summary, elsewhere, from }: { summary: Summary; elsewhere?: NightRef | undefined; from?: NightRef | undefined }) {
   const security = securityView(summary);
   const bars = severityBars(summary);
   if (security === undefined && bars.length === 0) return <EmptySection id="security" title="security." none="No security advisories were tracked this night." elsewhere={elsewhere} />;
   return (
     <section id="security" className="section" aria-labelledby="security-label">
       <Label id="security">security.</Label>
+      <FromNight id="security" from={from} />
       <div className="dash">
         {security ? (
           <article className="card">
@@ -142,10 +150,11 @@ export function Security({ summary, elsewhere }: { summary: Summary; elsewhere?:
 export function NeedsYou({ summary }: { summary: Summary }) {
   const { needs } = sections(summary.items);
   const blockers = summary.blockers ?? [];
+  const count = needsYouCount(summary);
   return (
     <section id="needs" className="section" aria-labelledby="needs-label">
-      <Label id="needs" count={needs.length + blockers.length}>needs you.</Label>
-      {needs.length + blockers.length === 0 ? <p className="card muted">Nothing needs you this morning.</p> : null}
+      <Label id="needs" count={count}>needs you.</Label>
+      {count === 0 ? <p className="card muted">Nothing needs you this morning.</p> : null}
       <div className="stack">
         {blockers.map((blocker) => (
           <article key={blocker.kind} className="card failed">
