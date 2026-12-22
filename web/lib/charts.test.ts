@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ItemView, Summary, TimelineEvent } from "./format.js";
 import {
-  activityBuckets, activityLevel, activitySummary, bentoTiles, chartLane, donutSegments, featureKeys, hasPulls, hasSecurity, hasSonar, hasTrain, heatmapColumns, isQuiet,
+  activityBuckets, activityLevel, activitySummary, bentoTiles, chartLane, donutSegments, featureKeys, foldTiles, hasPulls, hasSecurity, hasSonar, hasTrain, heatmapColumns, isQuiet,
   labelStride, maxGapMs, navSections, nightCard, outcomeCounts, pullsCount, pullsUrl, runsUrl, severityBars, sparklinePoints, statusPill, timelineChart,
 } from "./charts.js";
 
@@ -111,6 +111,27 @@ describe("bentoTiles", () => {
     expect(tiles[1]?.context).toContain("2 need you");
     const plain = bentoTiles({ ...base, security: { resolved: 1, mayResolve: 0, waiting: [] } });
     expect(plain.find((tile) => tile.key === "advisories")?.context).toBe("by the PRs opened tonight");
+  });
+});
+
+describe("foldTiles", () => {
+  it("keeps tiles with a number and folds the zeros into one honest line", () => {
+    const quietNight = { ...base, hero: { ...base.hero, prsOpened: 0, fixedByTirion: 0, costUsd: 0 } };
+    const folded = foldTiles(bentoTiles(quietNight));
+    expect(folded.tiles.map((tile) => tile.key)).toEqual(["checked", "duration"]);
+    expect(folded.quiet).toBe("0 PRs opened (1 already open) · 0 Tirion fixes of broken upgrades (1 rolled back) · no janitor work · $0.00 Tirion cost");
+  });
+
+  it("drops the parentheses when there is nothing to add, and says how many Sonar issues were tried", () => {
+    const items = base.items.filter((entry) => entry.pkg !== "d");
+    const tiles = bentoTiles({ ...base, items, hero: { ...base.hero, prsOpened: 0, fixedByTirion: 0, rolledBack: 0 }, janitor: [{ rule: "r", file: "f", status: "failed", issues: [] }] });
+    expect(foldTiles(tiles).quiet).toBe("0 PRs opened · 0 Tirion fixes of broken upgrades · 0 of 1 Sonar issue fixed");
+  });
+
+  it("leaves a busy night whole, with no quiet line", () => {
+    const tiles = bentoTiles({ ...base, janitor: [{ rule: "r", file: "f", status: "fixed", issues: [] }] });
+    expect(foldTiles(tiles)).toEqual({ tiles, quiet: "" });
+    expect(foldTiles([{ key: "k", label: "things", value: "0", context: "" }]).quiet).toBe("0 things");
   });
 });
 

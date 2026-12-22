@@ -154,6 +154,8 @@ export interface Tile {
   label: string;
   value: string;
   context: string;
+  /** How the tile reads when its zero is folded into the quiet line; defaults to "<value> <label>". */
+  quiet?: string;
 }
 
 function securityTile(summary: Summary): Tile[] {
@@ -171,9 +173,18 @@ export function bentoTiles(summary: Summary): Tile[] {
   const janitor = summary.janitor ?? [];
   return [
     { key: "checked", label: "packages checked", value: String(hero.packagesChecked), context: `${beforeAfter.outdatedBefore} outdated → ${beforeAfter.outdatedIfMerged} if you merge` },
-    { key: "prs", label: "PRs opened", value: String(hero.prsOpened), context: `${waiting.length} already open · ${hero.needsYou} ${hero.needsYou === 1 ? "needs" : "need"} you` },
-    { key: "tirion", label: "Tirion fixes", value: String(hero.fixedByTirion), context: `broken upgrades repaired · ${hero.rolledBack} rolled back` },
-    { key: "sonar", label: "Sonar issues fixed", value: String(sonarFixed(summary)), context: janitor.length === 0 ? "no janitor work tonight" : `${plural(janitor.length, "issue")} attempted by the janitor` },
+    {
+      key: "prs", label: "PRs opened", value: String(hero.prsOpened), context: `${waiting.length} already open · ${hero.needsYou} ${hero.needsYou === 1 ? "needs" : "need"} you`,
+      quiet: `0 PRs opened${waiting.length > 0 ? ` (${waiting.length} already open)` : ""}`,
+    },
+    {
+      key: "tirion", label: "Tirion fixes", value: String(hero.fixedByTirion), context: `broken upgrades repaired · ${hero.rolledBack} rolled back`,
+      quiet: `0 Tirion fixes of broken upgrades${hero.rolledBack > 0 ? ` (${hero.rolledBack} rolled back)` : ""}`,
+    },
+    {
+      key: "sonar", label: "Sonar issues fixed", value: String(sonarFixed(summary)), context: janitor.length === 0 ? "no janitor work tonight" : `${plural(janitor.length, "issue")} attempted by the janitor`,
+      quiet: janitor.length === 0 ? "no janitor work" : `0 of ${plural(janitor.length, "Sonar issue")} fixed`,
+    },
     ...securityTile(summary),
     { key: "duration", label: "duration", value: formatDuration(night.durationMs), context: `${clock(start)}–${clock(end)} UTC` },
     { key: "cost", label: "Tirion cost", value: formatCost(hero.costUsd), context: `est. model cost · ${plural(hero.tirionCalls, "call")}` },
@@ -183,6 +194,14 @@ export function bentoTiles(summary: Summary): Tile[] {
 /** A tile whose number is zero ("0", "$0.00"): shown muted and small, never as a hero number. */
 export function isQuiet(tile: Tile): boolean {
   return /^\$?0(\.0+)?$/.test(tile.value);
+}
+
+/** The tiles worth a full card, and the zero tiles folded into one quiet line ("" when there are none). */
+export function foldTiles(tiles: readonly Tile[]): { tiles: Tile[]; quiet: string } {
+  return {
+    tiles: tiles.filter((tile) => !isQuiet(tile)),
+    quiet: tiles.filter(isQuiet).map((tile) => tile.quiet ?? `${tile.value} ${tile.label}`).join(" · "),
+  };
 }
 
 const FEATURE_ORDER = ["prs", "tirion", "checked", "sonar", "advisories", "duration", "cost"];
