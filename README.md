@@ -23,6 +23,24 @@ red PRs.
 
 ![Morning Report](docs/report.png)
 
+## Live demo (offline, 1 minute)
+
+The crash-resume story on camera, with no network, GitHub, SonarQube, npm or Tirion. `pnpm demo`
+runs a fake night of 5 packages through the real Omega crew, durable run controller and worker, file
+journal, pid lock and crash recovery; only the tools are faked ([src/demo/](src/demo/)). Its data
+goes to `./.demo` (gitignored; `DEMO_DIR` overrides it), never to `data/` or the real fork.
+
+```sh
+pnpm install
+pnpm demo -- --fresh   # kill it (Ctrl+C or kill -9) while it prints "tirion  repairing axios"
+pnpm demo              # prints "RESUMED run demo-... from item 3/5, continuing Tirion session ..."
+```
+
+The second run skips items 1-2, finishes axios, express (needs you) and zod, prints a summary and
+the path of the `summary.json` it wrote. Each step takes `DEMO_STEP_MS` (default 1200 ms).
+`--fresh` wipes the demo directory; a finished demo starts over by itself.
+[src/demo/crash.test.ts](src/demo/crash.test.ts) runs the same drill with `kill -9` in CI.
+
 ## The problem
 
 Dependabot opens a pull request per outdated package. The easy ones are merged, and the breaking
