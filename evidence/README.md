@@ -11,13 +11,14 @@ tokens, `mongodb://`, emails and `/root/.secrets` before commit.
 ## Recompute duration and max gap yourself
 
 ```sh
-jq -rs '[.[].ts|fromdateiso8601] as $t | {durationSec: ($t[-1]-$t[0]), maxGapSec: ([range(1;$t|length)|$t[.]-$t[.-1]]|max)}' evidence/2026-12-18-overnight/events.jsonl
+jq -rs '[.[].ts|sub("\\.[0-9]+Z$";"Z")|fromdateiso8601] as $t | ($t[-1]-$t[0]) as $d | ([range(1;$t|length)|$t[.]-$t[.-1]]|max) as $g | {durationSec: $d, duration: "\($d/3600|floor)h\($d%3600/60|floor)m", maxGapSec: $g, maxGap: "\($g/60|floor)m\($g%60)s"}' evidence/2026-12-18-overnight/events.jsonl
 ```
 
 Or with node: `node -e 'const t=require("fs").readFileSync(process.argv[1],"utf8").trim().split("\n").map(l=>Date.parse(JSON.parse(l).ts));console.log({durationMs:t.at(-1)-t[0],maxGapMs:Math.max(...t.slice(1).map((x,i)=>x-t[i]))})' evidence/2026-12-18-overnight/events.jsonl`
 
 `pnpm test` (`src/evidence.test.ts`) recomputes every number below from the committed files and fails if this README drifts.
-(jq's timestamps are second-resolution, so its numbers can differ from the millisecond values below by under a second.)
+(`fromdateiso8601` only accepts whole seconds, so the command first strips the milliseconds from each `ts`; its numbers can
+therefore differ from the millisecond values below by under a second.)
 
 ### 2026-12-18-overnight
 
