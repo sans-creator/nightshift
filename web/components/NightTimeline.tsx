@@ -3,6 +3,7 @@
 import { useState, type KeyboardEvent } from "react";
 import type { TimelineChart } from "../lib/charts";
 import { KINDS } from "../lib/timeline";
+import { NumberedList } from "./NumberedList";
 import { LegendShape, Shape } from "./Shape";
 
 const WIDTH = 1000;
@@ -113,9 +114,10 @@ export function NightTimeline({ chart }: { chart: TimelineChart }) {
       <p className="hint">Times in UTC. Hover a shape, or focus the chart and use ← → to step through events.</p>
       <details>
         <summary>All {chart.dots.length} events as a list</summary>
-        <ol className="event-list">
-          {chart.dots.map((dot) => <li key={dot.id}><span className="mono">{dot.time}</span> · {dot.laneName} · {dot.label}</li>)}
-        </ol>
+        <NumberedList
+          className="event-list"
+          items={chart.dots.map((dot) => ({ key: dot.id, node: <><span className="mono">{dot.time}</span> · {dot.laneName} · {dot.label}</> }))}
+        />
       </details>
     </div>
   );

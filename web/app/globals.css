@@ -179,7 +179,13 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .tooltip.edge-right { transform: translate(calc(-100% + 12px), calc(-100% - 12px)); }
 .tooltip .t { font-family: var(--mono); color: var(--faint); margin-right: 0.4rem; }
 .hint { margin: 0.6rem 0 0; color: var(--faint); font-size: 0.78rem; }
-.event-list { max-height: 22rem; overflow: auto; margin: 0.5rem 0 0; padding-left: 1.25rem; font-size: 0.85rem; }
+.event-list { max-height: 22rem; overflow: auto; margin: 0.5rem 0 0; font-size: 0.85rem; }
+
+/* numbered lists draw their own numbers: a right-aligned tabular column as wide as the widest number (--num-w, set inline) */
+.numbered { list-style: none; padding: 0; }
+.numbered > li { display: grid; grid-template-columns: var(--num-w, 3ch) minmax(0, 1fr); column-gap: 0.5em; align-items: baseline; }
+.numbered > li > .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.numbered > li > .t { min-width: 0; overflow-wrap: anywhere; }
 
 /* heatmap, donut, bars */
 .heatmap-scroll { overflow-x: auto; max-width: 100%; }

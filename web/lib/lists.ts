@@ -16,6 +16,11 @@ export function splitRows<T>(rows: readonly T[]): Split<T> {
   return { shown: rows.slice(0, FOLD_HEAD), hidden: rows.slice(FOLD_HEAD) };
 }
 
+/** Width of a numbered list's number column, sized to the widest number plus its period: 9 items -> "2ch", 100 -> "4ch". */
+export function numberColumnWidth(count: number): string {
+  return `${String(Math.max(1, Math.trunc(count))).length + 1}ch`;
+}
+
 /** [["PR open", 2], ["already open", 3]]: each label with its count, in the order labels first appear. */
 export function countLabels(labels: readonly string[]): Array<[string, number]> {
   const counts = new Map<string, number>();

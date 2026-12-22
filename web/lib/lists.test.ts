@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countLabels, FOLD_HEAD, FOLD_OVER, moreSummary, outSummary, sonarRefusal, splitRows, tally } from "./lists.js";
+import { countLabels, FOLD_HEAD, FOLD_OVER, moreSummary, numberColumnWidth, outSummary, sonarRefusal, splitRows, tally } from "./lists.js";
 
 const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
 const rows = (...reasons: string[]) => reasons.map((reason) => ({ reason }));
@@ -22,6 +22,24 @@ describe("splitRows", () => {
     const input = range(8);
     splitRows(input).shown.push(99);
     expect(input).toEqual(range(8));
+  });
+});
+
+describe("numberColumnWidth", () => {
+  it("fits the widest number and its period", () => {
+    expect(numberColumnWidth(1)).toBe("2ch");
+    expect(numberColumnWidth(9)).toBe("2ch");
+    expect(numberColumnWidth(10)).toBe("3ch");
+    expect(numberColumnWidth(99)).toBe("3ch");
+    expect(numberColumnWidth(100)).toBe("4ch");
+    expect(numberColumnWidth(999)).toBe("4ch");
+    expect(numberColumnWidth(1000)).toBe("5ch");
+  });
+
+  it("still leaves room for one digit when empty or fractional", () => {
+    expect(numberColumnWidth(0)).toBe("2ch");
+    expect(numberColumnWidth(-3)).toBe("2ch");
+    expect(numberColumnWidth(99.9)).toBe("3ch");
   });
 });
 
